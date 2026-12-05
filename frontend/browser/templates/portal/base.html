@@ -1,0 +1,6 @@
+{% load static %}<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}小电视空降助手 Next{% endblock %}</title>
+<link rel="icon" href="{% static 'browser/logo.png' %}"><link rel="stylesheet" href="{% static 'browser/portal.css' %}"></head>
+<body><header><div class="bar"><a class="brand" href="/"><img src="{% static 'browser/logo.png' %}" alt="">空降助手 Next</a><nav aria-label="主导航"><a href="/">首页</a><a href="/stats/">排行榜</a><a href="/stats/overview/">社区数据</a><a href="/browser/">片段浏览器</a><a href="/donate/">支持项目</a><a href="/api/ready">服务状态</a></nav><a class="repo" href="https://github.com/Sunwuyuan/BilibiliSponsorBlockNext">GitHub ↗</a></div></header>
+<main>{% block content %}{% endblock %}</main><footer>BilibiliSponsorBlockNext · 基于 hanydd 的小电视空降助手和 SponsorBlock 开源项目。</footer></body></html>

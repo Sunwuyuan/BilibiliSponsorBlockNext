@@ -1,0 +1,5 @@
+{% extends 'portal/base.html' %}{% block title %}安装客户端 · 空降助手 Next{% endblock %}{% block content %}
+<section><h1>安装空降助手 Next</h1><p>扩展默认连接 bsb.wuyuan.dev。安装后刷新 B 站视频页，即可查看、标记和提交片段。</p>
+<div class="card" id="chrome"><h2>Chrome</h2><p>下载并解压扩展包，打开 <code>chrome://extensions</code>，启用「开发者模式」，点击「加载已解压的扩展程序」，选择含有 manifest.json 的目录。</p><a href="https://github.com/Sunwuyuan/BilibiliSponsorBlockNext/releases/download/client-v0.18.0.1/chrome.zip">下载 Chromium 扩展包 ↓</a></div>
+<div class="card" id="edge"><h2>Edge</h2><p>下载并解压 Chromium 扩展包，在 <code>edge://extensions</code> 启用「开发人员模式」，点击「加载解压缩的扩展」并选择解压目录。</p><a href="https://github.com/Sunwuyuan/BilibiliSponsorBlockNext/releases/download/client-v0.18.0.1/chrome.zip">下载 Edge 适用包 ↓</a></div>
+<div class="card" id="firefox"><h2>Firefox 临时安装</h2><p>下载并解压，在 <code>about:debugging#/runtime/this-firefox</code> 选择「临时载入附加组件」，打开解压目录中的 manifest.json。此包未签名，重启浏览器后需重新载入。</p><a href="https://github.com/Sunwuyuan/BilibiliSponsorBlockNext/releases/download/client-v0.18.0.1/firefox.zip">下载 Firefox 扩展包 ↓</a></div></section>{% endblock %}

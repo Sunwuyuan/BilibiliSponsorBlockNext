@@ -2,9 +2,15 @@
 
 这个独立部署使用 2026-12-04 的 Bilibili 服务端源码快照，保留 AGPL-3.0 许可。两个公开镜像在 `3feeffeb254de4bf6ebdbb5d16c6400884b4857b` 指向相同的源码。[源码镜像 A](https://github.com/z0z0r4/SponsorBlockServer/tree/3feeffeb254de4bf6ebdbb5d16c6400884b4857b) · [源码镜像 B](https://github.com/bakapiano/SponsorBlockServer/tree/3feeffeb254de4bf6ebdbb5d16c6400884b4857b)
 
+### 官网与客户端
+
+官网首页参考 [2026-11-07 的原站存档](https://web.archive.org/web/20261107171353/https://www.bsbsb.top/)，提供浏览器安装、项目介绍、统计和贡献排行。数据检索位于 `/browser/`。本站使用自己的发布包、API 和统计数据。[安装说明](https://bsb.wuyuan.dev/install/) · [客户端发布](https://github.com/Sunwuyuan/BilibiliSponsorBlockNext/releases/tag/client-v0.18.0.1)
+
+扩展源码位于 `client/`。使用 Node 22，在该目录执行 `npm ci`、`cp config.json.example config.json` 和 `npm run build:chrome` 或 `npm run build:firefox`。产物位于 `client/dist/`。Chrome 和 Edge 共用 Chromium 包。Firefox 发行包支持临时载入。扩展沿用上游 GPL-3.0 许可。
+
 ### 使用已有 PostgreSQL 部署
 
-首页使用附件 BSBbrowser 的 Django 数据浏览器，支持 BV 号、视频链接、公开用户 ID、用户名和片段 UUID 查询。Nginx 将浏览页面与插件 API 发布在同一域名。[在线浏览](https://bsb.wuyuan.dev/) · [示例视频](https://bsb.wuyuan.dev/video/BV14741127BN/)
+附件 BSBbrowser 的 Django 数据浏览器支持 BV 号、视频链接、公开用户 ID、用户名和片段 UUID 查询。Nginx 将浏览页面与插件 API 发布在同一域名。[在线浏览](https://bsb.wuyuan.dev/browser/) · [示例视频](https://bsb.wuyuan.dev/video/BV14741127BN/)
 
 为浏览器创建独立 PostgreSQL 登录角色 `bsb_browser`。在应用数据库以库所有者执行 `deploy/browser-access.sql`，并为该角色设置 `search_path=browser_reporting,public`。在项目根目录从 `frontend.env.example` 创建权限为 `600` 的 `frontend.env`，填写数据库连接和随机生成的 Django 密钥。在 `.env` 中将 `BSB_BROWSER_IMAGE` 设置为 `ghcr.io/sunwuyuan/bilibilisponsorblocknext-browser:sha-<完整提交号>`。浏览进程只读公开业务表，小时统计任务将结果写入 `browser-stats` 数据卷。
 

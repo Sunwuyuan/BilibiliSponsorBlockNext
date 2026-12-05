@@ -1,0 +1,10 @@
+{% extends 'portal/base.html' %}{% block content %}
+<section class="hero"><p class="product">SponsorBlock for Bilibili</p><h1>受够了无处不在的<br><em>恰饭广告</em> 吗？</h1>
+<p class="intro">小电视空降助手是一款帮你精准空降到广告之后的浏览器插件。自动获取并跳过赞助片段、开场动画和一键三连提示。</p>
+<div class="actions"><a href="/install/#chrome">Chrome 安装</a><a href="/install/#edge">Edge 安装</a><a href="/install/#firefox">Firefox 安装</a></div>
+<div class="metrics"><div><b>{{ summary.contributorCount|default_if_none:'—' }}</b>贡献用户</div><div><b>{{ summary.totalSubmissions|default_if_none:'—' }}</b>有效片段</div><div><b>{{ summary.skipCount|default_if_none:'—' }}</b>跳过次数</div><div><b class="gradient">{{ summary.minutesSaved|default_if_none:'—' }}</b>共节省时间（分钟）</div></div>
+<a href="/stats/overview/">查看社区数据与增长趋势 →</a></section>
+<section><h2>关于项目</h2><div class="card">除了跳过恰饭广告，扩展还支持片头片尾、静音和封面空降。在 B 站播放器里标记时间、选择类别并提交，其他观众即可使用你的标注。<p><a href="/browser/">按视频、用户或片段 UUID 检索 →</a></p></div></section>
+<section><h2>贡献排行榜</h2>{% include 'portal/table.html' %}<p><a href="/stats/">查看完整排行榜 →</a></p></section>
+<section><h2>开源与致谢</h2><div class="card">感谢 <a href="https://github.com/hanydd/BilibiliSponsorBlock">小电视空降助手</a>、<a href="https://sponsor.ajay.app/">SponsorBlock</a> 的作者，以及贡献视频标注的社区用户。<p><a href="https://github.com/Sunwuyuan/BilibiliSponsorBlockNext/releases/tag/snapshot-2026-12-04">下载公开数据库快照</a></p></div></section>
+{% endblock %}

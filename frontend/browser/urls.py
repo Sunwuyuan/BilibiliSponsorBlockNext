@@ -3,9 +3,16 @@ from django.urls import path
 
 from . import views
 from . import stats_api
+from . import portal
+from django.views.generic import TemplateView
 
 urlpatterns = [
-    path('', views.FilteredSponsortimeListView.as_view(), name='index'),
+    path('', portal.home, name='home'),
+    path('browser/', views.FilteredSponsortimeListView.as_view(), name='index'),
+    path('stats/', portal.ranking, name='ranking'),
+    path('stats/overview/', portal.overview, name='overview'),
+    path('install/', TemplateView.as_view(template_name='portal/install.html'), name='install'),
+    path('donate/', TemplateView.as_view(template_name='portal/support.html'), name='support'),
     path('api/getTotalStats', stats_api.get_total_stats, name='get_total_stats'),
     path('api/getDaysSavedFormatted', stats_api.get_days_saved_formatted, name='get_days_saved_formatted'),
     path('api/getTopUsers', stats_api.get_top_users, name='get_top_users'),
