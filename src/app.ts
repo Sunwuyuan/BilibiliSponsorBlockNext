@@ -1,4 +1,5 @@
 import { getCommunityStats } from "./routes/getCommunityStats";
+import { getChapterNames } from "./routes/getChapterNames";
 import { setContributionCacheHeaders } from "./service/cloudflareCache";
 import { getContributionStats } from "./routes/getContributionStats";
 import express, { RequestHandler, Router } from "express";
@@ -107,6 +108,7 @@ function setupRoutes(router: Router, server: Server) {
 
     //add the skip segments functions
     router.get("/api/skipSegments", getSkipSegments);
+    router.get("/api/chapterNames", getChapterNames);
     router.post("/api/skipSegments", postSkipSegments);
 
     // add the privacy protecting skip segments functions

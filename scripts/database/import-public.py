@@ -36,6 +36,7 @@ def restore(path):
             if 'id' in columns:
                 sql(f"SELECT setval(pg_get_serial_sequence('{table}', 'id'), COALESCE(max(id),1), count(*)>0) FROM {table};")
             sql(f'ANALYZE {table};')
+        sql("INSERT INTO config(key,value) VALUES ('updated', CURRENT_TIMESTAMP::text) ON CONFLICT(key) DO UPDATE SET value=excluded.value;")
         sql('COMMIT;')
         stream.close()
         if process.wait():
