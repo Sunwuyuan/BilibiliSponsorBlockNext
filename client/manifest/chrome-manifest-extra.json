@@ -5,9 +5,6 @@
     "storage",
     "scripting"
   ],
-  "optional_permissions": [
-    "webNavigation"
-  ],
   "host_permissions": [
     "https://*.bilibili.com/*",
     "https://bsb.wuyuan.dev/*"

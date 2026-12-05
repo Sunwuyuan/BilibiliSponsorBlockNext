@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { mdiArrowRight, mdiDownload } from '@mdi/js'
 const { p } = defineProps({ p: Object })
 const repo = 'https://github.com/Sunwuyuan/BilibiliSponsorBlockNext'
-const release = repo + '/releases/download/client-v0.18.0.1/'
+const release = repo + '/releases/download/client-v0.18.0.2/'
 const metrics = [
     ['贡献用户', 'contributorCount'],
     ['有效片段', 'totalSubmissions'],

@@ -112,6 +112,7 @@ window.addEventListener('popstate', () => navigate(location.href, true))
             ><v-container class="site-width footer"
                 ><v-divider class="mb-4" /><span>小电视空降助手 Next</span
                 ><v-btn size="small" variant="text" href="https://github.com/Sunwuyuan/BilibiliSponsorBlockNext">GitHub ↗</v-btn
+                ><v-btn size="small" variant="text" href="/privacy/" target="_blank" rel="noopener">隐私政策</v-btn
                 ><v-btn size="small" variant="text" href="/api/ready">服务状态</v-btn></v-container
             ></v-footer
         >

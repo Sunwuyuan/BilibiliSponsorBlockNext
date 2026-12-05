@@ -139,6 +139,7 @@ module.exports = env => {
             // exclude locale files in moment
             new CopyPlugin({
                 patterns: [
+                    { from: "PrivacyPolicy.html", to: "../PrivacyPolicy.html" },
                     {
                         from: '.',
                         to: '../',

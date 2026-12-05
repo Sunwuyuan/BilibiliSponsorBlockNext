@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 from django.urls import path
+from django.views.generic import TemplateView
 
 from . import views
 from . import stats_api
@@ -12,6 +13,7 @@ urlpatterns = [
     path('stats/', portal.ranking, name='ranking'),
     path('stats/overview/', portal.overview, name='overview'),
     path('install/', simple, name='install'),
+    path('privacy/', TemplateView.as_view(template_name='privacy.html'), name='privacy'),
     path('donate/', simple, name='support'),
     path('api/getTotalStats', stats_api.get_total_stats, name='get_total_stats'),
     path('api/getDaysSavedFormatted', stats_api.get_days_saved_formatted, name='get_days_saved_formatted'),

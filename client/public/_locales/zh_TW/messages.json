@@ -58,7 +58,7 @@
         "message": "BSB Next"
     },
     "Description": {
-        "message": "廣告？桌子都給你掀了(/= _ =)/~┴┴ 帶您精準跳轉到贊助廣告結束或者高能時刻，自動跳過影片中的贊助廣告、訂閱提醒等片段。您也可以親自標記影片中的廣告並上傳，所有人都會從您的貢獻中受益。",
+        "message": "根據社群標記，在嗶哩嗶哩影片中跳過贊助、片頭和互動提醒，也可提交片段及投票。",
         "description": "Description of the extension."
     },
     "confirm": {

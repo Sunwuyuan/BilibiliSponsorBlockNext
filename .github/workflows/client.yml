@@ -34,6 +34,7 @@ jobs:
           if (process.argv[2] === 'firefox') assert.equal(m.browser_specific_settings.gecko.id, 'bsb-next@wuyuan.dev');
           JS
             cp LICENSE dist/
+            cmp dist/PrivacyPolicy.html ../frontend/browser/templates/privacy.html
             (cd dist && zip -qr "$RUNNER_TEMP/$target.zip" .)
           done
       - name: Publish both packages together
