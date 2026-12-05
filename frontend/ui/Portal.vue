@@ -32,7 +32,7 @@ function choose(key) {
     <v-sheet color="transparent">
         <template v-if="p.kind === 'home'">
             <section class="hero">
-                <h1 class="headline">跳过恰饭，接着看。</h1>
+                <h1 class="headline">捍卫生命时间<br />的权利</h1>
                 <p class="lede">社区一起标记 B 站视频中的赞助、片头和互动提醒。空降助手在播放时自动跳过。</p>
                 <v-btn color="primary" size="large" href="/install/" :append-icon="mdiDownload">安装扩展</v-btn>
                 <v-btn size="large" variant="text" href="/browser/" :append-icon="mdiArrowRight">浏览片段</v-btn>
