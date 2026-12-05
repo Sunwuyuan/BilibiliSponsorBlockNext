@@ -1,0 +1,13 @@
+{
+    "schemaVersion": 1,
+    "data": {
+        "version": 1,
+        "nodes": [
+            {
+                "id": "bsb-next",
+                "address": "https://bsb.wuyuan.dev",
+                "kind": "primary"
+            }
+        ]
+    }
+}

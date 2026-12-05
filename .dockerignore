@@ -11,6 +11,7 @@ coverage
 config.json
 frontend.env
 frontend
+client
 export
 docker/database-export
 databases/*.db

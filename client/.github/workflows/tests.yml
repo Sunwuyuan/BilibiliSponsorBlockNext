@@ -1,0 +1,36 @@
+name: Tests
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    name: Run tests
+    # Playwright 1.60 does not support Ubuntu 26.04.
+    runs-on: ubuntu-24.04
+
+    steps:
+      # Initialization
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+
+      - name: Copy configuration
+        run: cp config.json.example config.json
+      - name: Run tests
+        run: npm run test
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps --no-shell chromium
+      - name: Run Playwright integration tests
+        run: npm run test:e2e
+
+      - name: Upload results on fail
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Test Results
+          path: ./test-results

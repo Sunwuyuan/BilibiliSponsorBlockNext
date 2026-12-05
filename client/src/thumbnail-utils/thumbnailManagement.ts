@@ -1,0 +1,175 @@
+import Config from "../config";
+import { waitForPageReady } from "../content/pageReadiness";
+import { PageType } from "../types";
+import { waitFor } from "../utils/";
+import { addCleanupListener } from "../utils/cleanup";
+import { getPageType } from "../utils/video";
+import {
+    getParentElement,
+    getThumbnailContainerElements,
+    isShadowRoot,
+} from "./thumbnail-selectors";
+import { insertSBIconDefinition } from "./thumbnails";
+import { ThumbnailObserver } from "./thumbnailObserver";
+
+export type ThumbnailListener = (newThumbnails: HTMLElement[]) => void;
+
+interface ResolvedThumbnailContainer {
+    container: Element;
+    root: Document | ShadowRoot;
+}
+
+const observedContainers = new Map<string, ThumbnailObserver>();
+const pendingContainers = new Map<string, Promise<void>>();
+
+let refreshTimeout: NodeJS.Timeout | null = null;
+let invalidateLabelsOnRefresh = false;
+let listenerSetup = false;
+let listenerActive = false;
+let thumbnailReady: Promise<boolean> | null = null;
+
+export function setupThumbnailListener(): void {
+    if (listenerSetup) return;
+    listenerSetup = true;
+    listenerActive = true;
+
+    refreshThumbnailContainers();
+
+    addCleanupListener(() => {
+        listenerActive = false;
+        if (refreshTimeout) {
+            clearTimeout(refreshTimeout);
+            refreshTimeout = null;
+        }
+
+        for (const observer of observedContainers.values()) {
+            observer.disconnect();
+        }
+        observedContainers.clear();
+        pendingContainers.clear();
+    });
+}
+
+export function checkPageForNewThumbnails(invalidateLabels = false): void {
+    invalidateLabelsOnRefresh ||= invalidateLabels;
+    if (refreshTimeout) return;
+
+    refreshTimeout = setTimeout(() => {
+        refreshTimeout = null;
+        const invalidate = invalidateLabelsOnRefresh;
+        invalidateLabelsOnRefresh = false;
+        refreshThumbnailContainers(invalidate);
+    }, 100);
+}
+
+function refreshThumbnailContainers(invalidateLabels = false): void {
+    if (!listenerActive) return;
+
+    // disable on live pages to prevent memory leaks
+    if (getPageType() === PageType.Live) return;
+
+    const targets = getThumbnailContainerElements(getPageType());
+    const activeContainerTypes = new Set(targets.map(({ containerType }) => containerType));
+
+    for (const [containerType, observed] of observedContainers) {
+        if (!activeContainerTypes.has(containerType)) {
+            observed.disconnect();
+            observedContainers.delete(containerType);
+        }
+    }
+
+    for (const { containerType, selector } of targets) {
+        const observed = observedContainers.get(containerType);
+        if (observed?.container.isConnected) {
+            observed.refresh(invalidateLabels);
+        } else {
+            if (observed) {
+                observed.disconnect();
+                observedContainers.delete(containerType);
+            }
+            setupThumbnailContainer(containerType, selector);
+        }
+    }
+}
+
+function setupThumbnailContainer(containerType: string, selector: string): void {
+    if (pendingContainers.has(containerType)) return;
+
+    const setup = resolveThumbnailContainer(containerType, selector)
+        .then((resolved) => {
+            if (!resolved || !isContainerTypeActive(containerType)) return;
+
+            const existing = observedContainers.get(containerType);
+            if (existing?.container === resolved.container) {
+                existing.refresh();
+                return;
+            }
+            existing?.disconnect();
+
+            if (resolved.root instanceof ShadowRoot) {
+                insertShadowRootAssets(resolved.root);
+            } else {
+                insertSBIconDefinition();
+            }
+
+            observedContainers.set(
+                containerType,
+                new ThumbnailObserver(resolved.container, containerType, checkPageForNewThumbnails)
+            );
+        })
+        .catch(() => undefined)
+        .finally(() => pendingContainers.delete(containerType));
+
+    pendingContainers.set(containerType, setup);
+}
+
+async function resolveThumbnailContainer(
+    containerType: string,
+    selector: string
+): Promise<ResolvedThumbnailContainer | null> {
+    const ready = await waitForThumbnailReady();
+    if (!ready || !isContainerTypeActive(containerType)) return null;
+
+    const root = await waitFor(() => getThumbnailRoot(containerType), 10000, 100).catch(() => null);
+    if (!root || !isContainerTypeActive(containerType)) return null;
+
+    const container = await waitFor(() => root.querySelector(selector), 10000, 100).catch(() => null);
+    if (!container || !root.contains(container)) return null;
+
+    return { container, root };
+}
+
+function waitForThumbnailReady(): Promise<boolean> {
+    thumbnailReady ??= Promise.all([
+        waitForPageReady(),
+        Config.ready,
+    ])
+        .then(() => true)
+        .catch(() => false);
+    return thumbnailReady;
+}
+
+function getThumbnailRoot(containerType: string): Document | ShadowRoot | null {
+    if (!isShadowRoot(containerType)) return document;
+
+    const parent = document.querySelector(getParentElement(containerType));
+    return parent?.shadowRoot ?? null;
+}
+
+function isContainerTypeActive(containerType: string): boolean {
+    return (
+        listenerActive &&
+        getThumbnailContainerElements(getPageType()).some((target) => target.containerType === containerType)
+    );
+}
+
+function insertShadowRootAssets(root: ShadowRoot): void {
+    if (!root.querySelector("link[data-bsb-thumbnail-styles]")) {
+        const stylesheet = document.createElement("link");
+        stylesheet.rel = "stylesheet";
+        stylesheet.href = chrome.runtime.getURL("content.css");
+        stylesheet.dataset.bsbThumbnailStyles = "";
+        root.appendChild(stylesheet);
+    }
+    insertSBIconDefinition(root);
+}

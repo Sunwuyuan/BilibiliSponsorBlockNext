@@ -1,0 +1,21 @@
+{
+    "name": "__MSG_fullName__",
+    "short_name": "__MSG_shortName__",
+    "version": "0.18.0.1",
+    "default_locale": "en",
+    "description": "__MSG_Description__",
+    "icons": {
+        "16": "icons/IconSponsorBlocker16px.png",
+        "32": "icons/IconSponsorBlocker32px.png",
+        "64": "icons/IconSponsorBlocker64px.png",
+        "128": "icons/IconSponsorBlocker128px.png",
+        "256": "icons/IconSponsorBlocker256px.png",
+        "512": "icons/IconSponsorBlocker512px.png",
+        "1024": "icons/IconSponsorBlocker1024px.png"
+    },
+    "options_ui": {
+        "page": "options/options.html",
+        "open_in_tab": true
+    },
+    "homepage_url": "https://bsb.wuyuan.dev/"
+}

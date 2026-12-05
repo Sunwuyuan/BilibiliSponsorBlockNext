@@ -1,0 +1,45 @@
+name: Release browser extension
+on:
+  push:
+    tags: ['client-v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Build Chromium and Firefox packages
+        working-directory: client
+        run: |
+          npm ci
+          cp config.json.example config.json
+          for target in chrome firefox; do
+            npm run clean
+            npm run build:$target
+            node - "$target" <<'JS'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const m = require('./dist/manifest.json');
+          assert.equal(m.version, process.env.GITHUB_REF_NAME.replace('client-v',''));
+          assert.equal(m.homepage_url, 'https://bsb.wuyuan.dev/');
+          assert((m.host_permissions || m.permissions).includes('https://bsb.wuyuan.dev/*'));
+          for (const path of ['js/document.js','js/content.js','js/background.js','popup.html','options/options.html']) assert(fs.statSync('dist/'+path).size);
+          assert(fs.readFileSync('dist/js/background.js','utf8').includes('https://bsb.wuyuan.dev'));
+          if (process.argv[2] === 'firefox') assert.equal(m.browser_specific_settings.gecko.id, 'bsb-next@wuyuan.dev');
+          JS
+            cp LICENSE dist/
+            (cd dist && zip -qr "$RUNNER_TEMP/$target.zip" .)
+          done
+      - name: Publish both packages together
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          sha256sum chrome.zip firefox.zip > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag --repo "$GITHUB_REPOSITORY" --title "BilibiliSponsorBlockNext ${GITHUB_REF_NAME#client-v}" --notes 'Chrome / Edge 解压 chrome.zip 后加载已解压的扩展程序。Firefox 为未签名临时安装包，解压 firefox.zip 后通过 about:debugging 加载 manifest.json。默认服务地址 https://bsb.wuyuan.dev。' chrome.zip firefox.zip SHA256SUMS
