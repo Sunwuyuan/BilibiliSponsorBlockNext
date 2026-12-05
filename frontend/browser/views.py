@@ -8,7 +8,7 @@ from dateutil.parser import isoparse
 import timeago
 
 from django.http import HttpResponseRedirect, Http404
-from django.shortcuts import render
+from .site_ui import BrowserPage, page
 from django.urls import reverse
 from django.db.models import Sum, QuerySet, Q
 from django_filters.views import FilterView
@@ -84,7 +84,7 @@ def resolve_username(userid):
         return None
 
 
-class FilteredSponsortimeListView(SingleTableView):
+class FilteredSponsortimeListView(BrowserPage, SingleTableView):
     table_class = SponsortimeTable
     template_name = 'browser/index.html'
 
@@ -117,7 +117,7 @@ class FilteredSponsortimeListView(SingleTableView):
         return super().get(request, *args, **kwargs)
 
 
-class FilteredVideoListView(SingleTableMixin, FilterView):
+class FilteredVideoListView(BrowserPage, SingleTableMixin, FilterView):
     def __init__(self):
         super().__init__()
         self.videoid = None
@@ -139,7 +139,7 @@ class FilteredVideoListView(SingleTableMixin, FilterView):
     filterset_class = VideoFilter
 
 
-class FilteredUsernameListView(SingleTableMixin, FilterView):
+class FilteredUsernameListView(BrowserPage, SingleTableMixin, FilterView):
     def __init__(self):
         super().__init__()
         self.username = None
@@ -176,7 +176,7 @@ class FilteredUsernameListView(SingleTableMixin, FilterView):
     filterset_class = UsernameFilter
 
 
-class FilteredUserIDListView(SingleTableMixin, FilterView):
+class FilteredUserIDListView(BrowserPage, SingleTableMixin, FilterView):
     def __init__(self):
         super().__init__()
         self.userid = None
@@ -207,7 +207,7 @@ class FilteredUserIDListView(SingleTableMixin, FilterView):
     filterset_class = UserIDFilter
 
 
-class FilteredUUIDListView(SingleTableMixin, FilterView):
+class FilteredUUIDListView(BrowserPage, SingleTableMixin, FilterView):
     def __init__(self):
         super().__init__()
         self.videoid = None
@@ -260,5 +260,4 @@ class FilteredUUIDListView(SingleTableMixin, FilterView):
 
 
 def view_404(request, exception):
-    context = {'updated': updated()}
-    return render(request, 'browser/404.html', status=404, context=context)
+    return page(request, 'missing', status=404)

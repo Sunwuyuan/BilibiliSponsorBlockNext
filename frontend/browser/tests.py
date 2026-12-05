@@ -16,7 +16,7 @@ class NotFoundPageTests(SimpleTestCase):
         self.assertEqual(response.status_code, 404)
         self.assertContains(
             response,
-            "Whatever you just tried to look for couldn't be found",
+            '"kind": "missing"',
             status_code=404,
         )
 

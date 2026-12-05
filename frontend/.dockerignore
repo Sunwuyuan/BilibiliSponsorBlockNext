@@ -13,3 +13,5 @@ __pycache__
 !.env.docker.example
 docs
 export
+ui/node_modules
+ui/dist

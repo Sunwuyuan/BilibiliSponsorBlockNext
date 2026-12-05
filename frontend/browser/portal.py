@@ -1,5 +1,5 @@
 from django.http import HttpResponseRedirect
-from django.shortcuts import render
+from .site_ui import page
 from django.urls import reverse
 
 from .analytics import read_statistics
@@ -16,14 +16,14 @@ def home(request):
     if any(request.GET.get(key) for key in ('videoid', 'uuid', 'username', 'userid')):
         return HttpResponseRedirect(reverse('index') + '?' + request.GET.urlencode())
     data = read_statistics() or {}
-    return render(request, 'portal/home.html', {'summary': data.get('summary', {}), 'leaders': leaders(5)})
+    return page(request, 'home', summary=data.get('summary', {}), leaders=leaders(5))
 
 
 def ranking(request):
-    return render(request, 'portal/ranking.html', {'leaders': leaders(100)})
+    return page(request, 'ranking', leaders=leaders(100))
 
 
 def overview(request):
     data = read_statistics() or {}
-    return render(request, 'portal/overview.html', {'summary': data.get('summary', {}),
-                  'days': list(reversed(data.get('activity', [])[-30:]))})
+    return page(request, 'overview', summary=data.get('summary', {}),
+                days=list(reversed(data.get('activity', [])[-30:])))

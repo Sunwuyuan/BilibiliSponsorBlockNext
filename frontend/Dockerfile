@@ -1,5 +1,12 @@
 # syntax=docker/dockerfile:1.7
 # SPDX-License-Identifier: AGPL-3.0-or-later
+FROM node:22-bookworm-slim AS ui
+WORKDIR /ui
+COPY ui/package*.json ./
+RUN npm ci
+COPY ui ./
+RUN npm run build
+
 FROM python:3.12-slim-bookworm
 
 ARG VCS_REF=unknown
@@ -25,6 +32,7 @@ COPY manage.py ./
 COPY docker-entrypoint.sh ./
 COPY analytics_store ./analytics_store
 COPY browser ./browser
+COPY --from=ui /ui/dist ./browser/static/site
 COPY SBtools ./SBtools
 RUN chmod +x docker-entrypoint.sh \
     && sed -i 's/\r$//' docker-entrypoint.sh
