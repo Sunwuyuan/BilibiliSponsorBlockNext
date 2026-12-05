@@ -1,0 +1,34 @@
+name: bilibili-sponsor-block-next
+services:
+  server:
+    build:
+      context: .
+      args:
+        GIT_COMMIT: ${BSB_REVISION:-unknown}
+    image: ${BSB_IMAGE:-bsb-next:local}
+    restart: unless-stopped
+    init: true
+    ports:
+      - "${BSB_BIND:-127.0.0.1}:${BSB_PORT:-9876}:9876"
+    volumes:
+      - ./config.json:/usr/src/app/config.json:ro
+      - cid-cache:/usr/src/app/databases/cache/cid
+    networks: [default, postgres]
+    depends_on:
+      cache:
+        condition: service_healthy
+  cache:
+    image: redis:7-alpine
+    command: [redis-server, --maxmemory, 192mb, --maxmemory-policy, volatile-lru, --save, "", --appendonly, "no"]
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 8
+networks:
+  postgres:
+    external: true
+    name: ${POSTGRES_NETWORK:?Set the existing PostgreSQL Docker network}
+volumes:
+  cid-cache:

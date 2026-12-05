@@ -1,4 +1,25 @@
-# Bilibili Sponsor Block服务端
+# BilibiliSponsorBlockNext
+
+这个独立部署使用 2026-12-04 的 Bilibili 服务端源码快照，保留 AGPL-3.0 许可。两个公开镜像在 `3feeffeb254de4bf6ebdbb5d16c6400884b4857b` 指向相同的源码。[源码镜像 A](https://github.com/z0z0r4/SponsorBlockServer/tree/3feeffeb254de4bf6ebdbb5d16c6400884b4857b) · [源码镜像 B](https://github.com/bakapiano/SponsorBlockServer/tree/3feeffeb254de4bf6ebdbb5d16c6400884b4857b)
+
+### 使用已有 PostgreSQL 部署
+
+1. 在现有 PostgreSQL 实例创建专用登录角色和由该角色拥有的空数据库。上游建库步骤见 [生产部署文档](doc/Production-Deployment.md)。
+2. 执行 `umask 077`，复制 `deploy/primary/config.json.example` 为 `config.json`。填写 `postgres.host`（数据库容器网络别名）、`db`、`user`、`password`，设置随机 `globalSalt`。设置 `redis.socket.host` 为 `cache`，`bilibiliApiURL` 为 `https://api.bilibili.com`。如需贡献仪表盘，启用 `contributionStats` 并填写本实例开始采集时的 UTC 时间。
+3. 在 `.env` 中填写 `POSTGRES_NETWORK`（数据库所在 Docker 网络）和 `BSB_IMAGE=ghcr.io/sunwuyuan/bilibilisponsorblocknext:sha-<完整提交号>`。运行 `docker compose up -d --no-build`。实例默认监听 `127.0.0.1:9876`。已有 HTTPS 反向代理可转发到该端口。
+4. 首次恢复时，等 `/api/ready` 返回 200 后执行 `docker compose stop server`。在数据库容器允许本地角色认证的环境中运行下方导入命令。导入采用一个事务，要求五张目标表均为空，遇到错误会回滚。
+
+```sh
+PG_CONTAINER=postgres-15 PGUSER=bsb_next PGDATABASE=bsb_next \
+  python3 scripts/database/import-public.py /path/to/database.zip
+docker compose up -d --no-build
+curl -f http://127.0.0.1:9876/api/ready
+curl -f http://127.0.0.1:9876/api/skipSegments/5759
+```
+
+12 月 4 日数据包 SHA-256 为 `268012a447febfc462babada524c6af2732d44490c9ac3bba14a09b93cf7f4ee`，含 480,801 条片段及分类票、锁定、警告和 VIP 表。私有投票明细、历史每日统计、用户名与独立搬运绑定表未出现在导出中。11 月 22 日的历史包可用于核对早期状态。[Wayback 快照](https://web.archive.org/web/20261122012544/https://download.bsbsb.top/database.zip) · [同日归档下载](https://github.com/bakapiano/bsbsb-database-archive/releases/tag/v2026-11-22)
+
+### 上游项目说明
 
 Bilibili Sponsor Block是一个帮你跳过视频中恰饭部分的浏览器插件。本项目是插件的服务端代码，移植自YouTube的[Sponsor Block](https://github.com/ajayyy/SponsorBlockServer)。更详细的展示和安装请参考 <https://github.com/hanydd/BilibiliSponsorBlock。>
 
