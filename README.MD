@@ -4,6 +4,10 @@
 
 ### 使用已有 PostgreSQL 部署
 
+首页使用附件 BSBbrowser 的 Django 数据浏览器，支持 BV 号、视频链接、公开用户 ID、用户名和片段 UUID 查询。Nginx 将浏览页面与插件 API 发布在同一域名。[在线浏览](https://bsb.wuyuan.dev/) · [示例视频](https://bsb.wuyuan.dev/video/BV14741127BN/)
+
+为浏览器创建独立 PostgreSQL 登录角色 `bsb_browser`。在应用数据库以库所有者执行 `deploy/browser-access.sql`，并为该角色设置 `search_path=browser_reporting,public`。在项目根目录从 `frontend.env.example` 创建权限为 `600` 的 `frontend.env`，填写数据库连接和随机生成的 Django 密钥。在 `.env` 中将 `BSB_BROWSER_IMAGE` 设置为 `ghcr.io/sunwuyuan/bilibilisponsorblocknext-browser:sha-<完整提交号>`。浏览进程只读公开业务表，小时统计任务将结果写入 `browser-stats` 数据卷。
+
 1. 在现有 PostgreSQL 实例创建专用登录角色和由该角色拥有的空数据库。上游建库步骤见 [生产部署文档](doc/Production-Deployment.md)。
 2. 执行 `umask 077`，复制 `deploy/primary/config.json.example` 为 `config.json`。填写 `postgres.host`（数据库容器网络别名）、`db`、`user`、`password`，设置随机 `globalSalt`。设置 `redis.socket.host` 为 `cache`，`bilibiliApiURL` 为 `https://api.bilibili.com`。如需贡献仪表盘，启用 `contributionStats` 并填写本实例开始采集时的 UTC 时间。
 3. 在 `.env` 中填写 `POSTGRES_NETWORK`（数据库所在 Docker 网络）和 `BSB_IMAGE=ghcr.io/sunwuyuan/bilibilisponsorblocknext:sha-<完整提交号>`。运行 `docker compose up -d --no-build`。实例默认监听 `127.0.0.1:9876`。已有 HTTPS 反向代理可转发到该端口。

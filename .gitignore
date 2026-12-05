@@ -21,6 +21,7 @@ node_modules/
 # dotenv environment variables file
 .env
 .env.test
+frontend.env
 
 # Databases
 databases/sponsorTimes.db

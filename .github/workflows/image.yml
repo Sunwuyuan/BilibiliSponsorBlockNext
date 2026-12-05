@@ -9,6 +9,14 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - context: .
+            suffix: ''
+          - context: frontend
+            suffix: '-browser'
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -19,6 +27,6 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build and publish immutable revision tag
         run: |
-          image="ghcr.io/${GITHUB_REPOSITORY,,}:sha-$GITHUB_SHA"
-          docker build --build-arg GIT_COMMIT="$GITHUB_SHA" -t "$image" .
+          image="ghcr.io/${GITHUB_REPOSITORY,,}${{ matrix.suffix }}:sha-$GITHUB_SHA"
+          docker build --build-arg GIT_COMMIT="$GITHUB_SHA" --build-arg VCS_REF="$GITHUB_SHA" -t "$image" '${{ matrix.context }}'
           docker push "$image"

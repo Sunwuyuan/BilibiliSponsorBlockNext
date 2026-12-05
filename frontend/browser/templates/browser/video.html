@@ -1,0 +1,48 @@
+{# SPDX-License-Identifier: AGPL-3.0-or-later #}
+{% extends "browser/base.html" %}
+{% load django_bootstrap5 %}
+{% block head %}
+<title>{{ videoid }} | BSB Browser</title>
+<style>
+    /* 标题行内放「小电视」链接 */
+    .video-hero .hero-title {
+        margin: 0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0.45rem 0.65rem;
+    }
+</style>
+{% endblock head %}
+{% block body %}
+<div class="page-section glass glow-border hero-section video-hero">
+    <div class="hero-label">视频</div>
+    <h1 class="hero-title">
+        <span>{{ videoid }}</span>
+        <a class="hero-external-link" href="https://www.bilibili.com/video/{{ videoid }}" target="_blank" rel="noopener noreferrer">小电视</a>
+    </h1>
+</div>
+<div class="row layout-row">
+    <div class="col-12 col-md-6 col-lg-4">
+        <div class="page-section glass glow-border h-100">
+            <div class="ratio ratio-16x9">
+                <iframe src="//player.bilibili.com/player.html?isOutside=true&bvid={{ videoid }}" scrolling="no" border="0"
+                    frameborder="no" framespacing="0" allowfullscreen="true">
+                </iframe>
+            </div>
+        </div>
+    </div>
+    <div class="col min-w-0">
+        <div class="page-section glass glow-border h-100">
+            {% if not submissions %}
+            {% bootstrap_alert '当前视频还没有片段数据，请确认视频 ID 是否正确，并留意数据库更新时间。' dismissible=False extra_classes='mb-1' %}
+            {% endif %}
+            <div class="section-head">
+                <h2 class="section-title">视频信息</h2>
+            </div>
+            {% include "browser/snippets/videodetails.html" %}
+        </div>
+    </div>
+</div>
+{% include "browser/table.html" %}
+{% endblock body %}

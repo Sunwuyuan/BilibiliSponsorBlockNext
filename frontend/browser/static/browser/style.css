@@ -1,0 +1,55 @@
+html.dark {
+    color-scheme: dark;
+}
+
+a {
+    text-decoration: none;
+}
+
+html.dark a {
+    color: #6E8CAA;
+}
+
+html.dark .page-link {
+    color: #91A8C0;
+}
+
+html.dark .form-control {
+    border-color: #8A8A8A;
+}
+
+html.dark .bg-light {
+    background-color: var(--surface) !important;
+}
+
+nav img, .navbar-brand {
+    max-height: 40px;
+}
+
+textarea {
+    resize: horizontal;
+}
+
+table button {
+    border: none;
+    background: none;
+}
+
+.page-link {
+    white-space: nowrap;
+}
+
+.uuid {
+    max-width: 150px;
+}
+
+.userid {
+    max-width: 200px;
+}
+
+.warning-textarea {
+    width: 100%;
+    max-width: 100%;
+    min-height: 20px !important;
+    line-height: 20px;
+}

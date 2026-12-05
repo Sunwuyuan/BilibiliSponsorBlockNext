@@ -9,6 +9,8 @@ coverage
 .env
 .env.*
 config.json
+frontend.env
+frontend
 export
 docker/database-export
 databases/*.db
