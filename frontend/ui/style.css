@@ -9,21 +9,12 @@
 .content {
     padding-block: clamp(36px, 6vw, 84px);
 }
-.brand {
-    font-size: 1.08rem;
-    font-weight: 750;
-}
-.brand small {
-    font-size: 0.76em;
-    margin-inline-start: 5px;
-}
 .v-btn {
     text-transform: none;
     letter-spacing: normal;
 }
 h1,
 h2,
-.clock,
 .metrics strong {
     line-height: 1.13;
     letter-spacing: -0.035em;
@@ -51,28 +42,11 @@ p {
     margin-block: 20px 28px;
     font-size: 1.08rem;
 }
-.demo {
-    color: #f2f6ed !important;
-    padding: clamp(24px, 4vw, 50px);
-}
-.clock {
-    margin-block: 36px 20px;
-    font-size: clamp(3.5rem, 7vw, 6rem);
-    font-variant-numeric: tabular-nums;
-}
-.clock small {
-    font-size: 1rem;
-    letter-spacing: 0;
-}
-.demo-controls,
 .section-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-}
-.demo-controls {
-    margin-top: 18px;
 }
 .metrics {
     padding-block: 22px 10px;
@@ -143,9 +117,6 @@ iframe {
 @media (max-width: 700px) {
     .search {
         grid-template-columns: 1fr;
-    }
-    .hero {
-        row-gap: 16px;
     }
     .section-head small {
         width: 100%;

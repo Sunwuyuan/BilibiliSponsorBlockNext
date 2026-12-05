@@ -1,6 +1,6 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { mdiSkipNext, mdiReplay, mdiArrowRight, mdiDownload } from '@mdi/js'
+import { computed, onMounted, ref } from 'vue'
+import { mdiArrowRight, mdiDownload } from '@mdi/js'
 const { p } = defineProps({ p: Object })
 const repo = 'https://github.com/Sunwuyuan/BilibiliSponsorBlockNext'
 const release = repo + '/releases/download/client-v0.18.0.1/'
@@ -11,21 +11,6 @@ const metrics = [
     ['节省时间（分钟）', 'minutesSaved'],
 ]
 const fmt = (n) => (n == null ? '—' : Number(n).toLocaleString('zh-CN', { maximumFractionDigits: 0 }))
-const skipped = ref(false),
-    seeking = ref(false)
-let timer
-function skip() {
-    if (skipped.value) {
-        skipped.value = false
-        return
-    }
-    seeking.value = true
-    timer = setTimeout(() => {
-        skipped.value = true
-        seeking.value = false
-    }, 420)
-}
-onUnmounted(() => clearTimeout(timer))
 const installers = {
     chrome: ['Chrome', 'chrome://extensions', '加载已解压的扩展程序', 'chrome.zip'],
     edge: ['Edge', 'edge://extensions', '加载解压缩的扩展', 'chrome.zip'],
@@ -46,38 +31,12 @@ function choose(key) {
 <template>
     <v-sheet color="transparent">
         <template v-if="p.kind === 'home'">
-            <v-row align="center" class="hero"
-                ><v-col cols="12" md="6"
-                    ><h1 class="headline">跳过恰饭，<br />接着看。</h1>
-                    <p class="lede">社区一起标记 B 站视频中的赞助、片头和互动提醒。空降助手在播放时自动跳过。</p>
-                    <v-btn color="primary" size="large" href="/install/" :append-icon="mdiDownload">安装扩展</v-btn
-                    ><v-btn size="large" variant="text" href="/browser/" :append-icon="mdiArrowRight">浏览片段</v-btn></v-col
-                >
-                <v-col cols="12" md="6"
-                    ><v-sheet class="demo" rounded="sm" color="#173F34"
-                        ><small>片段跳过演示</small>
-                        <div class="clock" aria-live="polite">{{ skipped ? '00:42' : '00:18' }}<small> / 01:00</small></div>
-                        <v-progress-linear
-                            :model-value="skipped ? 70 : 30"
-                            :indeterminate="seeking"
-                            color="#BDEDAA"
-                            bg-color="#C8D8CC"
-                            height="6"
-                            aria-label="演示播放进度"
-                        />
-                        <div class="demo-controls">
-                            <span>赞助片段 · 24 秒</span
-                            ><v-btn
-                                variant="outlined"
-                                :prepend-icon="skipped ? mdiReplay : mdiSkipNext"
-                                :disabled="seeking"
-                                @click="skip"
-                                >{{ skipped ? '重播' : '跳过' }}</v-btn
-                            >
-                        </div></v-sheet
-                    ></v-col
-                ></v-row
-            >
+            <section class="hero">
+                <h1 class="headline">跳过恰饭，接着看。</h1>
+                <p class="lede">社区一起标记 B 站视频中的赞助、片头和互动提醒。空降助手在播放时自动跳过。</p>
+                <v-btn color="primary" size="large" href="/install/" :append-icon="mdiDownload">安装扩展</v-btn>
+                <v-btn size="large" variant="text" href="/browser/" :append-icon="mdiArrowRight">浏览片段</v-btn>
+            </section>
             <v-divider /><v-row class="metrics"
                 ><v-col v-for="[label, key] in metrics" :key="key" cols="6" md="3"
                     ><span>{{ label }}</span

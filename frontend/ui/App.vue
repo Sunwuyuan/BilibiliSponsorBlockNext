@@ -1,7 +1,5 @@
 <script setup>
 import { computed, nextTick, ref, watchEffect } from 'vue'
-import { useTheme } from 'vuetify'
-import { mdiThemeLightDark, mdiMenu } from '@mdi/js'
 import Portal from './Portal.vue'
 import Browser from './Browser.vue'
 
@@ -12,7 +10,6 @@ const busy = ref(false),
     drawer = ref(false),
     message = ref(''),
     toast = ref(false)
-const theme = useTheme()
 const nav = [
     ['首页', '/'],
     ['片段浏览器', '/browser/'],
@@ -41,11 +38,6 @@ let pending
 function notify(text) {
     message.value = text
     toast.value = true
-}
-function toggleTheme() {
-    const name = theme.global.current.value.dark ? 'paper' : 'night'
-    theme.change(name)
-    localStorage.setItem('site-theme', name)
 }
 async function navigate(href, restore = false) {
     pending?.abort()
@@ -96,30 +88,18 @@ window.addEventListener('popstate', () => navigate(location.href, true))
 </script>
 <template>
     <v-app @click="follow">
-        <v-app-bar flat border="b" density="comfortable"
-            ><v-container class="site-width d-flex align-center py-0 ga-2">
-                <v-btn class="brand px-0" variant="text" href="/">小电视空降助手 <small>Next</small></v-btn
-                ><v-spacer />
-                <v-btn
-                    v-for="[label, url] in nav"
-                    :key="url"
-                    :href="url"
-                    class="d-none d-md-flex"
-                    variant="text"
-                    :active="pathname === url"
-                    >{{ label }}</v-btn
-                >
-                <v-btn :icon="mdiThemeLightDark" aria-label="切换明暗主题" @click="toggleTheme" /><v-btn
-                    :icon="mdiMenu"
-                    class="d-md-none"
-                    aria-label="导航菜单"
-                    @click="drawer = !drawer"
-                /> </v-container
-            ><v-progress-linear v-if="busy" absolute location="bottom" indeterminate color="primary" height="3" aria-label="加载页面"
-        /></v-app-bar>
-        <v-navigation-drawer v-model="drawer" temporary location="right"
-            ><v-list><v-list-item v-for="[label, url] in nav" :key="url" :href="url" :title="label" /></v-list
-        ></v-navigation-drawer>
+        <v-app-bar>
+            <template #prepend>
+                <v-app-bar-nav-icon aria-label="导航菜单" aria-controls="site-navigation" :aria-expanded="drawer" @click="drawer = !drawer" />
+            </template>
+            <v-app-bar-title>小电视空降助手 Next</v-app-bar-title>
+            <v-progress-linear v-if="busy" absolute location="bottom" indeterminate color="primary" height="3" aria-label="加载页面" />
+        </v-app-bar>
+        <v-navigation-drawer id="site-navigation" v-model="drawer" temporary location="left" aria-label="网站导航">
+            <v-list nav>
+                <v-list-item v-for="[label, url] in nav" :key="url" :href="url" :title="label" :active="pathname === url" />
+            </v-list>
+        </v-navigation-drawer>
         <v-main
             ><v-container class="site-width content" :aria-busy="busy"
                 ><v-fade-transition appear mode="out-in"
