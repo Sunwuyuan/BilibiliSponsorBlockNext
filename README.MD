@@ -21,6 +21,8 @@ curl -f http://127.0.0.1:9876/api/skipSegments/5759
 
 ### 上游项目说明
 
+本实例配置 `ota.enabled=true` 和 `ota.bundled=true`，通过镜像提供客户端附件的 `sponsorRegex.json` 和本站节点信息。规则文件沿用客户端 GNU GPL 许可，许可证位于 `src/config/ota/LICENSE`。更新规则时重新构建镜像。
+
 Bilibili Sponsor Block是一个帮你跳过视频中恰饭部分的浏览器插件。本项目是插件的服务端代码，移植自YouTube的[Sponsor Block](https://github.com/ajayyy/SponsorBlockServer)。更详细的展示和安装请参考 <https://github.com/hanydd/BilibiliSponsorBlock。>
 
 生产部署使用 Docker；从零部署请阅读下面的部署文档。本地开发步骤不等同于生产部署步骤。

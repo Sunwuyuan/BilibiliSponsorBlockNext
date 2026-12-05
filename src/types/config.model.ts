@@ -90,7 +90,7 @@ export interface CustomPostgresReadOnlyConfig extends CustomPostgresConfig {
 
 export interface SBSConfig {
     contributionStats?: { enabled: boolean; collectionStartedAt: string | null };
-    ota: { enabled: boolean };
+    ota: { enabled: boolean; bundled?: boolean };
     [index: string]: any;
     port: number;
     mockPort?: number;
