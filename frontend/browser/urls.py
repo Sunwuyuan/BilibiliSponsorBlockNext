@@ -12,6 +12,8 @@ urlpatterns = [
     path('browser/', views.FilteredSponsortimeListView.as_view(), name='index'),
     path('stats/', portal.ranking, name='ranking'),
     path('stats/overview/', portal.overview, name='overview'),
+    path('federation/', simple, name='federation'),
+    path('federation/admin/', simple, name='federationAdmin'),
     path('install/', simple, name='install'),
     path('privacy/', TemplateView.as_view(template_name='privacy.html'), name='privacy'),
     path('donate/', simple, name='support'),

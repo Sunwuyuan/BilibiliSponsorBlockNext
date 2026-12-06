@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watchEffect } from 'vue'
 import Portal from './Portal.vue'
 import Browser from './Browser.vue'
+import Federation from './Federation.vue'
 
 const page = ref(JSON.parse(document.getElementById('site-data').textContent))
 const locationKey = ref(location.href)
@@ -15,10 +16,12 @@ const nav = [
     ['片段浏览器', '/browser/'],
     ['排行榜', '/stats/'],
     ['社区数据', '/stats/overview/'],
+    ['联邦账户', '/federation/'],
     ['安装', '/install/'],
     ['支持', '/donate/'],
 ]
 const titles = {
+    federation: '联邦账户', federationAdmin:'联邦管理',
     home: '首页',
     index: '片段浏览器',
     video: '视频',
@@ -103,7 +106,7 @@ window.addEventListener('popstate', () => navigate(location.href, true))
         <v-main
             ><v-container class="site-width content" :aria-busy="busy"
                 ><v-fade-transition appear mode="out-in"
-                    ><Browser v-if="page.records" :key="locationKey" :p="page" @navigate="navigate" @notice="notify" /><Portal
+                    ><Federation v-if="['federation','federationAdmin'].includes(page.kind)" :key="locationKey" :admin="page.kind==='federationAdmin'"/><Browser v-else-if="page.records" :key="locationKey" :p="page" @navigate="navigate" @notice="notify" /><Portal
                         v-else
                         :key="locationKey"
                         :p="page" /></v-fade-transition></v-container

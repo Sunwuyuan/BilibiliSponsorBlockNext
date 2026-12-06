@@ -16,7 +16,7 @@ export async function voteOnSponsorTime(req: Request, res: Response): Promise<Re
     }
 
     const UUID = (req.query.UUID as SegmentUUID) || (req.body?.UUID as SegmentUUID);
-    const userID = getUserID(req);
+    const userID = res.locals.federationUser || getUserID(req);
     const rawType = req.query.type !== undefined ? req.query.type : req.body?.type;
     const rawCategory = req.query.category !== undefined ? req.query.category : req.body?.category;
     if (rawType !== undefined && rawCategory !== undefined) return res.sendStatus(400);
@@ -29,7 +29,7 @@ export async function voteOnSponsorTime(req: Request, res: Response): Promise<Re
         type = Number(rawType);
     }
 
-    const result = await voteSegment(getIP(req), UUID, userID, type, rawCategory as Category);
+    const result = await voteSegment(getIP(req), UUID, userID, type, rawCategory as Category, res.locals.federationUser);
     const response = res.status(result.status);
     if (result.message) return response.send(result.message);
     if (result.json) return response.json(result.json);

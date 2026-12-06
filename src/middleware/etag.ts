@@ -11,6 +11,7 @@ type hashKey = string | VideoID | VideoIDHash;
 
 export function cacheMiddleware(req: Request, res: Response, next: NextFunction): void {
     // These routes do not use the segment ETag format; never short-circuit them with another route's ETag.
+    if (req.path.startsWith('/api/federation/')) return next();
     if (/^\/api\/(cidReplacement|contributionStats|communityStats)\/?$/i.test(req.path)) return next();
     const reqEtag = req.get("If-None-Match") as string;
     // if weak etag, do not handle

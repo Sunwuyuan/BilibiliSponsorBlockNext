@@ -27,7 +27,7 @@ export function rateLimitMiddleware(limitConfig: RateLimitConfig, getUserID?: (r
             },
             // eslint-disable-next-line @typescript-eslint/no-misused-promises
             handler: async (req, res, next) => {
-                if (getUserID === undefined || !await isUserVIP(await getHashCache(getUserID(req)))) {
+                if (getUserID === undefined || !await isUserVIP(res.locals.federationUser || await getHashCache(getUserID(req)))) {
                     return res.status(limitConfig.statusCode).send(limitConfig.message);
                 } else {
                     return next();

@@ -47,9 +47,14 @@ services:
     image: ${BSB_IMAGE:-bsb-next:local}
     restart: unless-stopped
     init: true
+    environment:
+      BSB_FEDERATION_ORIGIN: ${BSB_FEDERATION_ORIGIN:-}
+      BSB_FEDERATION_DIR: /var/lib/bsb-federation
+      BSB_FEDERATION_ADMIN_TOKEN: ${BSB_FEDERATION_ADMIN_TOKEN:-}
     volumes:
       - ./config.json:/usr/src/app/config.json:ro
       - cid-cache:/usr/src/app/databases/cache/cid
+      - federation-state:/var/lib/bsb-federation
     networks: [default, postgres]
     depends_on:
       cache:
@@ -70,3 +75,4 @@ networks:
 volumes:
   cid-cache:
   browser-stats:
+  federation-state:

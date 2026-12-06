@@ -104,7 +104,8 @@ export async function voteSegment(
     UUID: SegmentUUID,
     paramUserID: UserID,
     type: number,
-    category?: Category
+    category?: Category,
+    verifiedUserID?: HashedUserID
 ): Promise<VoteResult> {
     if (!UUID || !paramUserID || !(type !== undefined || category) || (type !== undefined && category !== undefined)) {
         return { status: 400 };
@@ -112,10 +113,10 @@ export async function voteSegment(
     if (paramUserID.length < config.minUserIDLength) return { status: 200 };
 
     const originalType = type;
-    const nonAnonUserID = (await getHashCache(paramUserID)) as HashedUserID;
-    const voteUserID = (await getHashCache(paramUserID + UUID)) as HashedUserID;
+    const nonAnonUserID = verifiedUserID || (await getHashCache(paramUserID)) as HashedUserID;
+    let voteUserID = (await getHashCache(verifiedUserID ? `bsb-signed-vote:${verifiedUserID}:${UUID}` : paramUserID + UUID)) as HashedUserID;
     const hashedIP = (await getHashCache(ip + config.globalSalt)) as HashedIP;
-    const lock = await acquireLock(`voteOnSponsorTime:${UUID}.${paramUserID}`);
+    const lock = await acquireLock(`voteOnSponsorTime:${UUID}.${nonAnonUserID}`);
     if (!lock.status) return { status: 429, message: "Vote already in progress" };
 
     try {
@@ -164,7 +165,8 @@ export async function voteSegment(
                 if (type === 0) return { status: 200 };
             }
 
-            const previousVote = await findExistingVote(voteUserID, UUID, connection);
+            const previousVote = await findExistingVote(voteUserID, UUID, connection, nonAnonUserID);
+            if (previousVote?.userID) voteUserID = previousVote.userID;
             const requestedIncrement = getVoteIncrement(type);
             if (requestedIncrement === null) return { status: 400 };
 

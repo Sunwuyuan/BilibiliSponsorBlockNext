@@ -5,7 +5,7 @@ import { getIP } from "../utils/getIP";
 import { Logger } from "../utils/logger";
 
 export async function postSkipSegments(req: Request, res: Response): Promise<Response> {
-    const parsed = parseSubmissionInput(req);
+    const parsed = parseSubmissionInput(req,res.locals.federationUser);
     if (!parsed.input) return res.status(parsed.status).send(parsed.message);
 
     try {

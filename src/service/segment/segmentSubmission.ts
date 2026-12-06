@@ -142,7 +142,7 @@ async function findSegmentsToIgnore(
         if (duplicate) {
             ignored.add(index);
             if (segment.actionType === ActionType.Full) {
-                await voteSegment(rawIP, duplicate.UUID, input.userID, 1);
+                await voteSegment(rawIP, duplicate.UUID, input.userID, 1, undefined, input.verifiedUserID);
             }
         }
     }
@@ -177,7 +177,7 @@ async function checkAutoModerator(
 }
 
 export async function submitSegments(input: SubmissionInput, rawIP: IPAddress): Promise<SubmissionResult> {
-    const userID = (await getHashCache(input.userID)) as HashedUserID;
+    const userID = input.verifiedUserID || (await getHashCache(input.userID)) as HashedUserID;
     let cid = input.cid;
     if (!cid) {
         const videoDetails = await getVideoDetails(input.videoID, true);

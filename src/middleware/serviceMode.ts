@@ -23,6 +23,7 @@ export function serviceModeMiddleware(req: Request, res: Response, next: NextFun
         return;
     }
 
+    if (process.env.BSB_FEDERATION_ORIGIN && req.method === "POST" && ["/api/federation/announce", "/api/federation/auth", "/api/federation/link", "/api/federation/admin/peers", "/api/federation/admin/permissions"].includes(req.path)) { next(); return; }
     const safeMethod = req.method === "GET" || req.method === "HEAD";
     if (!safeMethod || sideEffectingGetPaths.has(req.path)) {
         res.setHeader("Allow", "GET, HEAD, OPTIONS");

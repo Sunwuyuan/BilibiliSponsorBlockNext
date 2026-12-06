@@ -1,3 +1,4 @@
+import { installFederation } from "./service/federation";
 import { getCommunityStats } from "./routes/getCommunityStats";
 import { getChapterNames } from "./routes/getChapterNames";
 import { setContributionCacheHeaders } from "./service/cloudflareCache";
@@ -91,6 +92,11 @@ export function createServer(callback: () => void): Server {
     server.keepAliveTimeout = 65000;
     server.headersTimeout = 66000;
 
+    if (process.env.BSB_FEDERATION_ORIGIN) {
+        router.use(["/api/federation/auth","/api/federation/link","/api/federation/announce","/api/federation/admin"],rateLimitMiddleware({windowMs:60000,max:60,statusCode:429,passOnStoreError:true,message:"Too many federation requests"},undefined,"rl:federation:"));
+    }
+    const stopFederation = installFederation(router);
+    server.once("close", stopFederation);
     setupRoutes(router, server);
 
     return server;

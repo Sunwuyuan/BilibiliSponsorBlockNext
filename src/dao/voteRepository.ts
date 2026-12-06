@@ -4,6 +4,7 @@ import { Category, DBSegment, HashedIP, SegmentUUID, Service, VideoID } from "..
 import { HashedUserID } from "../types/user.model";
 
 export interface StoredVote {
+    userID?: HashedUserID;
     type: number;
 }
 
@@ -30,11 +31,11 @@ export function findActiveVoteWarnings(userID: HashedUserID, issuedAfter: number
     ) as Promise<{ reason: string }[]>;
 }
 
-export function findExistingVote(userID: HashedUserID, UUID: SegmentUUID, connection: QueryExecutor = privateDB): Promise<StoredVote> {
+export function findExistingVote(userID: HashedUserID, UUID: SegmentUUID, connection: QueryExecutor = privateDB, actor: HashedUserID = userID): Promise<StoredVote> {
     return connection.prepare(
         "get",
-        `SELECT "type" FROM private."votes" WHERE "userID" = ? AND "UUID" = ?`,
-        [userID, UUID],
+        `SELECT "type", "userID" FROM private."votes" WHERE "UUID" = ? AND ("userID" = ? OR "normalUserID" = ?) ORDER BY CASE WHEN "userID" = ? THEN 0 ELSE 1 END LIMIT 1`,
+        [UUID, userID, actor, userID],
         { useReplica: false }
     ) as Promise<StoredVote>;
 }

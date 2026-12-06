@@ -11,6 +11,7 @@ export interface SubmissionInput {
     videoID: VideoID;
     cid?: string;
     userID: UserID;
+    verifiedUserID?: import("../../types/user.model").HashedUserID;
     service: Service;
     videoDuration: VideoDuration;
     segments: IncomingSegment[];
@@ -28,7 +29,7 @@ const allowedQueryFields = [
 const allowedBodyFields = ["videoID", "cid", "userID", "service", "videoDuration", "userAgent", "segments"] as const;
 const sharedFields = ["videoID", "cid", "userID", "videoDuration", "userAgent"] as const;
 
-export function parseSubmissionInput(req: Request): SubmissionInputResult {
+export function parseSubmissionInput(req: Request, verifiedUserID?: import("../../types/user.model").HashedUserID): SubmissionInputResult {
     if (hasUnknownFields(req.query, allowedQueryFields) || hasUnknownFields(req.body, allowedBodyFields)) {
         return { status: 400, message: "Unknown parameter." };
     }
@@ -66,7 +67,7 @@ export function parseSubmissionInput(req: Request): SubmissionInputResult {
         return { status: 400, message: "No valid cid. cid有误" };
     }
 
-    const userID = (req.query.userID || req.body?.userID) as UserID;
+    const userID = (verifiedUserID || req.query.userID || req.body?.userID) as UserID;
     if (!userID) return { status: 400, message: "No userID provided" };
 
     const rawSegments = bodySegments ?? [{
@@ -87,6 +88,7 @@ export function parseSubmissionInput(req: Request): SubmissionInputResult {
             videoID: (req.query.videoID || req.body?.videoID) as VideoID,
             cid: rawCid === undefined ? undefined : String(rawCid),
             userID,
+            verifiedUserID,
             service: getService(req.query.service, req.body?.service),
             videoDuration: (parseFloat(rawVideoDuration as string) || 0) as VideoDuration,
             segments,

@@ -48,6 +48,7 @@ LABEL org.opencontainers.image.revision=$GIT_COMMIT
 
 COPY --from=production-dependencies ./node_modules ./node_modules
 COPY --from=builder ./dist ./dist
+COPY federation ./federation
 COPY entrypoint.sh .
 COPY databases/*.sql databases/
 
