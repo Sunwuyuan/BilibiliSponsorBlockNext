@@ -3,6 +3,7 @@ import { apiUrl } from "./api";
 import { computed, nextTick, ref, shallowRef, watchEffect } from "vue";
 import Portal from "./Portal.vue";
 import Reports from "./Reports.vue";
+import Overview from "./Overview.vue";
 import Servers from "./Servers.vue";
 import FederationAdmin from "./FederationAdmin.vue";
 import Federation from "./Federation.vue";
@@ -173,10 +174,10 @@ navigate(location.href, true);
                             @navigate="navigate"
                             @notice="notify"
                         /> </Federation
-                    ><Reports
+                    ><Overview v-else-if="page.kind === 'overview'" :key="locationKey" :page="page" @navigate="navigate" /><Reports
                         v-else-if="
                             page.records ||
-                            ['home', 'ranking', 'overview'].includes(page.kind) ||
+                            ['home', 'ranking'].includes(page.kind) ||
                             (page.kind === 'missing' && pathname.startsWith('/uuid/'))
                         "
                         :key="locationKey"

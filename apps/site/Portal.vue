@@ -81,35 +81,6 @@ function choose(key) {
                 </tbody></v-table
             ></template
         >
-        <template v-if="p.kind === 'overview'"
-            ><h1>社区数据</h1>
-            <p class="lede">
-                已覆盖 {{ fmt(p.summary.coveredVideos) }} 个视频。过去 30 天，共有 {{ fmt(p.summary.mau30) }} 位用户贡献标注。
-            </p>
-            <template v-if="!secondary"
-                ><h2>每日标注</h2>
-                <v-table
-                    ><thead>
-                        <tr>
-                            <th>日期（北京时间）</th>
-                            <th v-if="origin">来源服务器</th>
-                            <th>贡献人数</th>
-                            <th>提交片段</th>
-                            <th>新增视频</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr v-for="d in p.days" :key="(d.origin || origin) + d.date">
-                            <td>{{ d.date }}</td>
-                            <td v-if="origin"><ServerLink :origin="d.origin || origin" /></td>
-                            <td>{{ fmt(d.dau) }}</td>
-                            <td>{{ fmt(d.dailySubmissions) }}</td>
-                            <td>{{ fmt(d.dailyCoveredVideos) }}</td>
-                        </tr>
-                    </tbody></v-table
-                ></template
-            ></template
-        >
         <v-pagination
             v-if="!secondary && p.pages > 1"
             :length="p.pages"

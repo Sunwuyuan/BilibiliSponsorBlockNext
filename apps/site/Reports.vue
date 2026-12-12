@@ -36,9 +36,6 @@ const combined = computed(() => {
         leaders: visible
             .flatMap((n) => (n.report.leaders || []).map((row, i) => [...row, n.url, (n.report.start || 1) + i]))
             .sort((a, b) => b[1] - a[1]),
-        days: visible
-            .flatMap((n) => (n.report.days || []).map((day) => ({ ...day, origin: n.url })))
-            .sort((a, b) => String(b.date).localeCompare(String(a.date))),
     };
 });
 async function load(peer) {
@@ -55,7 +52,7 @@ async function load(peer) {
         }
         if (!response.ok) throw Error();
         const result = await response.json();
-        if (!["index", "video", "uuid", "userid", "home", "overview", "ranking"].includes(result.kind)) throw Error();
+        if (!["index", "video", "uuid", "userid", "home", "ranking"].includes(result.kind)) throw Error();
         peer.report = result;
     } catch {
         peer.error = true;
