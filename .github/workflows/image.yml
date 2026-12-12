@@ -34,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Export static site
-        run: docker build --target static-files --output "type=local,dest=$RUNNER_TEMP/site" frontend
+        run: docker build -f apps/site/Dockerfile --target static-files --output "type=local,dest=$RUNNER_TEMP/site" .
       - uses: actions/upload-artifact@v4
         with:
           name: static-site-${{ github.sha }}

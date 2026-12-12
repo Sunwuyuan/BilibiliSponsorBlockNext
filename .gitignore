@@ -24,18 +24,18 @@ node_modules/
 frontend.env
 
 # Databases
-databases/sponsorTimes.db
-databases/sponsorTimes.db-shm
-databases/sponsorTimes.db-wal
-databases/private.db
-databases/private.db-shm
-databases/private.db-wal
-databases/sponsorTimesReal.db
-test/databases/sponsorTimes.db
-test/databases/sponsorTimes.db-shm
-test/databases/sponsorTimes.db-wal
-test/databases/private.db
-databases/cache
+/apps/api/databases/sponsorTimes.db
+/apps/api/databases/sponsorTimes.db-shm
+/apps/api/databases/sponsorTimes.db-wal
+/apps/api/databases/private.db
+/apps/api/databases/private.db-shm
+/apps/api/databases/private.db-wal
+/apps/api/databases/sponsorTimesReal.db
+/apps/api/test/databases/sponsorTimes.db
+/apps/api/test/databases/sponsorTimes.db-shm
+/apps/api/test/databases/sponsorTimes.db-wal
+/apps/api/test/databases/private.db
+/apps/api/databases/cache
 docker/database-export
 /export/
 
@@ -50,6 +50,7 @@ working
 .DS_Store
 /.idea/
 /dist/
+/apps/api/dist/
 /.deploy/
 /doc/internal/
 
@@ -60,4 +61,4 @@ coverage/
 # Local CID/video experiments are archived under ignored doc/internal/.
 /doc/video-similarity-study/
 /scripts/video-similarity-study/
-/test/fixtures/cidReplacement-*.json
+/apps/api/test/fixtures/cidReplacement-*.json

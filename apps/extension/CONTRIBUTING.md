@@ -16,14 +16,14 @@
     执行下面的命令。
     ```bash
     git clone https://github.com/Sunwuyuan/BilibiliSponsorBlockNext.git
-    cd BilibiliSponsorBlockNext/client
+    cd BilibiliSponsorBlockNext
+    npm ci
+    cd apps/extension
     ```
 
 1. 复制文件 `config.json.example`，并重命名为 `config.json`。你也可以根据需要，调整里面的选项。
     - JSON文件中不允许注释，请确保删除所有的注释。
     - 如果在构建过程中，遇到了 `CompileConfig` 或者 `property does not exist on type ConfigClass` 相关的报错，你需要删除 `config.json` 并从 `config.json.example` 重新复制一份新的文件。上游项目修改 `config.json` 的结构可能导致此类报错。
-
-1. 在项目目录下执行 `npm ci` 安装依赖。可能需要安装 C 语言构建工具才能完成安装。
 
 1. 在项目目录下执行 `npm run build:dev` (Chrome) 或 `npm run build:dev:firefox` (Firefox)，打包开发版插件。
 

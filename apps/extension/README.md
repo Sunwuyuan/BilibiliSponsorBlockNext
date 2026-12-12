@@ -7,22 +7,23 @@
 
 ## 开发与发布
 
-在 `client/` 使用 Node.js 22。开发、构建和测试命令见 [贡献指南](CONTRIBUTING.md)。推送与清单版本对应的 `client-v<版本>` 标签后，GitHub Actions 会发布 `chrome.zip`、`firefox.zip` 和 `SHA256SUMS`。[发布工作流](../.github/workflows/client.yml)
+在 `apps/extension/` 使用 Node.js 22。开发、构建和测试命令见 [贡献指南](CONTRIBUTING.md)。推送与清单版本对应的 `client-v<版本>` 标签后，GitHub Actions 会发布 `chrome.zip`、`firefox.zip` 和 `SHA256SUMS`。[发布工作流](../../.github/workflows/client.yml)
 
 ## 本地构建 Safari
 
 Safari 版本通过 Safari Web Extension 打包。项目已提供一键脚本：
 
 ```bash
-# 先准备配置文件和依赖
-cp config.json.example config.json
+# 从仓库根目录安装依赖，再进入扩展工作区
 npm ci
+cd apps/extension
+cp config.json.example config.json
 
 # 构建 Safari 扩展并生成 macOS Xcode 工程
 npm run build:safari:macos
 ```
 
-默认会在项目根目录生成 `safari/` Xcode 工程。然后：
+默认会在扩展工作区生成 `safari/` Xcode 工程。然后：
 
 1. 使用 Xcode 打开 `safari/` 工程并编译运行。
 1. 打开 Safari -> 设置 -> 扩展，启用对应扩展。

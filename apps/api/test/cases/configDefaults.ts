@@ -36,7 +36,7 @@ describe("nested configuration defaults", () => {
     });
     for (const role of ["primary", "mirror"]) {
         it(`loads usable Redis defaults from the ${role} deployment example`, () => {
-            const input = JSON.parse(fs.readFileSync(`deploy/${role}/config.json.example`, "utf8"));
+            const input = JSON.parse(fs.readFileSync(`../../deploy/${role}/config.json.example`, "utf8"));
             const result = loadConfig(input);
             assert.strictEqual(result.redis.expiryTime, 86400);
             assert.strictEqual(result.redis.maxConnections, 15000);

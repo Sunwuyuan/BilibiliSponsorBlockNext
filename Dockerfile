@@ -17,13 +17,14 @@ RUN if [ -n "$DEBIAN_MIRROR" ]; then \
     && rm -rf /var/lib/apt/lists/*
 
 COPY package.json package-lock.json ./
-RUN npm ci --registry="$NPM_REGISTRY"
-COPY tsconfig.json ./
-COPY src ./src
+COPY apps/api/package.json apps/api/
+RUN npm ci --workspace apps/api --registry="$NPM_REGISTRY"
+COPY apps/api/tsconfig.json apps/api/
+COPY apps/api/src apps/api/src
 RUN npm run build:api
 
 FROM builder AS production-dependencies
-RUN npm prune --omit=dev
+RUN npm prune --workspace apps/api --omit=dev && mkdir -p apps/api/node_modules
 
 FROM ${NODE_IMAGE} AS app
 WORKDIR /usr/src/app
@@ -47,11 +48,12 @@ ARG GIT_COMMIT=unknown
 ENV BSB_GIT_COMMIT=$GIT_COMMIT
 LABEL org.opencontainers.image.revision=$GIT_COMMIT
 
-COPY --from=production-dependencies /build/node_modules ./node_modules
-COPY --from=builder /build/dist/server ./dist/server
-COPY federation/http.cjs federation/network.cjs federation/transport.mjs federation/journal.cjs federation/capture.sql ./federation/
+COPY --from=production-dependencies /build/node_modules /usr/src/node_modules
+COPY --from=production-dependencies /build/apps/api/node_modules ./node_modules
+COPY --from=builder /build/apps/api/dist/server ./dist/server
+COPY apps/api/federation/http.cjs apps/api/federation/network.cjs apps/api/federation/transport.mjs apps/api/federation/journal.cjs apps/api/federation/capture.sql ./federation/
 COPY entrypoint.sh .
-COPY databases/*.sql databases/
+COPY apps/api/databases/*.sql databases/
 
 RUN chmod +x entrypoint.sh
 

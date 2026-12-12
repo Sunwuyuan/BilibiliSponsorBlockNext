@@ -69,7 +69,7 @@ test('HTTP authentication, deterministic migration, replay and local authorizati
  const signed=(path,body)=>{const data={origin:url,method:'POST',path,body,key:j.pub,time:Date.now(),nonce:require('crypto').randomUUID()};return {'X-BSB-Auth':Buffer.from(JSON.stringify({...data,body:undefined,sig:signature(j.key,'request',data)})).toString('base64url')};};
  try {
  const path='/api/federation/auth',auth=signed(path,{});assert.equal((await (await post(path,{},auth)).json()).user,account(j.pub));assert.equal((await post(path,{},auth)).status,400);
- const {deriveLegacyKey,sign}=await import('../frontend/ui/federationKey.js');
+ const {deriveLegacyKey,sign}=await import('../../site/federationKey.js');
  const user=hash(secret),pair=await deriveLegacyKey(secret);
  assert.equal(pair.key,'4aa339bcaa47a971c81fa6b109b2e1b3c82e496f3760f89a432d54428178e9bc');
  const recovered=await deriveLegacyKey(secret);

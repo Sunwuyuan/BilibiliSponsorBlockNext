@@ -8,7 +8,7 @@
         "sourceMap": false,
         "outDir": "dist/js",
         "noEmitOnError": false,
-        "typeRoots": [ "node_modules/@types" ],
+        "typeRoots": [ "node_modules/@types", "../../node_modules/@types" ],
         "resolveJsonModule": true,
         "jsx": "react",
         "lib": [

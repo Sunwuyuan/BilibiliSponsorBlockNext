@@ -6,26 +6,26 @@
 
 官网首页参考 [2026-11-07 的原站存档](https://web.archive.org/web/20261107171353/https://www.bsbsb.top/)，提供浏览器安装、项目介绍、统计和贡献排行。数据检索位于 `/browser/`。本站使用自己的发布包、API 和统计数据。[Chrome 应用商店](https://chromewebstore.google.com/detail/kafcjihdjkahachlchkgnmpiompjnoid) · [离线安装说明](https://bsb.wuyuan.dev/install/#downloads) · [客户端下载](https://github.com/Sunwuyuan/BilibiliSponsorBlockNext/releases/latest)
 
-扩展源码位于 `client/`。使用 Node 22，在该目录执行 `npm ci`、`cp config.json.example config.json` 和 `npm run build:chrome` 或 `npm run build:firefox`。产物位于 `client/dist/`。Chrome 和 Edge 共用 Chromium 包。Firefox 发行包支持临时载入。扩展沿用上游 GPL-3.0 许可。
+扩展源码位于 `apps/extension/`。使用 Node 22，在仓库根目录执行 `npm ci`，复制 `apps/extension/config.json.example` 为 `apps/extension/config.json`，然后执行 `npm run build:chrome` 或 `npm run build:firefox`。产物位于 `apps/extension/dist/`。Chrome 和 Edge 共用 Chromium 包。Firefox 发行包支持临时载入。扩展沿用上游 GPL-3.0 许可。
 
 ### 仓库目录
 
 | 目录 | 内容 |
 | --- | --- |
-| `src/`、`federation/` | API 服务和联邦账户、事件同步 |
-| `client/` | 浏览器扩展及其单元测试和端到端测试 |
-| `frontend/` | 可独立分发的 Vue 静态站点 |
-| `databases/` | 数据库初始化与升级 SQL |
-| `test/` | API 服务测试，`cases/` 放用例，`config/` 放 SQLite 和 PostgreSQL 测试配置 |
+| `apps/api/src/`、`apps/api/federation/` | API 服务和联邦账户、事件同步 |
+| `apps/extension/` | 浏览器扩展及其单元测试和端到端测试 |
+| `apps/site/` | 可独立分发的 Vue 静态站点 |
+| `apps/api/databases/` | 数据库初始化与升级 SQL |
+| `apps/api/test/` | API 服务测试，`cases/` 放用例，`config/` 放 SQLite 和 PostgreSQL 测试配置 |
 | `deploy/`、`docker/` | 主站和镜像的部署配置、Docker 配套服务；辅助镜像构建目录位于 `docker/images/` |
 | `scripts/` | 生产检查、部署、备份和数据迁移工具 |
 | `.github/workflows/` | 项目 CI 与发布；推送 `client-v<扩展版本>` 标签会发布 Chrome 和 Firefox 安装包 |
 
 ### 构建与分发
 
-根目录提供 `npm run build:api`、`build:site`、`build:chrome` 和 `build:firefox`。API、Vue 和扩展各自在原目录用 `npm ci` 安装锁定依赖。后端镜像运行编译打包的 Node 程序，原生依赖留在镜像中。
+根目录提供 `npm run build:api`、`build:site`、`build:chrome` 和 `build:firefox`。三个 npm workspace 共用根目录的 `package-lock.json`。根目录执行 `npm run format` 可格式化应用源码，`npm run format:check` 检查格式。后端镜像运行编译打包的 Node 程序，原生依赖留在镜像中。
 
-网站产物是 `frontend/ui/dist/`，CI 附件名为 `static-site-<提交号>`。可用已有 Web 服务器、对象存储或 CDN 分发。静态托管需把页面深链接回退到 `index.html`，保留 `/privacy/` 的独立 HTML。带哈希的 `/assets/` 可缓存一年，入口 HTML 重新验证。发布时先上传新资源，再替换入口，保留上一版资源供已打开的页面使用。
+网站产物是 `apps/site/dist/`，CI 附件名为 `static-site-<提交号>`。可用已有 Web 服务器、对象存储或 CDN 分发。静态托管需把页面深链接回退到 `index.html`，保留 `/privacy/` 的独立 HTML。带哈希的 `/assets/` 可缓存一年，入口 HTML 重新验证。发布时先上传新资源，再替换入口，保留上一版资源供已打开的页面使用。
 
 页面通过 `/api/site/` 加载 JSON，联邦和写操作使用 `/api/` 下的现有接口。默认使用同源地址，分域部署可在构建 Vue 时设置 `VITE_API_ORIGIN`，并在 API 入口对指定前端域名配置 CORS（包括签名和管理员请求头）。这些动态路径应直接回源，避免共享缓存账户和管理数据。
 
@@ -54,7 +54,7 @@ curl -f http://127.0.0.1:9876/api/skipSegments/5759
 
 ### 上游项目说明
 
-本实例配置 `ota.enabled=true` 和 `ota.bundled=true`，通过镜像提供客户端附件的 `sponsorRegex.json` 和本站节点信息。规则文件沿用客户端 GNU GPL 许可，许可证位于 `src/config/ota/LICENSE`。更新规则时重新构建镜像。
+本实例配置 `ota.enabled=true` 和 `ota.bundled=true`，通过镜像提供客户端附件的 `sponsorRegex.json` 和本站节点信息。规则文件沿用客户端 GNU GPL 许可，许可证位于 `apps/api/src/config/ota/LICENSE`。更新规则时重新构建镜像。
 
 Bilibili Sponsor Block是一个帮你跳过视频中恰饭部分的浏览器插件。本项目是插件的服务端代码，移植自YouTube的[Sponsor Block](https://github.com/ajayyy/SponsorBlockServer)。更详细的展示和安装请参考 <https://github.com/hanydd/BilibiliSponsorBlock。>
 
@@ -70,13 +70,13 @@ Bilibili Sponsor Block是一个帮你跳过视频中恰饭部分的浏览器插�
 
 0. 安装node，git，npm，熟悉命令行工具。
 
-1. 执行 `npm install` 安装依赖。
+1. 执行 `npm ci` 安装依赖。
 
-2. 将 `config.json.example` 重命名为 `config.json`，并且调整里面的参数。记得删除所有的注释。
+2. 复制 `apps/api/config.json.example` 为 `apps/api/config.json`，并且调整里面的参数。记得删除所有的注释。
 
     如果您想要链接postgres数据库，需要在`config.json`文件中配置数据库地址；如果没有配置数据库，那么将会在`database`文件夹中自动创建一个sqlite数据库。
 
-3. 执行 `npm start` 启动 API 服务。运行服务端测试前，为 `test/config/sqlite.json` 配置专用 Redis，测试启动时会清空该实例。`npm test` 运行 SQLite 套件，`TEST_POSTGRES=1 npm test` 使用 `test/config/postgres.json` 并重建测试数据库。单独验证一个用例文件可执行 `TEST_FILE=getUserStats.ts npm test`。
+3. 执行 `npm start` 启动 API 服务。运行服务端测试前，为 `apps/api/test/config/sqlite.json` 配置专用 Redis，测试启动时会清空该实例。`npm test` 运行 SQLite 套件，`TEST_POSTGRES=1 npm test` 使用 `apps/api/test/config/postgres.json` 并重建测试数据库。单独验证一个用例文件可执行 `TEST_FILE=getUserStats.ts npm test`。
 
 # 开发
 

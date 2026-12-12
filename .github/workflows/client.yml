@@ -3,7 +3,7 @@ on:
   push:
     branches: [master]
     tags: ['client-v*']
-    paths: ['client/**', '.github/workflows/client.yml', 'frontend/ui/public/privacy/index.html']
+    paths: ['apps/extension/**', 'package*.json', '.github/workflows/client.yml', 'apps/site/public/privacy/index.html']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,11 +16,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: client/package-lock.json
+          cache-dependency-path: package-lock.json
+      - run: npm ci --workspace apps/extension
       - name: Build Chromium and Firefox packages
-        working-directory: client
+        working-directory: apps/extension
         run: |
-          npm ci
           cp config.json.example config.json
           for target in chrome firefox; do
             npm run clean
@@ -42,7 +42,7 @@ jobs:
           }
           JS
             cp LICENSE dist/
-            cmp dist/PrivacyPolicy.html ../frontend/ui/public/privacy/index.html
+            cmp dist/PrivacyPolicy.html ../site/public/privacy/index.html
             (cd dist && zip -qr "$RUNNER_TEMP/$target.zip" .)
           done
       - name: Calculate checksums
