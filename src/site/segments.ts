@@ -155,9 +155,9 @@ export async function segmentPage(req: Request, res: Response) {
         );
         Object.assign(data, counts);
         const locks = await rows('SELECT "actionType",category,reason FROM "lockCategories" WHERE "videoID"=$1', [video]);
-        data.locks = locks
-            .filter((r) => ["skip", "full", "mute"].includes(r.actionType))
-            .map((r) => [r.actionType, labels[r.category] || r.category, r.reason]);
+        data.locks = ["skip", "full", "mute"].flatMap((action) =>
+            locks.filter((r) => r.actionType === action).map((r) => [action, labels[r.category] || r.category, r.reason]),
+        );
         if (!target) {
             const bindings = ` FROM "portVideo" WHERE "bvID"=$1 AND hidden=0 AND votes>-2`;
             const [c] = await rows(`SELECT count(*)${bindings}`, [video]);
