@@ -1,10 +1,5 @@
 import fs from "fs";
 import path from "path";
-import { NodeSDK } from "@opentelemetry/sdk-node";
-import { getNodeAutoInstrumentations } from "@opentelemetry/auto-instrumentations-node";
-import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
-import { OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-http";
-import { PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
 
 interface OtelConfig {
     enabled: boolean;
@@ -73,6 +68,12 @@ function loadOtelConfig(): OtelConfig {
 const otelConfig = loadOtelConfig();
 
 if (otelConfig.enabled) {
+    const { NodeSDK } = module.require("@opentelemetry/sdk-node") as typeof import("@opentelemetry/sdk-node");
+    const { getNodeAutoInstrumentations } = module.require("@opentelemetry/auto-instrumentations-node") as typeof import("@opentelemetry/auto-instrumentations-node");
+    const { OTLPTraceExporter } = module.require("@opentelemetry/exporter-trace-otlp-http") as typeof import("@opentelemetry/exporter-trace-otlp-http");
+    const { OTLPMetricExporter } = module.require("@opentelemetry/exporter-metrics-otlp-http") as typeof import("@opentelemetry/exporter-metrics-otlp-http");
+    const { PeriodicExportingMetricReader } = module.require("@opentelemetry/sdk-metrics") as typeof import("@opentelemetry/sdk-metrics");
+
     const sharedExporterOptions = {
         headers: Object.keys(otelConfig.headers).length ? otelConfig.headers : undefined,
     };

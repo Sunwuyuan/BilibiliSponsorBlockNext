@@ -1,4 +1,5 @@
 <script setup>
+import { apiOrigin, apiUrl } from "./api"
 import { computed, nextTick, ref, watch } from 'vue'
 import { sign } from './federationKey'
 const props = defineProps({ verified: Object, categoryActions: Object, categories: Object })
@@ -45,9 +46,9 @@ async function send() {
         } else { path='/api/setUsername?'+new URLSearchParams({username:username.value}); body={} }
         const {pair} = props.verified
         const proof = {key:pair.key, time:Date.now(), nonce:crypto.randomUUID()}
-        const sig = await sign(pair,'request',{...proof, origin:location.origin, method:'POST', path, body})
+        const sig = await sign(pair,'request',{...proof, origin:apiOrigin, method:'POST', path, body})
         const header = btoa(JSON.stringify({...proof,sig})).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_')
-        const response = await fetch(path,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','X-BSB-Auth':header},body:JSON.stringify(body)})
+        const response = await fetch(apiUrl(path),{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','X-BSB-Auth':header},body:JSON.stringify(body)})
         if (!response.ok) throw Error((await response.text()).slice(0,500) || `HTTP ${response.status}`)
         emit('notice','操作已提交')
         emit('saved')

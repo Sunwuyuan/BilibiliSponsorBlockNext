@@ -4,6 +4,10 @@
   "description": "Server that holds the BilibiliSponsorBlock database",
   "main": "src/index.ts",
   "scripts": {
+    "build:api": "tsc --noEmit && esbuild src/index.ts src/otel-register.ts src/config.ts --bundle --platform=node --target=node22 --format=cjs --packages=external --outdir=dist/server",
+    "build:site": "npm --prefix frontend/ui run build",
+    "build:chrome": "npm --prefix client run build:chrome",
+    "build:firefox": "npm --prefix client run build:firefox",
     "test": "npm run tsc && ts-node test/test.ts",
     "cover": "nyc npm test",
     "cover:report": "nyc report",
@@ -54,6 +58,7 @@
     "@typescript-eslint/eslint-plugin": "^5.44.0",
     "@typescript-eslint/parser": "^5.44.0",
     "axios-mock-adapter": "^2.1.0",
+    "esbuild": "0.25.12",
     "eslint": "^8.57.1",
     "mocha": "^11.8.0",
     "nodemon": "^3.1.14",

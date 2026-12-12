@@ -10,8 +10,7 @@ from dateutil.parser import isoparse
 import timeago
 
 from django.http import HttpResponseRedirect, Http404
-from .site_ui import BrowserPage, page
-from django.urls import reverse
+from .site_ui import BrowserPage, page, page_url
 from django.db.models import Sum, QuerySet, Q
 from django_filters.views import FilterView
 from django_tables2.views import SingleTableMixin
@@ -112,13 +111,13 @@ class FilteredSponsortimeListView(BrowserPage, SingleTableView):
             match = re.fullmatch(r'(?:https?://(?:www\.|m\.)?bilibili\.com/video/)?(BV[0-9A-Za-z]{10}|av[0-9]+)(?:/)?(?:[?#].*)?', videoid.strip())
             if not match:
                 raise Http404('无效的视频 ID 或链接')
-            return HttpResponseRedirect(reverse('video', args=[match.group(1)]))
+            return HttpResponseRedirect(page_url(request, 'video', args=[match.group(1)]))
         userid = request.GET.get('userid')
         if userid:
-            return HttpResponseRedirect(reverse('userid', args=[userid]))
+            return HttpResponseRedirect(page_url(request, 'userid', args=[userid]))
         uuid = request.GET.get('uuid')
         if uuid:
-            return HttpResponseRedirect(reverse('uuid', args=[uuid]))
+            return HttpResponseRedirect(page_url(request, 'uuid', args=[uuid]))
         return super().get(request, *args, **kwargs)
 
 
@@ -148,7 +147,7 @@ class FilteredVideoListView(BrowserPage, SingleTableMixin, FilterView):
 
 
 def legacy_username(request, username):
-    return HttpResponseRedirect(reverse('index') + '?' + urlencode({'username': username}))
+    return HttpResponseRedirect(page_url(request, 'index') + '?' + urlencode({'username': username}))
 
 
 class FilteredUserIDListView(BrowserPage, SingleTableMixin, FilterView):

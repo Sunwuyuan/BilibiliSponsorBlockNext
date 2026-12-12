@@ -1,18 +1,19 @@
 <script setup>
+import { apiOrigin, apiUrl } from "./api"
 import {computed,ref,onMounted,onBeforeUnmount} from 'vue'
 import AccountActions from './AccountActions.vue'
 import RecordLink from './RecordLink.vue'
 import FederationRecord from './FederationRecord.vue'
 const props=defineProps({verified:Object, account:String, username:String, publicKey:String, categories:Object})
 const emit=defineEmits(['navigate','notice','migrate'])
-const accountActions=ref(null), localOrigin=location.origin
+const accountActions=ref(null), localOrigin=apiOrigin
 const base='/api/federation',id=ref(props.publicKey || props.account || new URLSearchParams(location.search).get('user')||''),view=ref(null),error=ref(''),busy=ref(false)
 const contributor=ref(null)
 const categoryLabels=computed(()=>props.categories || contributor.value?.categories)
 let active=true
 onBeforeUnmount(()=>{active=false})
 async function api(path,body,headers={}){
-    const r=await fetch(path,{method:body===undefined?'GET':'POST',redirect:'error',cache:'no-store',headers:{'Content-Type':'application/json',...headers},body:body===undefined?undefined:JSON.stringify(body)})
+    const r=await fetch(apiUrl(path),{method:body===undefined?'GET':'POST',redirect:'error',cache:'no-store',headers:{'Content-Type':'application/json',...headers},body:body===undefined?undefined:JSON.stringify(body)})
     if(!r.ok){
         throw Error(r.status===403?'此操作未获本站授权':`请求失败（HTTP ${r.status}）`)
     }
@@ -35,7 +36,7 @@ async function lookup(more=false,replace=false){
     }
     view.value=result
     if(props.publicKey && binding){
-        contributor.value=await api('/userid/'+binding.user+'/'+location.search,undefined,{'X-Site-View':'1'})
+        contributor.value=await api('/api/site/userid/'+binding.user+'/'+location.search)
     }
 }
 function refreshAccount(){emit('navigate',location.pathname+location.search,false,true)}

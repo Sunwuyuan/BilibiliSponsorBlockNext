@@ -1,6 +1,5 @@
 from django.http import JsonResponse
-from django.shortcuts import render
-from django.utils.cache import patch_vary_headers
+from django.urls import reverse
 
 from .categories import CATEGORY_LABELS, category_label
 from .models import Username, Vipuser
@@ -8,13 +7,13 @@ from .tables import SponsortimeTable
 
 
 def page(request, kind, status=200, **data):
-    payload = {'kind': kind, **data}
-    if request.headers.get('X-Site-View') == '1':
-        response = JsonResponse(payload, status=status)
-    else:
-        response = render(request, 'site.html', {'payload': payload}, status=status)
-    patch_vary_headers(response, ['X-Site-View'])
-    return response
+    return JsonResponse({'kind': kind, **data}, status=status)
+
+
+def page_url(request, name, **kwargs):
+    if request.resolver_match and request.resolver_match.namespace == 'site_data':
+        name = 'site_data:' + name
+    return reverse(name, **kwargs)
 
 
 def simple(request, **params):

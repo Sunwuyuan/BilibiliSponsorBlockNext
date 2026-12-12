@@ -46,14 +46,7 @@ services:
         max-file: "3"
 
   server:
-    build:
-      context: ../..
-      args:
-        GIT_COMMIT: ${BSB_GIT_COMMIT:?set the full Git commit}
-        NODE_IMAGE: ${NODE_IMAGE:-node:22.23.2-bookworm-slim}
-        DEBIAN_MIRROR: ${DEBIAN_MIRROR:-}
-        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
-    image: bsb-server:${BSB_IMAGE_TAG:?set the Git commit tag}
+    image: ${BSB_IMAGE:-ghcr.io/sunwuyuan/bilibilisponsorblocknext:latest}
     container_name: bsb-mirror-server
     restart: unless-stopped
     init: true

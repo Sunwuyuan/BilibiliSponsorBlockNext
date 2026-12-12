@@ -28,7 +28,7 @@ esac
 repo_root="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
 
-branch="${DEPLOY_BRANCH:-master}"
+branch=master
 release_dir="$repo_root/.deploy"
 release_file="$release_dir/$profile.env"
 candidate_file="$release_dir/$profile.next.env"
@@ -51,8 +51,11 @@ if [ ! -f "$config_path" ]; then
 fi
 
 commit="$(git rev-parse HEAD)"
-short_commit="$(git rev-parse --short=12 HEAD)"
-image="bsb-server:$short_commit"
+repository=Sunwuyuan/BilibiliSponsorBlockNext
+image="ghcr.io/sunwuyuan/bilibilisponsorblocknext:sha-$commit"
+result=$(gh run list --repo "$repository" --workflow image.yml --branch master --commit "$commit" --limit 1 --json conclusion --jq '.[0].conclusion')
+[ "$result" = success ] || { echo "CI image workflow has not succeeded for $commit" >&2; exit 1; }
+unset BSB_IMAGE
 previous_image="$(docker inspect "$container" --format '{{.Config.Image}}' 2>/dev/null || true)"
 previous_commit=""
 if [ -n "$previous_image" ]; then
@@ -63,25 +66,23 @@ mkdir -p "$release_dir"
 umask 077
 trap 'if [ -f "$candidate_file" ]; then unlink "$candidate_file"; fi' EXIT
 {
-    printf 'BSB_IMAGE_TAG=%s\n' "$short_commit"
+    printf 'BSB_IMAGE=%s\n' "$image"
     printf 'BSB_GIT_COMMIT=%s\n' "$commit"
 } > "$candidate_file"
 
-echo "Building $image from $commit for $profile"
-docker compose --env-file "$candidate_file" -f "$compose_file" build server
+docker pull "$image"
 
 image_commit="$(docker image inspect "$image" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')"
 if [ "$image_commit" != "$commit" ]; then
-    echo "Built image commit $image_commit does not match checkout $commit" >&2
+    echo "Published image commit $image_commit does not match checkout $commit" >&2
     exit 1
 fi
 
 mv "$candidate_file" "$release_file"
 rollback() {
     if [ -n "$previous_image" ] && [ -n "$previous_commit" ]; then
-        previous_tag="${previous_image#bsb-server:}"
         {
-            printf 'BSB_IMAGE_TAG=%s\n' "$previous_tag"
+            printf 'BSB_IMAGE=%s\n' "$previous_image"
             printf 'BSB_GIT_COMMIT=%s\n' "$previous_commit"
         } > "$release_file"
         echo "Rolling back to $previous_image" >&2

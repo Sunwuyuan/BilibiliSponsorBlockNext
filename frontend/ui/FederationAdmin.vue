@@ -1,4 +1,5 @@
 <script setup>
+import { apiUrl } from "./api"
 import {ref} from 'vue'
 
 const emit = defineEmits(['notice'])
@@ -21,7 +22,7 @@ async function request(path = '', body, updatedPage = {}) {
     try {
         const params = new URLSearchParams()
         for (const name of ['peers','rules','blocked']) params.set(name+'Page', updatedPage[name] || state.value?.pagination[name].page || 1)
-        const res = await fetch('/api/federation/admin' + path + '?' + params, {
+        const res = await fetch(apiUrl('/api/federation/admin' + path + '?' + params), {
             method:body ? 'POST' : 'GET', cache:'no-store', redirect:'error',
             headers:{Authorization:'Bearer ' + token.value.trim(), 'Content-Type':'application/json'},
             body:body && JSON.stringify(body),

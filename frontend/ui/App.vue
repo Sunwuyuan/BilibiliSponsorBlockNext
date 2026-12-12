@@ -1,4 +1,5 @@
 <script setup>
+import { apiUrl } from "./api"
 import { computed, nextTick, ref, shallowRef, watchEffect } from 'vue'
 import Portal from './Portal.vue'
 import Browser from './Browser.vue'
@@ -8,7 +9,10 @@ import AccountMigration from './AccountMigration.vue'
 
 const migrationOpen = ref(false)
 const verified = shallowRef(null)
-const page = ref(JSON.parse(document.getElementById('site-data').textContent))
+const page = ref(null)
+const failedUrl = ref('')
+const fixedPages = { '/install/': 'install', '/donate/': 'support', '/federation/': 'federation',
+    '/admin': 'federationAdmin', '/admin/': 'federationAdmin', '/federation/admin/': 'federationAdmin' }
 const locationKey = ref(location.href)
 const pathname = computed(() => new URL(locationKey.value).pathname)
 const busy = ref(false),
@@ -39,7 +43,7 @@ const titles = {
     missing: '找不到页面',
 }
 watchEffect(() => {
-    document.title = `${titles[page.value.kind]} · 小电视空降助手 Next`
+    document.title = page.value ? `${titles[page.value.kind]} · 小电视空降助手 Next` : '小电视空降助手 Next'
 })
 let pending
 function notify(text) {
@@ -57,15 +61,24 @@ async function navigate(href, restore = false, replace = false) {
     const url = new URL(href, location.href)
     const samePath = location.pathname === url.pathname
     busy.value = true
+    failedUrl.value = ''
     drawer.value = false
     try {
-        const response = await fetch(url, { headers: { 'X-Site-View': '1' }, signal: controller.signal })
-        if (!response.ok && response.status !== 404) throw Error()
-        const data = await response.json()
+        const key = url.pathname.match(/^\/pubkey\/([a-f0-9]{64})\/$/)
+        let data, dest = new URL(url)
+        if (fixedPages[url.pathname]) data = { kind: fixedPages[url.pathname] }
+        else if (key) data = { kind: 'pubkey', publicKey: key[1] }
+        else {
+            const response = await fetch(apiUrl('/api/site' + url.pathname + url.search), { signal: controller.signal })
+            if (!response.ok && response.status !== 404) throw Error()
+            data = await response.json()
+            const resolved = new URL(response.url)
+            dest.pathname = resolved.pathname.slice('/api/site'.length)
+            dest.search = resolved.search
+        }
         if (controller.signal.aborted) return
-        const dest = new URL(response.url)
         dest.hash = url.hash
-        if (replace) history.replaceState(null, '', dest)
+        if (replace || (restore && dest.href !== location.href)) history.replaceState(null, '', dest)
         else if (!restore) history.pushState(null, '', dest)
         page.value = data
         locationKey.value = dest.href
@@ -73,7 +86,7 @@ async function navigate(href, restore = false, replace = false) {
         if (dest.hash) document.getElementById(dest.hash.slice(1))?.scrollIntoView()
         else if (!samePath) window.scrollTo(0, 0)
     } catch (err) {
-        if (!controller.signal.aborted) location.assign(url)
+        if (!controller.signal.aborted) failedUrl.value = url.href
     } finally {
         if (controller === pending) busy.value = false
     }
@@ -90,13 +103,14 @@ function follow(event) {
         event.altKey ||
         a.target ||
         a.origin !== location.origin ||
-        a.pathname.startsWith('/api/')
+        /^\/(api\/|stats\/api\/|privacy\/|assets\/|static\/)/.test(a.pathname)
     )
         return
     event.preventDefault()
     navigate(a.href)
 }
 window.addEventListener('popstate', () => navigate(location.href, true))
+navigate(location.href, true)
 </script>
 <template>
     <v-app @click="follow">
@@ -114,7 +128,7 @@ window.addEventListener('popstate', () => navigate(location.href, true))
         </v-navigation-drawer>
         <v-main
             ><v-container class="site-width content" :aria-busy="busy"
-                ><v-fade-transition appear mode="out-in"
+                ><v-alert v-if="failedUrl" type="error">页面数据加载失败。<v-btn @click="navigate(failedUrl, false, failedUrl === location.href)">重试</v-btn></v-alert><v-fade-transition v-if="page" appear mode="out-in"
                     ><FederationAdmin v-if="page.kind==='federationAdmin'" @notice="notify" /><Federation v-else-if="['userid','pubkey','federation'].includes(page.kind)" :key="locationKey" :verified="verified" @migrate="migrationOpen=true" v-slot="{contributor}" :public-key="page.publicKey" :account="page.userid" :username="page.username" :categories="page.categories" @navigate="navigate" @notice="notify">
                         <Browser v-if="page.kind==='userid' || contributor" :p="contributor || page" @navigate="navigate" @notice="notify" />
                     </Federation><Browser v-else-if="page.records" :key="locationKey" :p="page" @navigate="navigate" @notice="notify" /><Portal
@@ -127,7 +141,7 @@ window.addEventListener('popstate', () => navigate(location.href, true))
                 ><v-divider class="mb-4" /><span>小电视空降助手 Next</span
                 ><v-btn size="small" variant="text" href="https://github.com/Sunwuyuan/BilibiliSponsorBlockNext">GitHub ↗</v-btn
                 ><v-btn size="small" variant="text" href="/privacy/" target="_blank" rel="noopener">隐私政策</v-btn
-                ><v-btn size="small" variant="text" href="/api/ready">服务状态</v-btn></v-container
+                ><v-btn size="small" variant="text" :href="apiUrl('/api/ready')">服务状态</v-btn></v-container
             ></v-footer
         >
         <AccountMigration v-if="migrationOpen" @close="migrationOpen=false" @verified="migrated" @notice="notify" />

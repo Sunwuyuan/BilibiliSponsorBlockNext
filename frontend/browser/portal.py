@@ -1,7 +1,6 @@
 from django.http import HttpResponseRedirect
 from django.core.paginator import Paginator
-from .site_ui import page
-from django.urls import reverse
+from .site_ui import page, page_url
 
 from .analytics import read_statistics
 from .stats_api import _cached_database_result, _fetch_top_users
@@ -15,7 +14,7 @@ def leaders(limit):
 
 def home(request):
     if any(request.GET.get(key) for key in ('videoid', 'uuid', 'username', 'userid')):
-        return HttpResponseRedirect(reverse('index') + '?' + request.GET.urlencode())
+        return HttpResponseRedirect(page_url(request, 'index') + '?' + request.GET.urlencode())
     data = read_statistics() or {}
     return page(request, 'home', summary=data.get('summary', {}), leaders=leaders(5))
 

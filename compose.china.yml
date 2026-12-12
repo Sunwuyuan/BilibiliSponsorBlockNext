@@ -37,15 +37,7 @@ services:
         max-file: "3"
 
   server:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        NODE_IMAGE: docker.1ms.run/library/node:22.23.2-bookworm-slim
-        DEBIAN_MIRROR: http://mirrors.aliyun.com/debian
-        NPM_REGISTRY: https://registry.npmmirror.com
-        GIT_COMMIT: ${BSB_GIT_COMMIT:?set BSB_GIT_COMMIT to the full Git commit}
-    image: bsb-server:${BSB_IMAGE_TAG:?set BSB_IMAGE_TAG to the Git commit tag}
+    image: ${BSB_IMAGE:-ghcr.io/sunwuyuan/bilibilisponsorblocknext:latest}
     container_name: bsb-mirror-server
     restart: unless-stopped
     init: true

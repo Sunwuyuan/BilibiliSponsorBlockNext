@@ -1,4 +1,5 @@
 <script setup>
+import { apiUrl } from "./api"
 import { ref } from 'vue'
 import { deriveLegacyKey } from './federationKey'
 
@@ -10,7 +11,7 @@ async function confirm() {
     error.value = ''
     try {
         const { key, privateKey, seedHex } = await deriveLegacyKey(secret.value)
-        const response = await fetch('/api/federation/auth', {
+        const response = await fetch(apiUrl('/api/federation/auth'), {
             method: 'POST', redirect: 'error', cache: 'no-store',
             headers: {'Content-Type':'application/json'}, body: JSON.stringify({s:secret.value}),
         })
