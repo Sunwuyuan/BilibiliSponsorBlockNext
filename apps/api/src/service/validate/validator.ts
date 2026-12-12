@@ -14,9 +14,13 @@ function fail(errorMessage: string): ValidationResult {
 }
 
 export function validateCid(cid: unknown) {
-    if (cid === undefined || cid === null || cid === ""
-        || (typeof cid === "string" && /^[1-9]\d*$/.test(cid))
-        || (typeof cid === "number" && Number.isSafeInteger(cid) && cid > 0)) {
+    if (
+        cid === undefined ||
+        cid === null ||
+        cid === "" ||
+        (typeof cid === "string" && /^[1-9]\d*$/.test(cid)) ||
+        (typeof cid === "number" && Number.isSafeInteger(cid) && cid > 0)
+    ) {
         return pass();
     }
     return fail("cid有误");

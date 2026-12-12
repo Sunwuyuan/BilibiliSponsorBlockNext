@@ -48,7 +48,7 @@ class NoticeTextSelectionComponent extends React.Component<NoticeTextSelectionPr
                 elements.push(
                     <a href={textPart} target="_blank" rel="noreferrer">
                         {textPart}
-                    </a>
+                    </a>,
                 );
             } else {
                 elements.push(textPart);

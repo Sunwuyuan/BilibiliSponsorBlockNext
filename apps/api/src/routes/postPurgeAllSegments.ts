@@ -9,7 +9,7 @@ import { invalidateSegmentCaches } from "../service/segment/segmentCache";
 
 export async function postPurgeAllSegments(req: Request, res: Response): Promise<Response> {
     const userID = req.body.userID as UserID;
-    const service = req.body.service as Service ?? Service.YouTube;
+    const service = (req.body.service as Service) ?? Service.YouTube;
     const videoID = req.body.videoID as VideoID;
 
     if (userID == undefined) {
@@ -34,9 +34,8 @@ export async function postPurgeAllSegments(req: Request, res: Response): Promise
         await invalidateSegmentCaches({
             videoID,
             hashedVideoID,
-            service
+            service,
         });
-
     } catch (err) /* istanbul ignore next */ {
         Logger.error(err as string);
         return res.sendStatus(500);

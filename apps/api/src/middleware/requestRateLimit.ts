@@ -27,23 +27,25 @@ export function rateLimitMiddleware(limitConfig: RateLimitConfig, getUserID?: (r
             },
             // eslint-disable-next-line @typescript-eslint/no-misused-promises
             handler: async (req, res, next) => {
-                if (getUserID === undefined || !await isUserVIP(res.locals.federationUser || await getHashCache(getUserID(req)))) {
+                if (getUserID === undefined || !(await isUserVIP(res.locals.federationUser || (await getHashCache(getUserID(req)))))) {
                     return res.status(limitConfig.statusCode).send(limitConfig.message);
                 } else {
                     return next();
                 }
             },
-            store: config.redis?.enabled ? new RedisStore({
-                prefix,
-                sendCommand: async (...args: string[]) => {
-                    try {
-                        return await redis.sendCommand(args);
-                    } catch (err) {
-                        Logger.error(String(err));
-                        throw err;
-                    }
-                },
-            }) : null,
+            store: config.redis?.enabled
+                ? new RedisStore({
+                      prefix,
+                      sendCommand: async (...args: string[]) => {
+                          try {
+                              return await redis.sendCommand(args);
+                          } catch (err) {
+                              Logger.error(String(err));
+                              throw err;
+                          }
+                      },
+                  })
+                : null,
         });
     } catch (e) {
         Logger.error(`Rate limit error: ${e}`);

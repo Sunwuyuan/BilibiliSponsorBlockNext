@@ -39,7 +39,7 @@ export class DescriptionPortPill {
         submitPortVideo: (ytbID: BVID) => Promise<PortVideo>,
         portVideoVote: (UUID: string, voteType: number) => void,
         updateSegments: (UUID: string) => Promise<FetchResponse>,
-        sponsorsLookup: () => void
+        sponsorsLookup: () => void,
     ) {
         this.getPortVideo = getPortVideo;
         this.submitPortVideo = submitPortVideo;
@@ -132,7 +132,7 @@ export class DescriptionPortPill {
                 onSubmitPortVideo={(ytbID) => this.submitPortVideo(ytbID)}
                 onVote={(type) => this.vote(type)}
                 onRefresh={() => this.updateSegmentHandler()}
-            />
+            />,
         );
 
         referenceNode.prepend(this.inputContainer);
@@ -173,7 +173,7 @@ export class DescriptionPortPill {
                     }
                 }}
                 title={chrome.i18n.getMessage("bindPortVideoButton")}
-            />
+            />,
         );
 
         referenceNode.prepend(buttonContainer);

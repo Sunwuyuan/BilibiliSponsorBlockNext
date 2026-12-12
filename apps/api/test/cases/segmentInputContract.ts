@@ -80,13 +80,17 @@ describe("segment input contract", () => {
 
     it("ignores service values and always writes YouTube", async () => {
         const videoID = "single-service-submission";
-        const response = await client.post("/api/skipSegments", {
-            videoID,
-            cid: "1",
-            userID: submitUserID,
-            service: "body-service-is-ignored",
-            segments: validSegments,
-        }, { params: { service: "query-service-is-also-ignored" } });
+        const response = await client.post(
+            "/api/skipSegments",
+            {
+                videoID,
+                cid: "1",
+                userID: submitUserID,
+                service: "body-service-is-ignored",
+                segments: validSegments,
+            },
+            { params: { service: "query-service-is-also-ignored" } },
+        );
         const row = await db.prepare("get", 'SELECT "service" FROM "sponsorTimes" WHERE "videoID" = ?', [videoID]);
 
         assert.strictEqual(response.status, 200);
@@ -107,7 +111,10 @@ describe("segment input contract", () => {
 
         assert.strictEqual(submission.status, 200);
         assert.strictEqual(query.status, 200);
-        assert.deepStrictEqual(query.data.map((segment: { category: string }) => segment.category), ["padding"]);
+        assert.deepStrictEqual(
+            query.data.map((segment: { category: string }) => segment.category),
+            ["padding"],
+        );
     });
 
     it("rejects unknown submission parameters", async () => {

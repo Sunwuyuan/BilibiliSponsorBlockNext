@@ -38,21 +38,15 @@ export function getSegmentGroups(
     cid: string,
     service: Service,
     fetchGroups: () => Promise<SegmentGroup[]>,
-    useCache: boolean
+    useCache: boolean,
 ): Promise<SegmentGroup[]> {
     return useCache && config.useCacheForSegmentGroups
         ? QueryCacher.get(fetchGroups, skipSegmentGroupsKey(videoID, cid, service), segmentCacheTTL)
         : fetchGroups();
 }
 
-export function getVideoLabelsByHash<T>(
-    hashPrefix: VideoIDHash,
-    service: Service,
-    fetchLabels: () => Promise<T>
-): Promise<T> {
-    return hashPrefix.length === 4
-        ? QueryCacher.get(fetchLabels, videoLabelsHashKey(hashPrefix, service), segmentCacheTTL)
-        : fetchLabels();
+export function getVideoLabelsByHash<T>(hashPrefix: VideoIDHash, service: Service, fetchLabels: () => Promise<T>): Promise<T> {
+    return hashPrefix.length === 4 ? QueryCacher.get(fetchLabels, videoLabelsHashKey(hashPrefix, service), segmentCacheTTL) : fetchLabels();
 }
 
 export interface SegmentCacheTarget {
@@ -77,7 +71,7 @@ export async function invalidateSegmentCaches(target: SegmentCacheTarget): Promi
     operations.push(
         !target.cid || target.cid === "*"
             ? redis.delPattern(skipSegmentGroupsKey(target.videoID, "*", service))
-            : redis.del(skipSegmentGroupsKey(target.videoID, target.cid, service))
+            : redis.del(skipSegmentGroupsKey(target.videoID, target.cid, service)),
     );
     if (target.reputationUserID) operations.push(redis.del(reputationKey(target.reputationUserID)));
 

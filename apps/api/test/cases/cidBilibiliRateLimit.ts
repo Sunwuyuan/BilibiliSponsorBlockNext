@@ -5,18 +5,29 @@ import sinon from "sinon";
 import { config } from "../../src/config";
 import redis from "../../src/service/redis/redis";
 import { BilibiliPreviewClient } from "../../src/service/cid/bilibiliPreview";
-import { BILIBILI_COOLDOWN_KEY, BILIBILI_INTERVAL_KEYS, coolDownBilibiliRequests,
-    waitForBilibiliRequest } from "../../src/service/cid/bilibiliRateLimit";
+import {
+    BILIBILI_COOLDOWN_KEY,
+    BILIBILI_INTERVAL_KEYS,
+    coolDownBilibiliRequests,
+    waitForBilibiliRequest,
+} from "../../src/service/cid/bilibiliRateLimit";
 
-describe("CID Bilibili outbound pacing", function() {
+describe("CID Bilibili outbound pacing", function () {
     this.timeout(15000);
     const sandbox = sinon.createSandbox();
     let mock: MockAdapter;
     const clear = async () => {
         for (const key of [BILIBILI_COOLDOWN_KEY, ...Object.values(BILIBILI_INTERVAL_KEYS)]) await redis.del(key);
     };
-    beforeEach(async () => { await clear(); mock = new MockAdapter(axios); });
-    afterEach(async () => { sandbox.restore(); mock.restore(); await clear(); });
+    beforeEach(async () => {
+        await clear();
+        mock = new MockAdapter(axios);
+    });
+    afterEach(async () => {
+        sandbox.restore();
+        mock.restore();
+        await clear();
+    });
 
     it("spaces metadata requests from different client instances by eight seconds", async () => {
         const starts: number[] = [];
@@ -33,10 +44,14 @@ describe("CID Bilibili outbound pacing", function() {
     it("atomically admits only one concurrent caller and aborts the others", async () => {
         const controllers = Array.from({ length: 5 }, () => new AbortController());
         let admitted = 0;
-        const pending = controllers.map((controller) => waitForBilibiliRequest("api", controller.signal).then(() => {
-            admitted++;
-            controllers.forEach((other) => { if (other !== controller) other.abort(); });
-        }));
+        const pending = controllers.map((controller) =>
+            waitForBilibiliRequest("api", controller.signal).then(() => {
+                admitted++;
+                controllers.forEach((other) => {
+                    if (other !== controller) other.abort();
+                });
+            }),
+        );
         const results = await Promise.allSettled(pending);
         assert.strictEqual(admitted, 1);
         assert.strictEqual(results.filter((r) => r.status === "fulfilled").length, 1);
@@ -91,7 +106,9 @@ describe("CID Bilibili outbound pacing", function() {
         try {
             config.redis.enabled = false;
             await assert.rejects(waitForBilibiliRequest("api", new AbortController().signal), /bilibili_rate_limit_unavailable/);
-        } finally { config.redis.enabled = enabled; }
+        } finally {
+            config.redis.enabled = enabled;
+        }
     });
 
     it("cancels an interval wait without sending HTTP or reserving future slots", async () => {

@@ -1,7 +1,10 @@
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 
-import { CategoryChooserComponent, DynamicSponsorChooserComponent } from "../components/options/CategoryChooserComponent";
+import {
+    CategoryChooserComponent,
+    DynamicSponsorChooserComponent,
+} from "../components/options/CategoryChooserComponent";
 
 class CategoryChooser {
     ref: React.RefObject<CategoryChooserComponent>;
@@ -33,4 +36,4 @@ class DynamicSponsorChooser {
     }
 }
 
-export {CategoryChooser, DynamicSponsorChooser};
+export { CategoryChooser, DynamicSponsorChooser };

@@ -1,4 +1,4 @@
-import { RuleSegment } from './types';
+import { RuleSegment } from "./types";
 
 /** Only authorised members extend a seek. Never bridge gaps of normal content. */
 export function mergeSeek(start: RuleSegment, candidates: readonly RuleSegment[]): RuleSegment[] {
@@ -10,7 +10,10 @@ export function mergeSeek(start: RuleSegment, candidates: readonly RuleSegment[]
         for (const segment of candidates) {
             if (!members.has(segment.id) && segment.start <= end && segment.end > start.start) {
                 members.set(segment.id, segment);
-                if (segment.end > end) { end = segment.end; changed = true; }
+                if (segment.end > end) {
+                    end = segment.end;
+                    changed = true;
+                }
             }
         }
     }

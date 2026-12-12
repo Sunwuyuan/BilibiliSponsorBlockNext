@@ -31,7 +31,7 @@ export enum SkipNoticeAction {
 export function downvoteButtonColor(
     segments: SponsorTime[],
     actionState: SkipNoticeAction,
-    downvoteType: SkipNoticeAction
+    downvoteType: SkipNoticeAction,
 ): string {
     // Also used for "Copy and Downvote"
     if (segments?.length > 1) {

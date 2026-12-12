@@ -3,7 +3,11 @@ import { ChapterVote } from "../render/ChapterVote";
 import { SponsorHideType, SponsorSourceType, SponsorTime } from "../types";
 import { DEFAULT_CATEGORY, shortCategoryName } from "../utils/categoryUtils";
 
-import { clipTimelineSegments, SegmentOverlayRenderer, TimelineSegment as PreviewBarSegment } from "../player/SegmentOverlayRenderer";
+import {
+    clipTimelineSegments,
+    SegmentOverlayRenderer,
+    TimelineSegment as PreviewBarSegment,
+} from "../player/SegmentOverlayRenderer";
 import type { TimelineTarget, TimelineTooltip } from "../player/TimelineAdapter";
 
 const TOOLTIP_VISIBLE_CLASS = "sponsorCategoryTooltipVisible";
@@ -25,9 +29,13 @@ class PreviewBar {
 
     syncTargets(targets: TimelineTarget[]): void {
         this.renderer.sync(targets);
-        const tooltip = targets.find(target => target.tooltip)?.tooltip;
-        if (tooltip?.seekBar !== this.tooltipTarget?.seekBar || tooltip?.anchor !== this.tooltipTarget?.anchor ||
-            (tooltip && !this.categoryTooltip?.isConnected)) this.setupHoverText(tooltip);
+        const tooltip = targets.find((target) => target.tooltip)?.tooltip;
+        if (
+            tooltip?.seekBar !== this.tooltipTarget?.seekBar ||
+            tooltip?.anchor !== this.tooltipTarget?.anchor ||
+            (tooltip && !this.categoryTooltip?.isConnected)
+        )
+            this.setupHoverText(tooltip);
     }
 
     setupHoverText(target?: TimelineTooltip): void {
@@ -47,8 +55,12 @@ class PreviewBar {
         this.categoryTooltip = tooltip;
         this.categoryTooltipContainer = target.container;
         let mouseOnSeekBar = false;
-        const enter = () => { mouseOnSeekBar = true; };
-        const leave = () => { mouseOnSeekBar = false; };
+        const enter = () => {
+            mouseOnSeekBar = true;
+        };
+        const leave = () => {
+            mouseOnSeekBar = false;
+        };
         const move = (event: MouseEvent) => {
             if (!mouseOnSeekBar || !chrome.runtime?.id) return;
             const bounds = target.seekBar.getBoundingClientRect();
@@ -190,7 +202,7 @@ class PreviewBar {
 
     private getChapterButton(chaptersContainer: HTMLElement): HTMLButtonElement {
         return (chaptersContainer ?? this.getChaptersContainer())?.querySelector(
-            "button.ytp-chapter-title"
+            "button.ytp-chapter-title",
         ) as HTMLButtonElement;
     }
 
@@ -245,7 +257,7 @@ class PreviewBar {
     private getSmallestSegment(
         timeInSeconds: number,
         segments: PreviewBarSegment[],
-        name?: string
+        name?: string,
     ): PreviewBarSegment | null {
         const proposedIndex = name ? this.lastSmallestSegment[name]?.index : null;
         const startSearchIndex =

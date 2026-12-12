@@ -28,7 +28,9 @@ describe("video page type state", () => {
         jest.doMock("../src/config", () => ({
             __esModule: true,
             default: {
-                get ready() { return configReady; },
+                get ready() {
+                    return configReady;
+                },
                 local: {},
                 forceLocalUpdate: jest.fn(),
             },
@@ -42,7 +44,7 @@ describe("video page type state", () => {
             }),
         }));
         jest.doMock("../src/utils/injectedScriptMessageUtils", () => ({
-            getPropertyFromWindow: jest.fn(async ({ sendType }) => sendType === "getFrameRate" ? 30 : "123"),
+            getPropertyFromWindow: jest.fn(async ({ sendType }) => (sendType === "getFrameRate" ? 30 : "123")),
         }));
         jest.doMock("../src/thumbnail-utils/thumbnailManagement", () => ({
             checkPageForNewThumbnails: jest.fn(),
@@ -70,11 +72,14 @@ describe("video page type state", () => {
     test("uses config readiness without a timeout and discards a superseded video ID", async () => {
         jest.useFakeTimers();
         let release: () => void;
-        configReady = new Promise(resolve => { release = resolve; });
+        configReady = new Promise((resolve) => {
+            release = resolve;
+        });
         const { createContentApp } = await import("../src/content/app");
         const { CONTENT_EVENTS } = await import("../src/content/app/events");
         const { checkVideoIDChange, getVideoID } = await import("../src/utils/video");
-        const app = createContentApp(), changes = jest.fn();
+        const app = createContentApp(),
+            changes = jest.fn();
         app.bus.on(CONTENT_EVENTS.VIDEO_ID_CHANGED, changes);
         const first = checkVideoIDChange();
         await jest.advanceTimersByTimeAsync(40000);
@@ -82,7 +87,8 @@ describe("video page type state", () => {
         parsedVideoID = "BV1xx411c7mD+54321";
         const second = checkVideoIDChange();
         await jest.advanceTimersByTimeAsync(0);
-        release(); await Promise.all([first, second]);
+        release();
+        await Promise.all([first, second]);
         expect(getVideoID()).toBe(parsedVideoID);
         expect(changes).toHaveBeenCalledTimes(1);
         expect(changes).toHaveBeenCalledWith({ videoID: parsedVideoID }, expect.anything());
@@ -121,7 +127,8 @@ describe("video page type state", () => {
     });
 
     test.each(["/", "/opus/1129722427782201345", "/?keyword=python"])(
-        "does not wait for a player or request media properties when there is no player: %s", async path => {
+        "does not wait for a player or request media properties when there is no player: %s",
+        async (path) => {
             window.history.replaceState(null, "", `https://www.bilibili.com${path}`);
             // Inline card previews are also outside the main player's ownership.
             document.body.innerHTML = '<div class="v-recommend-inline-player"><video></video></div>';
@@ -138,7 +145,7 @@ describe("video page type state", () => {
             } finally {
                 document.body.replaceChildren();
             }
-        }
+        },
     );
 
     test("recovers after the whole player is replaced within the discovery throttle window", async () => {
@@ -157,16 +164,27 @@ describe("video page type state", () => {
         const ready = jest.fn();
         const changes = jest.fn();
         const replacePlayer = () => {
-            document.body.innerHTML = '<div id="bilibili-player"><div class="bpx-player-video-wrap"><video></video></div></div>';
+            document.body.innerHTML =
+                '<div id="bilibili-player"><div class="bpx-player-video-wrap"><video></video></div></div>';
             const next = document.querySelector("video");
             Object.defineProperties(next, { readyState: { value: 1 }, duration: { value: 120 } });
             return next;
         };
         const lifecycle = new PlayerUiLifecycle({
-            capture: () => ({ video: getVideo(), pageLoaded: true, hidden: false,
-                leftControls: null, rightControls: null, timeControl: null, progressBar: null }),
+            capture: () => ({
+                video: getVideo(),
+                pageLoaded: true,
+                hidden: false,
+                leftControls: null,
+                rightControls: null,
+                timeControl: null,
+                progressBar: null,
+            }),
             isReady: ({ video }) => !!video?.isConnected,
-            duration: () => 120, ready, invalidated: jest.fn(), timelineChanged: jest.fn(),
+            duration: () => 120,
+            ready,
+            invalidated: jest.fn(),
+            timelineChanged: jest.fn(),
         });
         app.bus.on(CONTENT_EVENTS.VIDEO_ELEMENT_CHANGED, lifecycle.requestCheck);
         app.bus.on(CONTENT_EVENTS.VIDEO_ELEMENT_CHANGED, changes);
@@ -221,17 +239,12 @@ describe("video page type state", () => {
                 expect(getVideo()).toBe(element);
             }
 
-            expect(changes).toEqual([
-                { video: first },
-                { video: replacement },
-                { video: first },
-                { video: clone },
-            ]);
+            expect(changes).toEqual([{ video: first }, { video: replacement }, { video: first }, { video: clone }]);
         } finally {
             document.body.innerHTML = "";
         }
     });
-    test.each([false, true])("ignores a preparing replacement until handoff (abort=%s)", async abort => {
+    test.each([false, true])("ignores a preparing replacement until handoff (abort=%s)", async (abort) => {
         jest.doMock("../src/utils/dom", () => ({
             getElement: jest.fn(() => null),
             isVisible: jest.fn(() => false),
@@ -246,17 +259,18 @@ describe("video page type state", () => {
         app.bus.on(CONTENT_EVENTS.VIDEO_ELEMENT_CHANGED, changes);
         app.bus.on(CONTENT_EVENTS.VIDEO_RESET_REQUESTED, resets);
         document.body.innerHTML = '<div id="bilibili-player"><video></video></div>';
-        const old = document.querySelector('video');
-        const replacement = document.createElement('video');
-        replacement.className = 'bpx-player-seamless-replacement';
+        const old = document.querySelector("video");
+        const replacement = document.createElement("video");
+        replacement.className = "bpx-player-seamless-replacement";
         const refresh = async () => {
             getVideo();
-            await new Promise(resolve => setTimeout(resolve, 0));
+            await new Promise((resolve) => setTimeout(resolve, 0));
         };
         try {
             await refresh();
             expect(getVideo()).toBe(old);
-            changes.mockClear(); resets.mockClear();
+            changes.mockClear();
+            resets.mockClear();
             old.before(replacement);
             await refresh();
             expect(getVideo()).toBe(old);
@@ -266,7 +280,7 @@ describe("video page type state", () => {
             expect(resets).not.toHaveBeenCalled();
             if (abort) replacement.remove();
             else {
-                replacement.classList.remove('bpx-player-seamless-replacement');
+                replacement.classList.remove("bpx-player-seamless-replacement");
                 old.remove();
             }
             await refresh();
@@ -274,8 +288,7 @@ describe("video page type state", () => {
             expect(changes).toHaveBeenCalledTimes(abort ? 0 : 1);
             expect(resets).not.toHaveBeenCalled();
         } finally {
-            document.body.innerHTML = '';
+            document.body.innerHTML = "";
         }
     });
-
 });

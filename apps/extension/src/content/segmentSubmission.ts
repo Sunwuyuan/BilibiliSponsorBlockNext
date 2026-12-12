@@ -75,7 +75,7 @@ function getPlayerButton(): PlayerButton {
         () => void app.commands.execute("segment/cancelCapture", undefined),
         clearSponsorTimes,
         () => void app.commands.execute("segment/openSubmissionMenu", undefined),
-        () => void app.commands.execute("popup/openInfoMenu", undefined)
+        () => void app.commands.execute("popup/openInfoMenu", undefined),
     );
     app.ui.patchState({ playerButton });
     return playerButton;
@@ -90,7 +90,7 @@ function emitSubmittingChanged(getFromConfig: boolean, source: string): void {
             getFromConfig,
             videoID: getVideoID(),
         },
-        { source }
+        { source },
     );
 }
 
@@ -161,7 +161,7 @@ function addSubmittingSegment(segment: SponsorTime, source = "segmentSubmission.
 function replaceSubmittingSegments(
     segments: SponsorTime[],
     source = "segmentSubmission.replaceSubmittingSegments",
-    getFromConfig = false
+    getFromConfig = false,
 ): void {
     commitSubmittingSegments(segments, {
         source,
@@ -177,7 +177,7 @@ function removeSubmittingSegment(index: number, source = "segmentSubmission.remo
 
     replaceSubmittingSegments(
         contentState.sponsorTimesSubmitting.filter((_, i) => i !== index),
-        source
+        source,
     );
 }
 
@@ -210,14 +210,14 @@ function emitSegmentsLoaded(source: string): void {
             status: contentState.lastResponseStatus,
             videoID: getVideoID(),
         },
-        { source }
+        { source },
     );
 }
 
 function emitSegmentUpdated(
     segment: SponsorTime,
     reason: "popupHide" | "voteDown" | "voteUp" | "categoryVote",
-    source: string
+    source: string,
 ): void {
     syncContentStateStore(source);
     getContentApp().bus.emit(
@@ -228,7 +228,7 @@ function emitSegmentUpdated(
             segment,
             reason,
         },
-        { source }
+        { source },
     );
 }
 
@@ -236,7 +236,7 @@ function disableSkipButtonIfNoVisiblePoi(source: string): void {
     if (
         getUIState().skipButtonControlBar?.isEnabled() &&
         contentState.sponsorTimesSubmitting.every(
-            (s) => s.hidden !== SponsorHideType.Visible || s.actionType !== ActionType.Poi
+            (s) => s.hidden !== SponsorHideType.Visible || s.actionType !== ActionType.Poi,
         )
     ) {
         getContentApp().bus.emit(
@@ -245,7 +245,7 @@ function disableSkipButtonIfNoVisiblePoi(source: string): void {
                 enabled: false,
                 segment: null,
             },
-            { source }
+            { source },
         );
     }
 }
@@ -272,9 +272,15 @@ async function storePageCidMap(bvid: BVID): Promise<void> {
     }
 }
 
-export function getSkipButtonControlBar() { return getUIState().skipButtonControlBar; }
-export function getCategoryPill() { return getUIState().categoryPill; }
-export function getSubmissionNotice() { return getUIState().submissionNotice; }
+export function getSkipButtonControlBar() {
+    return getUIState().skipButtonControlBar;
+}
+export function getCategoryPill() {
+    return getUIState().categoryPill;
+}
+export function getSubmissionNotice() {
+    return getUIState().submissionNotice;
+}
 
 export function resetSubmissionState(): void {
     loadedPreloadedSegment = false;
@@ -296,15 +302,17 @@ export function resetSubmissionState(): void {
 
 export function registerSegmentSubmission(): void {
     const app = getContentApp();
-    addCleanupListener(observePlayerSurfaces(surface => {
-        // Close before the site adopts the video area and its editor into PiP.
-        // Drafts live in content state/storage and are retained when the panel closes.
-        if (!surface.supportsSubmission && getSubmissionNotice()) {
-            closeSubmissionMenu();
-            showSubmissionUnavailableMessage();
-        }
-        return () => undefined;
-    }));
+    addCleanupListener(
+        observePlayerSurfaces((surface) => {
+            // Close before the site adopts the video area and its editor into PiP.
+            // Drafts live in content state/storage and are retained when the panel closes.
+            if (!surface.supportsSubmission && getSubmissionNotice()) {
+                closeSubmissionMenu();
+                showSubmissionUnavailableMessage();
+            }
+            return () => undefined;
+        }),
+    );
 
     app.commands.register("segment/toggleCapture", () => startOrEndTimingNewSegment());
     app.commands.register("segment/cancelCapture", () => cancelCreatingSegment());
@@ -314,21 +322,23 @@ export function registerSegmentSubmission(): void {
     app.commands.register("segment/isCreationInProgress", () => isSegmentCreationInProgress());
     app.commands.register("segment/getRealCurrentTime", () => getRealCurrentTime());
     app.commands.register("segment/resetSubmissionNotice", ({ callRef }) => resetSponsorSubmissionNotice(callRef));
-    app.commands.register("segment/vote", ({ type, UUID, category, skipNotice }) => vote(type, UUID, category, skipNotice));
+    app.commands.register("segment/vote", ({ type, UUID, category, skipNotice }) =>
+        vote(type, UUID, category, skipNotice),
+    );
     app.commands.register("segment/voteAsync", ({ type, UUID, category }) => voteAsync(type, UUID, category));
     app.commands.register("segments/lookup", ({ keepOldSubmissions, ignoreServerCache, forceUpdatePreviewBar }) =>
-        sponsorsLookup(keepOldSubmissions, ignoreServerCache, forceUpdatePreviewBar)
+        sponsorsLookup(keepOldSubmissions, ignoreServerCache, forceUpdatePreviewBar),
     );
     app.commands.register("segments/updateSubmitting", ({ getFromConfig }) =>
-        updateSponsorTimesSubmitting(getFromConfig)
+        updateSponsorTimesSubmitting(getFromConfig),
     );
     app.commands.register("segments/addSubmitting", ({ segment, source }) => addSubmittingSegment(segment, source));
     app.commands.register("segments/replaceSubmitting", ({ segments, source, getFromConfig }) =>
-        replaceSubmittingSegments(segments, source, getFromConfig)
+        replaceSubmittingSegments(segments, source, getFromConfig),
     );
     app.commands.register("segments/removeSubmitting", ({ index, source }) => removeSubmittingSegment(index, source));
     app.commands.register("segments/clearSubmitting", ({ source, resetNotice }) =>
-        clearSubmittingSegments(source, resetNotice)
+        clearSubmittingSegments(source, resetNotice),
     );
     app.commands.register("segments/import", ({ importedSegments }) => importSegments(importedSegments));
     app.commands.register("ui/updatePlayerButtons", () => updateVisibilityOfPlayerControlsButton());
@@ -377,7 +387,8 @@ export function setupCategoryPill(): void {
     logUiLifecycle("categoryPill", "state", {
         action: "setupRequested",
         existing: Boolean(categoryPill),
-        fullVideoSegmentPresent: contentState.sponsorTimes?.some((time) => time.actionType === ActionType.Full) ?? false,
+        fullVideoSegmentPresent:
+            contentState.sponsorTimes?.some((time) => time.actionType === ActionType.Full) ?? false,
         videoID: getVideoID(),
     });
 
@@ -414,7 +425,7 @@ export function setupDescriptionPill(): void {
             submitPortVideo,
             portVideoVote,
             updateSegments,
-            sponsorsLookup
+            sponsorsLookup,
         );
         patchUIState({ descriptionPill });
     }
@@ -457,7 +468,11 @@ export async function updateSegments(UUID: string): Promise<FetchResponse> {
     return response;
 }
 
-export async function sponsorsLookup(keepOldSubmissions = true, ignoreServerCache = false, forceUpdatePreviewBar = false): Promise<void> {
+export async function sponsorsLookup(
+    keepOldSubmissions = true,
+    ignoreServerCache = false,
+    forceUpdatePreviewBar = false,
+): Promise<void> {
     const videoID = getVideoID();
     const { cid } = parseBvidAndCidFromVideoId(videoID);
     void forceUpdatePreviewBar;
@@ -486,12 +501,14 @@ export async function sponsorsLookup(keepOldSubmissions = true, ignoreServerCach
     contentState.lastResponseStatus = segmentResponse?.status;
 
     if (segmentResponse.status === 200) {
-        let receivedSegments: SponsorTime[] = segmentResponse.segments?.filter(segment => segment.cid === cid);
-        const raw = (segmentResponse.rawSegments ?? segmentResponse.segments ?? []).filter(segment => segment.cid === cid);
+        let receivedSegments: SponsorTime[] = segmentResponse.segments?.filter((segment) => segment.cid === cid);
+        const raw = (segmentResponse.rawSegments ?? segmentResponse.segments ?? []).filter(
+            (segment) => segment.cid === cid,
+        );
 
         if (receivedSegments) {
-            const rawById = new Map(raw.map(segment => [segment.UUID, segment]));
-            receivedSegments = receivedSegments.map(segment => rawById.get(segment.UUID) ?? segment);
+            const rawById = new Map(raw.map((segment) => [segment.UUID, segment]));
+            receivedSegments = receivedSegments.map((segment) => rawById.get(segment.UUID) ?? segment);
 
             if (contentState.sponsorTimes !== null && keepOldSubmissions) {
                 for (let i = 0; i < contentState.sponsorTimes.length; i++) {
@@ -501,8 +518,13 @@ export async function sponsorsLookup(keepOldSubmissions = true, ignoreServerCach
                 }
             }
 
-            const oldSegments = new Map([...(contentState.rawSegments ?? []), ...(contentState.sponsorTimes ?? [])].map(segment => [segment.UUID, segment]));
-            const candidates = new Map([...raw, ...receivedSegments].map(segment => [segment.UUID, segment]));
+            const oldSegments = new Map(
+                [...(contentState.rawSegments ?? []), ...(contentState.sponsorTimes ?? [])].map((segment) => [
+                    segment.UUID,
+                    segment,
+                ]),
+            );
+            const candidates = new Map([...raw, ...receivedSegments].map((segment) => [segment.UUID, segment]));
 
             if (keepOldSubmissions) {
                 for (const segment of candidates.values()) {
@@ -534,8 +556,11 @@ export async function sponsorsLookup(keepOldSubmissions = true, ignoreServerCach
     }
     emitSegmentsLoaded("segmentSubmission.sponsorsLookup");
     if (segmentResponse.status === 200 && videoID === getVideoID()) {
-        void checkCidReplacement(videoID, segmentResponse.rawSegments ?? segmentResponse.segments ?? [],
-            () => sponsorsLookup(true, true, true)).catch(() => { /* Best effort; retain current playback. */ });
+        void checkCidReplacement(videoID, segmentResponse.rawSegments ?? segmentResponse.segments ?? [], () =>
+            sponsorsLookup(true, true, true),
+        ).catch(() => {
+            /* Best effort; retain current playback. */
+        });
     }
 }
 
@@ -546,13 +571,13 @@ export async function lockedCategoriesLookup(): Promise<void> {
     if (response.ok) {
         try {
             const categoriesResponse = JSON.parse(response.responseText).filter(
-                (lockInfo) => lockInfo.videoID === getVideoID()
+                (lockInfo) => lockInfo.videoID === getVideoID(),
             )[0]?.categories;
             if (Array.isArray(categoriesResponse)) {
                 contentState.lockedCategories = categoriesResponse;
                 syncContentStateStore("segmentSubmission.lockedCategoriesLookup");
             }
-        } catch (e) { } //eslint-disable-line no-empty
+        } catch (e) {} //eslint-disable-line no-empty
     }
 }
 
@@ -643,7 +668,7 @@ export function cancelCreatingSegment(): void {
         if (contentState.sponsorTimesSubmitting.length > 1) {
             removeSubmittingSegment(
                 contentState.sponsorTimesSubmitting.length - 1,
-                "segmentSubmission.cancelCreatingSegment"
+                "segmentSubmission.cancelCreatingSegment",
             );
         } else {
             clearSubmittingSegments("segmentSubmission.cancelCreatingSegment", true);
@@ -682,8 +707,7 @@ export function importSegments(importedSegments: SponsorTime[]): void {
         if (
             !nextSegments.some(
                 (s) =>
-                    Math.abs(s.segment[0] - segment.segment[0]) < 1 &&
-                    Math.abs(s.segment[1] - segment.segment[1]) < 1
+                    Math.abs(s.segment[0] - segment.segment[0]) < 1 && Math.abs(s.segment[1] - segment.segment[1]) < 1,
             )
         ) {
             nextSegments.push(segment);
@@ -703,7 +727,7 @@ export async function vote(
     type: number,
     UUID: SegmentUUID,
     category?: Category,
-    skipNotice?: SkipNoticeComponent
+    skipNotice?: SkipNoticeComponent,
 ): Promise<VoteResponse> {
     if (skipNotice !== null && skipNotice !== undefined) {
         skipNotice.addVoteButtonInfo.bind(skipNotice)(chrome.i18n.getMessage("Loading"));
@@ -711,21 +735,25 @@ export async function vote(
     }
 
     const response = await voteAsync(type, UUID, category);
-        if (response != undefined) {
-            if (skipNotice != null) {
-                if (response.successType == 1 || (response.successType == -1 && response.statusCode == 429)) {
-                    skipNotice.afterVote.bind(skipNotice)(utils.getSponsorTimeFromUUID(contentState.sponsorTimes, UUID), type, category);
-                } else if (response.successType == -1) {
-                    if (
-                        response.statusCode === 403 &&
-                        response.responseText.startsWith("Vote rejected due to a tip from a moderator.")
-                    ) {
-                        openWarningDialog();
-                    } else {
-                        skipNotice.setNoticeInfoMessage.bind(skipNotice)(
-                            getErrorMessage(response.statusCode, response.responseText)
-                        );
-                    }
+    if (response != undefined) {
+        if (skipNotice != null) {
+            if (response.successType == 1 || (response.successType == -1 && response.statusCode == 429)) {
+                skipNotice.afterVote.bind(skipNotice)(
+                    utils.getSponsorTimeFromUUID(contentState.sponsorTimes, UUID),
+                    type,
+                    category,
+                );
+            } else if (response.successType == -1) {
+                if (
+                    response.statusCode === 403 &&
+                    response.responseText.startsWith("Vote rejected due to a tip from a moderator.")
+                ) {
+                    openWarningDialog();
+                } else {
+                    skipNotice.setNoticeInfoMessage.bind(skipNotice)(
+                        getErrorMessage(response.statusCode, response.responseText),
+                    );
+                }
 
                 skipNotice.resetVoteButtonInfo.bind(skipNotice)();
             }
@@ -735,7 +763,11 @@ export async function vote(
     return response;
 }
 
-export async function voteAsync(type: number, UUID: SegmentUUID, category?: Category): Promise<VoteResponse | undefined> {
+export async function voteAsync(
+    type: number,
+    UUID: SegmentUUID,
+    category?: Category,
+): Promise<VoteResponse | undefined> {
     const sponsorIndex = utils.getSponsorIndexFromUUID(contentState.sponsorTimes, UUID);
 
     if (sponsorIndex == -1 || contentState.sponsorTimes[sponsorIndex].source !== SponsorSourceType.Server)
@@ -752,7 +784,10 @@ export async function voteAsync(type: number, UUID: SegmentUUID, category?: Cate
 
         Config.config.minutesSaved =
             Config.config.minutesSaved +
-            (factor * (contentState.sponsorTimes[sponsorIndex].segment[1] - contentState.sponsorTimes[sponsorIndex].segment[0])) / 60;
+            (factor *
+                (contentState.sponsorTimes[sponsorIndex].segment[1] -
+                    contentState.sponsorTimes[sponsorIndex].segment[0])) /
+                60;
 
         Config.config.skipCount = Config.config.skipCount + factor;
     }
@@ -792,7 +827,7 @@ export async function voteAsync(type: number, UUID: SegmentUUID, category?: Cate
                 }
 
                 resolve(response);
-            }
+            },
         );
     });
 }
@@ -814,12 +849,15 @@ export function closeSubmissionMenu(): void {
 
 function showSubmissionUnavailableMessage(): void {
     const video = getVideo();
-    if (video) showPlayerMessage(getPlayerSurface(video).overlayHost(video),
-        chrome.i18n.getMessage("submissionUnavailableInPip"));
+    if (video)
+        showPlayerMessage(
+            getPlayerSurface(video).overlayHost(video),
+            chrome.i18n.getMessage("submissionUnavailableInPip"),
+        );
 }
 
 function canOpenSubmission(): boolean {
-    if (getPlayerSurfaces().every(surface => surface.supportsSubmission)) return true;
+    if (getPlayerSurfaces().every((surface) => surface.supportsSubmission)) return true;
     showSubmissionUnavailableMessage();
     return false;
 }
@@ -860,7 +898,11 @@ export function previewRecentSegment(): void {
 export function submitSegments(): void {
     if (!canOpenSubmission()) return;
     const { submissionNotice } = getUIState();
-    if (contentState.sponsorTimesSubmitting !== undefined && contentState.sponsorTimesSubmitting.length > 0 && submissionNotice !== null) {
+    if (
+        contentState.sponsorTimesSubmitting !== undefined &&
+        contentState.sponsorTimesSubmitting.length > 0 &&
+        submissionNotice !== null
+    ) {
         submissionNotice.submit();
     }
 }
@@ -873,12 +915,12 @@ export async function sendSubmitMessage(): Promise<boolean> {
             (segment) =>
                 [ActionType.Full, ActionType.Poi].includes(segment.actionType) ||
                 segment.segment[1] >= getVideo()?.duration ||
-                segment.segment[0] === 0
+                segment.segment[0] === 0,
         )
     ) {
         showMessage(
             `${chrome.i18n.getMessage("previewSegmentRequired")} ${keybindToString(Config.config.previewKeybind)}`,
-            "warning"
+            "warning",
         );
         return false;
     }
@@ -890,7 +932,7 @@ export async function sendSubmitMessage(): Promise<boolean> {
     const submitButtons = getUIState().playerButtons;
     submitButtons.submit.image.src = chrome.runtime.getURL("icons/PlayerUploadIconSponsorBlocker.svg");
     const stopAnimation = AnimationUtils.applyLoadingAnimation(submitButtons.submit.button, 1, () =>
-        updateSegmentSubmitting()
+        updateSegmentSubmitting(),
     );
 
     let adjustedSegmentDuration = false;
@@ -910,10 +952,13 @@ export async function sendSubmitMessage(): Promise<boolean> {
 
     if (Config.config.minDuration > 0) {
         for (let i = 0; i < contentState.sponsorTimesSubmitting.length; i++) {
-            const duration = contentState.sponsorTimesSubmitting[i].segment[1] - contentState.sponsorTimesSubmitting[i].segment[0];
+            const duration =
+                contentState.sponsorTimesSubmitting[i].segment[1] - contentState.sponsorTimesSubmitting[i].segment[0];
             if (duration > 0 && duration < Config.config.minDuration) {
                 const confirmShort =
-                    chrome.i18n.getMessage("shortCheck") + "\n\n" + getSegmentsMessage(contentState.sponsorTimesSubmitting);
+                    chrome.i18n.getMessage("shortCheck") +
+                    "\n\n" +
+                    getSegmentsMessage(contentState.sponsorTimesSubmitting);
 
                 if (!confirm(confirmShort)) return false;
             }
@@ -941,9 +986,11 @@ export async function sendSubmitMessage(): Promise<boolean> {
                     newSegments[i].source = SponsorSourceType.Server;
                 }
             }
-        } catch (e) { } // eslint-disable-line no-empty
+        } catch (e) {} // eslint-disable-line no-empty
 
-        contentState.sponsorTimes = (contentState.sponsorTimes || []).concat(newSegments).sort((a, b) => a.segment[0] - b.segment[0]);
+        contentState.sponsorTimes = (contentState.sponsorTimes || [])
+            .concat(newSegments)
+            .sort((a, b) => a.segment[0] - b.segment[0]);
 
         Config.config.sponsorTimesContributed = Config.config.sponsorTimesContributed + newSegments.length;
 
@@ -1014,7 +1061,7 @@ function getSubmittingSegmentsWithPreloaded(baseSegments: SponsorTime[]): { segm
             if (Array.isArray(segment.segment)) {
                 if (
                     !nextSegments.some(
-                        (s) => s.segment[0] === segment.segment[0] && s.segment[1] === segment.segment[1]
+                        (s) => s.segment[0] === segment.segment[0] && s.segment[1] === segment.segment[1],
                     )
                 ) {
                     nextSegments.push({

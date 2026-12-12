@@ -27,7 +27,7 @@ export function setupMessageListener(): void {
 export function handleContentMessage(
     request: Message,
     sender: unknown,
-    sendResponse: (response: MessageResponse) => void
+    sendResponse: (response: MessageResponse) => void,
 ): void | boolean {
     const app = getContentApp();
     switch (request.message) {
@@ -48,9 +48,13 @@ export function handleContentMessage(
             sendResponse({
                 found: contentState.sponsorDataFound,
                 status: contentState.lastResponseStatus,
-                sponsorTimes: isRuleEngineEnabled() ? contentState.sponsorTimes.map(segment =>
-                    getRuleRuntime().isExcluded(segment.UUID) ? { ...segment, hidden: SponsorHideType.Hidden } : segment
-                ) : contentState.sponsorTimes,
+                sponsorTimes: isRuleEngineEnabled()
+                    ? contentState.sponsorTimes.map((segment) =>
+                          getRuleRuntime().isExcluded(segment.UUID)
+                              ? { ...segment, hidden: SponsorHideType.Hidden }
+                              : segment,
+                      )
+                    : contentState.sponsorTimes,
                 portVideo: contentState.portVideo,
                 time: getVideo()?.currentTime ?? 0,
             });
@@ -114,7 +118,7 @@ export function handleContentMessage(
                     whitelisted: request.value,
                     reason: "popupToggle",
                 },
-                { source: "messageHandler.whitelistChange" }
+                { source: "messageHandler.whitelistChange" },
             );
 
             break;
@@ -167,15 +171,23 @@ export function handleContentMessage(
             void app.commands.execute("segments/select", { UUID: request.UUID });
             break;
         case "submitVote":
-            Promise.resolve(app.commands.execute("segment/vote", { type: request.type, UUID: request.UUID })).then(sendResponse);
+            Promise.resolve(app.commands.execute("segment/vote", { type: request.type, UUID: request.UUID })).then(
+                sendResponse,
+            );
             return true;
         case "hideSegment":
             {
                 const segment = utils.getSponsorTimeFromUUID(contentState.sponsorTimes, request.UUID);
                 if (!segment) return;
-                if (isRuleEngineEnabled() && segment.hidden === undefined &&
-                    (request.type === SponsorHideType.Hidden || request.type === SponsorHideType.Visible)) {
-                    getRuleRuntime().action({ kind: request.type === SponsorHideType.Hidden ? "dismiss" : "allow", id: segment.UUID });
+                if (
+                    isRuleEngineEnabled() &&
+                    segment.hidden === undefined &&
+                    (request.type === SponsorHideType.Hidden || request.type === SponsorHideType.Visible)
+                ) {
+                    getRuleRuntime().action({
+                        kind: request.type === SponsorHideType.Hidden ? "dismiss" : "allow",
+                        id: segment.UUID,
+                    });
                     sendResponse({});
                     return;
                 }
@@ -190,7 +202,7 @@ export function handleContentMessage(
                         segment,
                         reason: "popupHide",
                     },
-                    { source: "messageHandler.hideSegment" }
+                    { source: "messageHandler.hideSegment" },
                 );
             }
             break;
@@ -220,7 +232,7 @@ export function handleContentMessage(
                     ctrlKey: request.ctrlKey,
                     altKey: request.altKey,
                     metaKey: request.metaKey,
-                })
+                }),
             );
             break;
         case "submitPortVideo":

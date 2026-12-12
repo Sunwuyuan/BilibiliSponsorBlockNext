@@ -1,84 +1,91 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
-import RecordLink from './RecordLink.vue'
-import { mdiContentCopy, mdiArrowLeft, mdiMagnify, mdiSort, mdiPlay } from '@mdi/js'
-const { p } = defineProps({ p: Object })
-const emit = defineEmits(['navigate', 'notice'])
+import { computed, reactive, ref } from "vue";
+import RecordLink from "./RecordLink.vue";
+import { mdiContentCopy, mdiArrowLeft, mdiMagnify, mdiSort, mdiPlay } from "@mdi/js";
+const { p } = defineProps({ p: Object });
+const emit = defineEmits(["navigate", "notice"]);
 const labels = {
-    videoid: '视频 ID',
-    username: '用户名',
-    userid: '用户公开 ID',
-    user: '用户公开 ID',
-    uuid: '片段 UUID',
-    timesubmitted: '提交时间',
-    category: '类型',
-    actiontype: '操作',
-    length: '时长',
-    starttime: '开始',
-    endtime: '结束',
-    views: '观看',
-    votes: '投票',
-    hidden: '隐藏',
-    shadowhidden: '伪隐藏',
-}
-const actions = { skip: '跳过', mute: '静音', full: '全片标签', poi: '精彩时刻', chapter: '章节' }
-const entities = ['videoid', 'username', 'userid', 'uuid']
-const path = (key, val) => `/${key === 'videoid' ? 'video' : key}/${encodeURIComponent(val)}/`
-const searchType = ref(p.account_search ? 'username' : 'videoid'),
-    query = ref(p.account_search?.name || ''),
-    player = ref(false)
+    videoid: "视频 ID",
+    username: "用户名",
+    userid: "用户公开 ID",
+    user: "用户公开 ID",
+    uuid: "片段 UUID",
+    timesubmitted: "提交时间",
+    category: "类型",
+    actiontype: "操作",
+    length: "时长",
+    starttime: "开始",
+    endtime: "结束",
+    views: "观看",
+    votes: "投票",
+    hidden: "隐藏",
+    shadowhidden: "伪隐藏",
+};
+const actions = { skip: "跳过", mute: "静音", full: "全片标签", poi: "精彩时刻", chapter: "章节" };
+const entities = ["videoid", "username", "userid", "uuid"];
+const path = (key, val) => `/${key === "videoid" ? "video" : key}/${encodeURIComponent(val)}/`;
+const searchType = ref(p.account_search ? "username" : "videoid"),
+    query = ref(p.account_search?.name || ""),
+    player = ref(false);
 function search() {
-    if (query.value.trim()) emit('navigate', '/browser/?' + new URLSearchParams({ [searchType.value]: query.value.trim() }))
+    if (query.value.trim()) emit("navigate", "/browser/?" + new URLSearchParams({ [searchType.value]: query.value.trim() }));
 }
 async function copy(value) {
     try {
-        await navigator.clipboard.writeText(value)
-        emit('notice', '已复制')
+        await navigator.clipboard.writeText(value);
+        emit("notice", "已复制");
     } catch {
-        emit('notice', '复制失败，请选择文本复制')
+        emit("notice", "复制失败，请选择文本复制");
     }
 }
-const params = new URLSearchParams(location.search)
-const filters = reactive({})
-const choices = { category: p.categories, actiontype: actions, shadowhidden: { 0: '否', 1: '是' } }
-const isMulti = (k) => ['category', 'actiontype'].includes(k)
-const fields = p.filters.flatMap((k) => (['votes', 'views'].includes(k) ? [k + '_min', k + '_max'] : [k]))
-for (const k of fields) filters[k] = isMulti(k) ? params.getAll(k) : params.get(k) || ''
+const params = new URLSearchParams(location.search);
+const filters = reactive({});
+const choices = { category: p.categories, actiontype: actions, shadowhidden: { 0: "否", 1: "是" } };
+const isMulti = (k) => ["category", "actiontype"].includes(k);
+const fields = p.filters.flatMap((k) => (["votes", "views"].includes(k) ? [k + "_min", k + "_max"] : [k]));
+for (const k of fields) filters[k] = isMulti(k) ? params.getAll(k) : params.get(k) || "";
 function apply() {
-    const next = new URLSearchParams()
-    for (const [key, val] of Object.entries(filters)) for (const item of [].concat(val || [])) if (item !== '') next.append(key, item)
-    emit('navigate', location.pathname + '?' + next)
+    const next = new URLSearchParams();
+    for (const [key, val] of Object.entries(filters)) for (const item of [].concat(val || [])) if (item !== "") next.append(key, item);
+    emit("navigate", location.pathname + "?" + next);
 }
 function change(key, value) {
-    const next = new URLSearchParams(params)
-    if (key === 'sort') next.delete('page')
-    next.set(key, value)
-    return location.pathname + '?' + next
+    const next = new URLSearchParams(params);
+    if (key === "sort") next.delete("page");
+    next.set(key, value);
+    return location.pathname + "?" + next;
 }
-const sort = (key) => change('sort', params.get('sort') === key ? '-' + key : key)
-const visibleFilters = ref(params.size ? 0 : undefined)
-const tableCols = computed(() => p.columns.filter((k) => k in labels))
+const sort = (key) => change("sort", params.get("sort") === key ? "-" + key : key);
+const visibleFilters = ref(params.size ? 0 : undefined);
+const tableCols = computed(() => p.columns.filter((k) => k in labels));
 const title = computed(
-    () => ({ index: '片段浏览器', video: p.videoid, uuid: '片段详情', username: p.username, userid: p.username || '贡献者' })[p.kind]
-)
+    () => ({ index: "片段浏览器", video: p.videoid, uuid: "片段详情", username: p.username, userid: p.username || "贡献者" })[p.kind],
+);
 const videoUrl = computed(
     () =>
         `https://www.bilibili.com/video/${encodeURIComponent(p.videoid)}` +
-        (p.target ? `?t=${p.start}#requiredSegment=${encodeURIComponent(p.target.uuid)}` : '')
-)
+        (p.target ? `?t=${p.start}#requiredSegment=${encodeURIComponent(p.target.uuid)}` : ""),
+);
 const playerUrl = computed(
     () =>
-        `https://player.bilibili.com/player.html?autoplay=0&${new URLSearchParams(p.videoid.startsWith('av') ? { aid: p.videoid.slice(2) } : { bvid: p.videoid })}`
-)
-const short = (v) => (v?.length > 24 ? v.slice(0, 12) + '…' + v.slice(-6) : v)
-const cell = (r, k) => (k === 'actiontype' ? actions[r[k]] || r[k] : ['hidden', 'shadowhidden'].includes(k) ? (Number(r[k]) ? '是' : '否') : r[k])
+        `https://player.bilibili.com/player.html?autoplay=0&${new URLSearchParams(p.videoid.startsWith("av") ? { aid: p.videoid.slice(2) } : { bvid: p.videoid })}`,
+);
+const short = (v) => (v?.length > 24 ? v.slice(0, 12) + "…" + v.slice(-6) : v);
+const cell = (r, k) =>
+    k === "actiontype" ? actions[r[k]] || r[k] : ["hidden", "shadowhidden"].includes(k) ? (Number(r[k]) ? "是" : "否") : r[k];
 </script>
 <template>
     <v-sheet color="transparent">
-        <v-btn v-if="!['index','userid'].includes(p.kind)" variant="text" size="small" class="mb-4" href="/browser/" :prepend-icon="mdiArrowLeft"
+        <v-btn
+            v-if="!['index', 'userid'].includes(p.kind)"
+            variant="text"
+            size="small"
+            class="mb-4"
+            href="/browser/"
+            :prepend-icon="mdiArrowLeft"
             >片段浏览器</v-btn
         >
-        <h1 v-if="p.kind!=='userid'">{{ title }}</h1>
+        <h1 v-if="p.kind !== 'userid'">{{ title }}</h1>
         <template v-if="p.kind === 'index'"
             ><p class="lede">查找视频里的标注，或按贡献者和片段编号检索。</p>
             <v-form class="search" @submit.prevent="search"
@@ -94,10 +101,23 @@ const cell = (r, k) => (k === 'actiontype' ? actions[r[k]] || r[k] : ['hidden', 
                 /><v-btn type="submit" color="primary" size="large" :prepend-icon="mdiMagnify">检索</v-btn></v-form
             ></template
         >
-        <section v-if="p.account_search" class="my-4"><h2>匹配的账户</h2>
-            <v-list v-if="p.account_search.ids.length"><v-list-item v-for="uid in p.account_search.ids" :key="uid" :href="path('userid',uid)" :title="p.account_search.name" :subtitle="uid" /></v-list>
+        <section v-if="p.account_search" class="my-4">
+            <h2>匹配的账户</h2>
+            <v-list v-if="p.account_search.ids.length"
+                ><v-list-item
+                    v-for="uid in p.account_search.ids"
+                    :key="uid"
+                    :href="path('userid', uid)"
+                    :title="p.account_search.name"
+                    :subtitle="uid"
+            /></v-list>
             <p v-else>没有使用该用户名的账户。</p>
-            <v-pagination v-if="p.account_search.pages>1" :length="p.account_search.pages" :model-value="p.account_search.number" @update:model-value="n=>emit('navigate',change('matches',n))" />
+            <v-pagination
+                v-if="p.account_search.pages > 1"
+                :length="p.account_search.pages"
+                :model-value="p.account_search.number"
+                @update:model-value="(n) => emit('navigate', change('matches', n))"
+            />
         </section>
         <template v-if="p.target"
             ><div class="identifier">
@@ -111,12 +131,13 @@ const cell = (r, k) => (k === 'actiontype' ? actions[r[k]] || r[k] : ['hidden', 
             </p>
             <p>提交于 {{ p.target.timesubmitted }} · 视频时长 {{ p.target.duration }}</p>
             <p>
-                投票 {{ p.target.votes }} · 观看 {{ p.target.views }} · 隐藏 {{ Number(p.target.hidden) ? '是' : '否' }} · 伪隐藏
-                {{ Number(p.target.shadowhidden) ? '是' : '否' }}{{ Number(p.target.locked) ? ' · 已锁定' : '' }}
+                投票 {{ p.target.votes }} · 观看 {{ p.target.views }} · 隐藏 {{ Number(p.target.hidden) ? "是" : "否" }} · 伪隐藏
+                {{ Number(p.target.shadowhidden) ? "是" : "否" }}{{ Number(p.target.locked) ? " · 已锁定" : "" }}
             </p>
-            <p>客户端 {{ p.target.useragent || '—' }}</p>
-            <v-btn variant="text" :href="path('videoid', p.videoid)">{{ p.videoid }}</v-btn
-            ><v-btn variant="text" :href="path('userid', p.target.userid)"
+            <p>客户端 {{ p.target.useragent || "—" }}</p>
+            <v-btn variant="text" :href="path('videoid', p.videoid)">{{ p.videoid }}</v-btn><v-btn
+                variant="text"
+                :href="path('userid', p.target.userid)"
                 >贡献者 {{ p.username || short(p.target.userid) }}</v-btn
             ></template
         >
@@ -125,28 +146,40 @@ const cell = (r, k) => (k === 'actiontype' ? actions[r[k]] || r[k] : ['hidden', 
             <p v-for="[action, category, reason] in p.locks" :key="action + category">
                 已锁定{{ actions[action] }} · {{ category }} {{ reason }}
             </p>
-            <v-btn variant="tonal" :prepend-icon="mdiPlay" @click="player = !player">{{ player ? '收起播放器' : '展开播放器' }}</v-btn
-            ><v-btn variant="text" :href="videoUrl">在 B 站观看 ↗</v-btn
+            <v-btn variant="tonal" :prepend-icon="mdiPlay" @click="player = !player">{{
+                player ? "收起播放器" : "展开播放器"
+            }}</v-btn><v-btn variant="text" :href="videoUrl">在 B 站观看 ↗</v-btn
             ><v-expand-transition
                 ><v-responsive v-if="player" :aspect-ratio="16 / 9" max-width="840" class="mt-4"
                     ><iframe :src="playerUrl" title="哔哩哔哩视频播放器" allowfullscreen /></v-responsive></v-expand-transition
         ></template>
-        <section v-if="p.youtube_bindings?.length" class="my-4"><h2>YouTube 搬运关联</h2>
+        <section v-if="p.youtube_bindings?.length" class="my-4">
+            <h2>YouTube 搬运关联</h2>
             <div v-for="b in p.youtube_bindings" :key="b.uuid">
-                <RecordLink :value="b.youtube" :label="b.youtube" :href="'https://www.youtube.com/watch?v='+encodeURIComponent(b.youtube)" @notice="emit('notice',$event)" />
-                <RecordLink :value="b.uuid" label="关联 UUID" @notice="emit('notice',$event)" />
+                <RecordLink
+                    :value="b.youtube"
+                    :label="b.youtube"
+                    :href="'https://www.youtube.com/watch?v=' + encodeURIComponent(b.youtube)"
+                    @notice="emit('notice', $event)"
+                />
+                <RecordLink :value="b.uuid" label="关联 UUID" @notice="emit('notice', $event)" />
                 <span v-if="b.cid">CID {{ b.cid }} · </span>{{ b.votes }} 票
             </div>
-            <v-pagination v-if="p.binding_pages>1" :length="p.binding_pages" :model-value="p.binding_page" @update:model-value="n=>emit('navigate',change('bindings',n))"/>
+            <v-pagination
+                v-if="p.binding_pages > 1"
+                :length="p.binding_pages"
+                :model-value="p.binding_page"
+                @update:model-value="(n) => emit('navigate', change('bindings', n))"
+            />
         </section>
         <template v-if="p.user_submissions != null"
-            ><h2 class="mt-8">贡献记录{{ p.vip ? ' · VIP' : '' }}</h2>
+            ><h2 class="mt-8">贡献记录{{ p.vip ? " · VIP" : "" }}</h2>
             <p>提交 {{ p.user_submissions }} · 忽略 {{ p.user_ignored }}（{{ p.percent_ignored }}%） · 隐藏 {{ p.user_hidden }}</p>
             <p>观看 {{ p.views || 0 }} · 忽略片段观看 {{ p.ignored_views }}（{{ p.percent_ignored_views }}%）</p>
             <v-alert v-for="w in p.warnings" :key="w" type="warning" class="mt-3">{{ w }}</v-alert></template
         >
         <div class="section-head">
-            <h2>{{ p.kind === 'index' ? '最近提交' : '片段列表' }}</h2>
+            <h2>{{ p.kind === "index" ? "最近提交" : "片段列表" }}</h2>
             <small>{{ p.updated }}</small>
         </div>
         <v-expansion-panels v-if="fields.length" v-model="visibleFilters" variant="accordion" flat class="mb-4"
@@ -202,7 +235,12 @@ const cell = (r, k) => (k === 'actiontype' ? actions[r[k]] || r[k] : ['hidden', 
                 <tr v-for="r in p.records" :key="r.uuid">
                     <td v-for="k in tableCols" :key="k" :title="k === 'category' ? r.description : undefined">
                         <template v-if="entities.includes(k) && r[k]"
-                            ><v-btn variant="text" size="small" :href="k==='username' ? path('userid',r.userid) : path(k,r[k])" :title="r[k]">{{ short(r[k]) }}</v-btn
+                            ><v-btn
+                                variant="text"
+                                size="small"
+                                :href="k === 'username' ? path('userid', r.userid) : path(k, r[k])"
+                                :title="r[k]"
+                                >{{ short(r[k]) }}</v-btn
                             ><v-btn
                                 variant="text"
                                 size="x-small"
@@ -217,9 +255,10 @@ const cell = (r, k) => (k === 'actiontype' ? actions[r[k]] || r[k] : ['hidden', 
                                 >B 站 ↗</v-btn
                             ></template
                         ><template v-else
-                            >{{ cell(r, k) ?? '—'
+                            >{{ cell(r, k) ?? "—"
                             }}<small v-if="k === 'votes'"
-                                >{{ Number(r.locked) ? ' · 已锁定' : '' }}{{ r.vip ? ' · VIP' : '' }}{{ r.votes <= -2 ? ' · 已忽略' : '' }}</small
+                                >{{ Number(r.locked) ? " · 已锁定" : "" }}{{ r.vip ? " · VIP" : ""
+                                }}{{ r.votes <= -2 ? " · 已忽略" : "" }}</small
                             ></template
                         >
                     </td>

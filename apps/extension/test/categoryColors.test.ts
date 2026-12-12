@@ -1,5 +1,11 @@
 /** @jest-environment node */
-import { decodeBarColors, encodeBarColors, decodeDynamicSponsorColors, encodeDynamicSponsorColors, RuntimeColors } from "../src/config/categoryColors";
+import {
+    decodeBarColors,
+    encodeBarColors,
+    decodeDynamicSponsorColors,
+    encodeDynamicSponsorColors,
+    RuntimeColors,
+} from "../src/config/categoryColors";
 
 jest.mock("../src/utils/", () => ({ isFirefox: () => false }));
 
@@ -13,7 +19,10 @@ const defaults: RuntimeColors = {
 };
 
 test("both formats expose the same business interface and use default opacity", () => {
-    const legacy = { sponsor: { color: "#123456", opacity: "0.2" }, "preview-sponsor": { color: "#654321", opacity: "0.3" } };
+    const legacy = {
+        sponsor: { color: "#123456", opacity: "0.2" },
+        "preview-sponsor": { color: "#654321", opacity: "0.3" },
+    };
     const compact = { sponsor: ["#123456", "#654321"] };
     const colors = decodeBarColors(legacy, defaults);
     expect(decodeBarColors(compact, defaults)).toEqual(colors);
@@ -30,7 +39,7 @@ test("storage retains paired colors and missing sides, but no opacity", () => {
     expect(colors.exclusive_access).toEqual(["#008a5c", null]);
     expect(colors.future).toEqual([null, "#112233"]);
     expect(JSON.stringify(colors)).not.toContain("opacity");
-    expect(Object.keys(colors).some(key => key.startsWith("preview-"))).toBe(false);
+    expect(Object.keys(colors).some((key) => key.startsWith("preview-"))).toBe(false);
 });
 
 test("a partial tuple fills defaults and editing the runtime palette does not change them", () => {
@@ -56,17 +65,26 @@ async function loadConfig(stored: Record<string, unknown>) {
     global.chrome = {
         runtime: {},
         storage: {
-            onChanged: { addListener: fn => { listener = fn; } },
+            onChanged: {
+                addListener: (fn) => {
+                    listener = fn;
+                },
+            },
             sync: {
                 get: (_keys, done) => done(clone(stored)),
                 set: (items, done = () => undefined) => {
                     const values = clone(items);
                     writes.push(values);
                     Object.assign(stored, values);
-                    listener(Object.fromEntries(Object.entries(values).map(([key, newValue]) => [key, { newValue }])), "sync");
+                    listener(
+                        Object.fromEntries(Object.entries(values).map(([key, newValue]) => [key, { newValue }])),
+                        "sync",
+                    );
                     done();
                 },
-                remove: key => { delete stored[String(key)]; },
+                remove: (key) => {
+                    delete stored[String(key)];
+                },
             },
             local: { get: (_keys, done) => done({}), set: (_items, done = () => undefined) => done() },
         },
@@ -74,16 +92,26 @@ async function loadConfig(stored: Record<string, unknown>) {
     const Config = (await import("../src/config")).default;
     await Config.ready;
     jest.runOnlyPendingTimers();
-    return { Config, writes, external: (values: Record<string, unknown>) => {
-        listener(Object.fromEntries(Object.entries(values).map(([key, newValue]) => [key, { newValue }])), "sync");
-    } };
+    return {
+        Config,
+        writes,
+        external: (values: Record<string, unknown>) => {
+            listener(Object.fromEntries(Object.entries(values).map(([key, newValue]) => [key, { newValue }])), "sync");
+        },
+    };
 }
 
-afterEach(() => { jest.clearAllTimers(); jest.useRealTimers(); });
+afterEach(() => {
+    jest.clearAllTimers();
+    jest.useRealTimers();
+});
 
 test("startup migrates storage once and reload keeps the original runtime interface", async () => {
     const stored = {
-        barTypes: { sponsor: { color: "#123456", opacity: "0.2" }, "preview-sponsor": { color: "#654321", opacity: "0.3" } },
+        barTypes: {
+            sponsor: { color: "#123456", opacity: "0.2" },
+            "preview-sponsor": { color: "#654321", opacity: "0.3" },
+        },
         dynamicSponsorTypes: { dynamicSponsor_sponsor: { color: "#abcdef", opacity: "0.4" } },
     } as Record<string, unknown>;
     const first = await loadConfig(stored);
@@ -94,7 +122,7 @@ test("startup migrates storage once and reload keeps the original runtime interf
     expect(JSON.stringify(stored.dynamicSponsorTypes)).not.toContain("opacity");
     const second = await loadConfig(stored);
     expect(second.Config.config.barTypes.sponsor.color).toBe("#123456");
-    expect(second.writes.some(write => "barTypes" in write || "dynamicSponsorTypes" in write)).toBe(false);
+    expect(second.writes.some((write) => "barTypes" in write || "dynamicSponsorTypes" in write)).toBe(false);
 });
 
 test("old-style nested edits and forced saves always persist compact colors", async () => {
@@ -112,7 +140,10 @@ test("old-style nested edits and forced saves always persist compact colors", as
 test("imports and sync events decode compact and legacy formats before notifying business listeners", async () => {
     const stored: Record<string, unknown> = {};
     const { Config, external } = await loadConfig(stored);
-    const legacy = { sponsor: { color: "#123456", opacity: "0.2" }, "preview-sponsor": { color: "#654321", opacity: "0.3" } };
+    const legacy = {
+        sponsor: { color: "#123456", opacity: "0.2" },
+        "preview-sponsor": { color: "#654321", opacity: "0.3" },
+    };
     Config.config.barTypes = legacy as unknown as typeof Config.config.barTypes;
     jest.runOnlyPendingTimers();
     expect((stored.barTypes as Record<string, unknown>).sponsor).toEqual(["#123456", "#654321"]);

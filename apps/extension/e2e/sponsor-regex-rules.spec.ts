@@ -42,18 +42,20 @@ test("persists per-entry enabled state and the keyword threshold", async ({
         .poll(async () => {
             const userRules = await readSyncStorage<RegexRule[]>(
                 extensionServiceWorker,
-                "dynamicAndCommentSponsorRegexUserRules"
+                "dynamicAndCommentSponsorRegexUserRules",
             );
             return userRules.find((rule) => rule.id === "delivery")?.enabled;
         })
         .toBe(false);
 
     const threshold = extensionPage.locator(
-        "[data-sync='dynamicAndCommentSponsorRegexPatternKeywordNumber'] input[type='number']"
+        "[data-sync='dynamicAndCommentSponsorRegexPatternKeywordNumber'] input[type='number']",
     );
     await threshold.fill("2");
     await expect
-        .poll(() => readSyncStorage<string>(extensionServiceWorker, "dynamicAndCommentSponsorRegexPatternKeywordNumber"))
+        .poll(() =>
+            readSyncStorage<string>(extensionServiceWorker, "dynamicAndCommentSponsorRegexPatternKeywordNumber"),
+        )
         .toBe("2");
 
     await extensionPage.reload();
@@ -102,7 +104,7 @@ test("adds and removes a custom entry", async ({ extensionId, extensionPage, ext
         .poll(async () => {
             const userRules = await readSyncStorage<RegexRule[]>(
                 extensionServiceWorker,
-                "dynamicAndCommentSponsorRegexUserRules"
+                "dynamicAndCommentSponsorRegexUserRules",
             );
             const custom = userRules.find((rule) => rule.id.startsWith("custom_"));
             return custom && { name: custom.name, pattern: custom.pattern };
@@ -125,7 +127,7 @@ test("edits a built-in entry, then resets it back to the default", async ({
     const patternInput = builtinRow.locator("[data-rule-pattern]");
     const readUserRule = async () =>
         (await readSyncStorage<RegexRule[]>(extensionServiceWorker, "dynamicAndCommentSponsorRegexUserRules"))?.find(
-            (rule) => rule.id === "shoppingSite"
+            (rule) => rule.id === "shoppingSite",
         );
 
     await expect(patternInput).toHaveValue("(?:淘宝|tb|京东|jd|狗东|拼多多|pdd|天猫|tmall)搜索");
@@ -156,12 +158,12 @@ test("migrates a customized legacy regex into one custom entry and moves its fla
 
     const userRules = await readSyncStorage<RegexRule[]>(
         extensionServiceWorker,
-        "dynamicAndCommentSponsorRegexUserRules"
+        "dynamicAndCommentSponsorRegexUserRules",
     );
     expect(userRules).toHaveLength(1);
     expect(userRules[0]).toMatchObject({ id: "legacyCustom", pattern: "我的广告词", enabled: true });
     expect(
-        await readSyncStorage<string | undefined>(extensionServiceWorker, "dynamicAndCommentSponsorRegexPattern")
+        await readSyncStorage<string | undefined>(extensionServiceWorker, "dynamicAndCommentSponsorRegexPattern"),
     ).toBeUndefined();
     expect(await readSyncStorage<string>(extensionServiceWorker, "dynamicAndCommentSponsorRegexFlags")).toBe("gi");
 
@@ -190,7 +192,7 @@ test("migrates an unmodified legacy regex onto the built-in entries without writ
         .poll(() => readSyncStorage(extensionServiceWorker, "dynamicAndCommentSponsorRegexPattern"))
         .toBeUndefined();
     expect(
-        await readSyncStorage<RegexRule[]>(extensionServiceWorker, "dynamicAndCommentSponsorRegexUserRules")
+        await readSyncStorage<RegexRule[]>(extensionServiceWorker, "dynamicAndCommentSponsorRegexUserRules"),
     ).toBeUndefined();
     await expect(extensionPage.locator("#DynamicSponsorRegex tbody tr")).toHaveCount(shippedRuleCount);
     await expect(extensionPage.locator("[data-rule-id='shoppingSite'] input[type='checkbox']")).toBeChecked();
@@ -210,7 +212,7 @@ test("drops a default regex shipped by an older release instead of keeping it as
     await expect(extensionPage.locator("#DynamicSponsorRegex tbody tr").first()).toBeVisible();
 
     expect(
-        await readSyncStorage<RegexRule[]>(extensionServiceWorker, "dynamicAndCommentSponsorRegexUserRules")
+        await readSyncStorage<RegexRule[]>(extensionServiceWorker, "dynamicAndCommentSponsorRegexUserRules"),
     ).toBeUndefined();
     await expect(extensionPage.locator("#DynamicSponsorRegex tbody tr")).toHaveCount(shippedRuleCount);
     await expect(extensionPage.locator("[data-rule-name]")).toHaveCount(0);
@@ -234,7 +236,7 @@ test("recognises a narrowed shipped default instead of duplicating it as a custo
     await expect(extensionPage.locator("#DynamicSponsorRegex tbody tr").first()).toBeVisible();
 
     expect(
-        await readSyncStorage<RegexRule[]>(extensionServiceWorker, "dynamicAndCommentSponsorRegexUserRules")
+        await readSyncStorage<RegexRule[]>(extensionServiceWorker, "dynamicAndCommentSponsorRegexUserRules"),
     ).toBeUndefined();
     await expect(extensionPage.locator("[data-rule-name]")).toHaveCount(0);
     await expect(extensionPage.locator("#DynamicSponsorRegex tbody tr")).toHaveCount(shippedRuleCount);
@@ -248,10 +250,7 @@ test("keeps only the user's own terms when a shipped default is extended", async
 }) => {
     await writeSyncStorage(extensionServiceWorker, {
         dynamicAndCommentSponsorBlocker: true,
-        dynamicAndCommentSponsorRegexPattern: shippedLegacyDefaultRegex.replace(
-            /\/gi$/,
-            "|我的专属推广词/gi"
-        ),
+        dynamicAndCommentSponsorRegexPattern: shippedLegacyDefaultRegex.replace(/\/gi$/, "|我的专属推广词/gi"),
     });
 
     await extensionPage.goto(`chrome-extension://${extensionId}/options/options.html#behavior`);
@@ -259,13 +258,13 @@ test("keeps only the user's own terms when a shipped default is extended", async
 
     const userRules = await readSyncStorage<RegexRule[]>(
         extensionServiceWorker,
-        "dynamicAndCommentSponsorRegexUserRules"
+        "dynamicAndCommentSponsorRegexUserRules",
     );
     expect(userRules).toHaveLength(1);
     expect(userRules[0]).toMatchObject({ id: "legacyCustom", pattern: "我的专属推广词", enabled: true });
     await expect(extensionPage.locator("#DynamicSponsorRegex tbody tr")).toHaveCount(shippedRuleCount + 1);
     await expect(extensionPage.locator("[data-rule-id='legacyCustom'] [data-rule-pattern]")).toHaveValue(
-        "我的专属推广词"
+        "我的专属推广词",
     );
 });
 
@@ -284,7 +283,7 @@ test("migrates a legacy regex with extra terms into one custom entry", async ({
 
     const userRules = await readSyncStorage<RegexRule[]>(
         extensionServiceWorker,
-        "dynamicAndCommentSponsorRegexUserRules"
+        "dynamicAndCommentSponsorRegexUserRules",
     );
     expect(userRules).toHaveLength(1);
     expect(userRules[0]).toMatchObject({ id: "legacyCustom", pattern: "我的广告词", enabled: true });
@@ -366,7 +365,7 @@ test("applies OTA regex config updates without shipping a new version", async ({
         .poll(async () => {
             const userRules = await readSyncStorage<RegexRule[]>(
                 extensionServiceWorker,
-                "dynamicAndCommentSponsorRegexUserRules"
+                "dynamicAndCommentSponsorRegexUserRules",
             );
             return userRules.find((rule) => rule.id === "shoppingSite")?.pattern;
         })

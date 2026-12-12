@@ -29,14 +29,19 @@ export async function searchSegments(spec: SegmentSearchSpec): Promise<SegmentSe
     const segments = await findSegmentsForSearch(spec.videoID, spec.service);
     if (!segments?.length) return null;
 
-    const filteredSegments = segments.filter((segment) =>
-        !((segment.votes < spec.minVotes || segment.votes > spec.maxVotes)
-            || (segment.views < spec.minViews || segment.views > spec.maxViews)
-            || (!spec.locked && segment.locked)
-            || (!spec.hidden && segment.hidden)
-            || (!spec.ignored && (segment.votes <= -2 || segment.hidden || segment.shadowHidden))
-            || (spec.categories.length > 0 && !spec.categories.includes(segment.category))
-            || !spec.actionTypes.includes(segment.actionType))
+    const filteredSegments = segments.filter(
+        (segment) =>
+            !(
+                segment.votes < spec.minVotes ||
+                segment.votes > spec.maxVotes ||
+                segment.views < spec.minViews ||
+                segment.views > spec.maxViews ||
+                (!spec.locked && segment.locked) ||
+                (!spec.hidden && segment.hidden) ||
+                (!spec.ignored && (segment.votes <= -2 || segment.hidden || segment.shadowHidden)) ||
+                (spec.categories.length > 0 && !spec.categories.includes(segment.category)) ||
+                !spec.actionTypes.includes(segment.actionType)
+            ),
     );
 
     if (spec.sortBy !== SortableFields.timeSubmitted) {

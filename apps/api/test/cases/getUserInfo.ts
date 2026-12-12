@@ -34,11 +34,10 @@ describe("getUserInfo", () => {
         user.info["last"] = genRandomValue("uuid", id);
 
     const checkValues = (user: User, expected: Record<string, string | number | boolean>) =>
-        client.get(endpoint, { params: { userID: user.privID, value: Object.keys(expected) } })
-            .then(res => {
-                assert.strictEqual(res.status, 200);
-                assert.ok(partialDeepEquals(res.data, expected));
-            });
+        client.get(endpoint, { params: { userID: user.privID, value: Object.keys(expected) } }).then((res) => {
+            assert.strictEqual(res.status, 200);
+            assert.ok(partialDeepEquals(res.data, expected));
+        });
 
     before(async () => {
         users["n-1"].info["username"] = genRandomValue("username", "n-1");
@@ -51,7 +50,13 @@ describe("getUserInfo", () => {
         await insertSegment(db, { ...defaultSegmentParams, userID: users["n-1"].pubID });
         await insertSegment(db, { ...defaultSegmentParams, userID: users["n-1"].pubID, votes: -1 });
         await insertSegment(db, { ...defaultSegmentParams, userID: users["n-1"].pubID, votes: -2 });
-        await insertSegment(db, { ...defaultSegmentParams, userID: users["n-1"].pubID, votes: -5, timeSubmitted: 5, UUID: users["n-1"].info.last });
+        await insertSegment(db, {
+            ...defaultSegmentParams,
+            userID: users["n-1"].pubID,
+            votes: -5,
+            timeSubmitted: 5,
+            UUID: users["n-1"].info.last,
+        });
         // user["n-2"]
         await insertSegment(db, { ...defaultSegmentParams, userID: users["n-2"].pubID, shadowHidden: true });
         await insertSegment(db, { ...defaultSegmentParams, userID: users["n-2"].pubID, shadowHidden: true });
@@ -61,7 +66,12 @@ describe("getUserInfo", () => {
         await insertSegment(db, { ...defaultSegmentParams, userID: users["n-5"].pubID, UUID: users["n-5"].info.last });
         await insertSegment(db, { ...defaultSegmentParams, userID: users["n-6"].pubID, UUID: users["n-6"].info.last, shadowHidden: true });
         // ban-2
-        await insertSegment(db, { ...defaultSegmentParams, userID: users["ban-2"].pubID, UUID: users["ban-2"].info.last, shadowHidden: true });
+        await insertSegment(db, {
+            ...defaultSegmentParams,
+            userID: users["ban-2"].pubID,
+            UUID: users["ban-2"].info.last,
+            shadowHidden: true,
+        });
 
         // warnings & bans
         // warn-0
@@ -94,99 +104,94 @@ describe("getUserInfo", () => {
 
     it("Should return null segment if none", (done) => {
         const user = users["null"];
-        client.get(endpoint, { params: { userID: user.privID, value: "lastSegmentID" } })
-            .then(res => {
+        client
+            .get(endpoint, { params: { userID: user.privID, value: "lastSegmentID" } })
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
                 assert.strictEqual(res.data.lastSegmentID, null);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should return zeroes if userid does not exist", (done) => {
         const user = users["null"];
-        client.get(endpoint, { params: { userID: user.privID, value: "lastSegmentID" } })
-            .then(res => {
+        client
+            .get(endpoint, { params: { userID: user.privID, value: "lastSegmentID" } })
+            .then((res) => {
                 const data = res.data;
                 for (const value in data) {
-                    if (data[value] === null && value !== "lastSegmentID")  {
+                    if (data[value] === null && value !== "lastSegmentID") {
                         done(`returned null for ${value}`);
                     }
                     done(); // pass
                 }
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     // warnings
     it("Should get warning data with public ID", (done) => {
         const user = users["warn-0"];
-        client.get(endpoint, { params: { publicUserID: user.pubID, values: `["warnings"]` } })
-            .then(res => {
+        client
+            .get(endpoint, { params: { publicUserID: user.pubID, values: `["warnings"]` } })
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
                 const expected = {
-                    warnings: 1
+                    warnings: 1,
                 };
                 assert.ok(partialDeepEquals(res.data, expected));
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should get warning reason from from single enabled warning", () =>
         checkValues(users["warn-0"], {
             warnings: 1,
             warningReason: "warning0-0",
-        })
-    );
+        }));
 
     it("Should get most recent warning from two enabled warnings", () =>
         checkValues(users["warn-1"], {
             warnings: 2,
-            warningReason: "warning1-1"
-        })
-    );
+            warningReason: "warning1-1",
+        }));
 
     it("Should not get disabled warning", () =>
         checkValues(users["warn-2"], {
             warnings: 0,
-            warningReason: ""
-        })
-    );
+            warningReason: "",
+        }));
 
     it("Should not get newer disabled warning", () =>
         checkValues(users["warn-3"], {
             warnings: 1,
-            warningReason: "warning3-0"
-        })
-    );
+            warningReason: "warning3-0",
+        }));
 
     // shadowban tests
     it("Should get ban data for banned user (only appears when specifically requested)", () =>
         checkValues(users["ban-1"], {
-            banned: true
-        })
-    );
+            banned: true,
+        }));
 
     it("Should return all segments of banned user", () =>
         checkValues(users["ban-2"], {
-            segmentCount: 1
-        })
-    );
+            segmentCount: 1,
+        }));
 
     it("Should not return shadowhidden segments of not-banned user", () =>
         checkValues(users["n-6"], {
             segmentCount: 0,
-            banned: false
-        })
-    );
+            banned: false,
+        }));
 
     // error 400 testing
     const statusTest = (status: number, params: Record<string, any>) =>
-        client.get(endpoint, { params })
-            .then(res => {
-                assert.strictEqual(res.status, status);
-            });
+        client.get(endpoint, { params }).then((res) => {
+            assert.strictEqual(res.status, status);
+        });
 
     it("Should throw 400 on bad json in values", () => statusTest(400, { userID: "x", values: `[userID]` }));
     it("Should throw 400 with invalid array", () => statusTest(400, { userID: "x", values: 123 }));
@@ -195,11 +200,10 @@ describe("getUserInfo", () => {
 
     // full user stats
     const fullUserStats = (params: Record<string, any>, expected: Record<string, any>) =>
-        client.get(endpoint, { params })
-            .then(res => {
-                assert.strictEqual(res.status, 200);
-                assert.deepStrictEqual(res.data, expected);
-            });
+        client.get(endpoint, { params }).then((res) => {
+            assert.strictEqual(res.status, 200);
+            assert.deepStrictEqual(res.data, expected);
+        });
 
     const defaultUserInfo = {
         minutesSaved: 0,
@@ -273,7 +277,7 @@ describe("getUserInfo", () => {
             ...defaultUserInfo,
             userName: user.pubID,
             userID: user.pubID,
-            lastSegmentID: null
+            lastSegmentID: null,
         });
     });
 });

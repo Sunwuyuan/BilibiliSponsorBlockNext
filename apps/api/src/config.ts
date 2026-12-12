@@ -237,9 +237,14 @@ function addDefaults(config: Record<string, any>, defaults: Record<string, any>)
     for (const key in defaults) {
         if (!Object.prototype.hasOwnProperty.call(config, key)) {
             config[key] = defaults[key];
-        } else if (config[key] && defaults[key]
-                && typeof config[key] === "object" && typeof defaults[key] === "object"
-                && !Array.isArray(config[key]) && !Array.isArray(defaults[key])) {
+        } else if (
+            config[key] &&
+            defaults[key] &&
+            typeof config[key] === "object" &&
+            typeof defaults[key] === "object" &&
+            !Array.isArray(config[key]) &&
+            !Array.isArray(defaults[key])
+        ) {
             addDefaults(config[key], defaults[key]);
         }
     }

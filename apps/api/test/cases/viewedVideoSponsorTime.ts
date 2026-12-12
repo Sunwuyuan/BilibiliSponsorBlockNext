@@ -13,17 +13,24 @@ describe("viewedVideoSponsorTime daily collection", () => {
     let clock: sinon.SinonStub;
 
     async function addSegment(id = UUID, action = "skip", owner = "daily-view-owner") {
-        await db.prepare("run", `INSERT INTO "sponsorTimes"
+        await db.prepare(
+            "run",
+            `INSERT INTO "sponsorTimes"
             ("videoID", "cid", "startTime", "endTime", "votes", "locked", "UUID", "userID", "timeSubmitted",
              "views", "category", "actionType", "service", "videoDuration", "shadowHidden", "hidden", "hashedVideoID")
             VALUES(?, '1', 1, 10, 1, 0, ?, ?, 0, 0, 'sponsor', ?, 'YouTube', 100, 0, 0, ?)`,
-        [id, id, owner, action, getHash(id, 1)]);
+            [id, id, owner, action, getHash(id, 1)],
+        );
     }
     const report = (id = UUID) => client.post("/api/viewedVideoSponsorTime", { UUID: id }, { validateStatus: () => true });
     const views = async (id = UUID) => (await db.prepare("get", 'SELECT "views" FROM "sponsorTimes" WHERE "UUID" = ?', [id])).views;
-    const daily = () => privateDB.prepare("all", `SELECT CAST("stat_date" AS TEXT) AS "date", "service", "segment_uuid",
+    const daily = () =>
+        privateDB.prepare(
+            "all",
+            `SELECT CAST("stat_date" AS TEXT) AS "date", "service", "segment_uuid",
         "contributor_public_id", "category", "action_type", "skip_count", "saved_ms", "updated_at"
-        FROM "segment_daily_stats" WHERE "segment_uuid" LIKE 'daily-view-%' ORDER BY "stat_date", "segment_uuid", "category"`);
+        FROM "segment_daily_stats" WHERE "segment_uuid" LIKE 'daily-view-%' ORDER BY "stat_date", "segment_uuid", "category"`,
+        );
 
     beforeEach(async () => {
         await privateDB.prepare("run", `DELETE FROM "segment_daily_stats" WHERE "segment_uuid" LIKE 'daily-view-%'`);
@@ -36,16 +43,26 @@ describe("viewedVideoSponsorTime daily collection", () => {
     it("records GET/query views and a contributor/dimension snapshot", async () => {
         assert.strictEqual((await client.get("/api/viewedVideoSponsorTime", { params: { UUID } })).status, 200);
         assert.strictEqual(await views(), 1);
-        assert.deepStrictEqual(await daily(), [{ date: "2026-10-26", service: "YouTube", segment_uuid: UUID,
-            contributor_public_id: "daily-view-owner", category: "sponsor", action_type: "skip",
-            skip_count: 1, saved_ms: 9000, updated_at: receivedAt }]);
+        assert.deepStrictEqual(await daily(), [
+            {
+                date: "2026-10-26",
+                service: "YouTube",
+                segment_uuid: UUID,
+                contributor_public_id: "daily-view-owner",
+                category: "sponsor",
+                action_type: "skip",
+                skip_count: 1,
+                saved_ms: 9000,
+                updated_at: receivedAt,
+            },
+        ]);
     });
 
     it("ignores reports while a segment is shadow-hidden", async () => {
         await db.prepare("run", 'UPDATE "sponsorTimes" SET "shadowHidden"=1 WHERE "UUID"=?', [UUID]);
-        assert.equal((await report()).status,200);
-        assert.equal(await views(),0);
-        assert.deepEqual(await daily(),[]);
+        assert.equal((await report()).status, 200);
+        assert.equal(await views(), 0);
+        assert.deepEqual(await daily(), []);
     });
 
     it("supports POST/body and the extension's POST/query contract", async () => {
@@ -80,8 +97,13 @@ describe("viewedVideoSponsorTime daily collection", () => {
         await report();
         clock.returns(Date.parse("2026-10-26T16:00:00.000Z"));
         await report();
-        assert.deepStrictEqual((await daily()).map((r: any) => [r.date, r.skip_count, r.saved_ms]),
-            [["2026-10-26", 1, 9000], ["2026-10-27", 1, 9000]]);
+        assert.deepStrictEqual(
+            (await daily()).map((r: any) => [r.date, r.skip_count, r.saved_ms]),
+            [
+                ["2026-10-26", 1, 9000],
+                ["2026-10-27", 1, 9000],
+            ],
+        );
         assert.strictEqual(await views(), 2);
     });
 
@@ -90,11 +112,17 @@ describe("viewedVideoSponsorTime daily collection", () => {
         // Moving the clock after receipt simulates a transaction crossing midnight.
         if (db instanceof Postgres) {
             const original = db.transaction.bind(db);
-            const stub = sinon.stub(db, "transaction").callsFake((work) => original((connection) => {
-                clock.returns(Date.parse("2026-10-26T16:00:01.000Z"));
-                return work(connection);
-            }));
-            try { await report(); } finally { stub.restore(); }
+            const stub = sinon.stub(db, "transaction").callsFake((work) =>
+                original((connection) => {
+                    clock.returns(Date.parse("2026-10-26T16:00:01.000Z"));
+                    return work(connection);
+                }),
+            );
+            try {
+                await report();
+            } finally {
+                stub.restore();
+            }
         } else {
             const original = db.prepare.bind(db);
             const stub = sinon.stub(db, "prepare").callsFake(async (type, sql, params) => {
@@ -102,7 +130,11 @@ describe("viewedVideoSponsorTime daily collection", () => {
                 clock.returns(Date.parse("2026-10-26T16:00:01.000Z"));
                 return result;
             });
-            try { await report(); } finally { stub.restore(); }
+            try {
+                await report();
+            } finally {
+                stub.restore();
+            }
         }
         assert.strictEqual((await daily())[0].date, "2026-10-26");
     });
@@ -110,8 +142,10 @@ describe("viewedVideoSponsorTime daily collection", () => {
     it("stores integer milliseconds and caps reward time per report", async () => {
         await db.prepare("run", 'UPDATE "sponsorTimes" SET "startTime" = 1, "endTime" = 1.125 WHERE "UUID" = ?', [UUID]);
         await report();
-        await db.prepare("run", 'UPDATE "sponsorTimes" SET "endTime" = ? WHERE "UUID" = ?',
-            [1 + config.maxRewardTimePerSegmentInSeconds + 100, UUID]);
+        await db.prepare("run", 'UPDATE "sponsorTimes" SET "endTime" = ? WHERE "UUID" = ?', [
+            1 + config.maxRewardTimePerSegmentInSeconds + 100,
+            UUID,
+        ]);
         await report();
         assert.strictEqual((await daily())[0].saved_ms, 125 + config.maxRewardTimePerSegmentInSeconds * 1000);
     });
@@ -136,7 +170,13 @@ describe("viewedVideoSponsorTime daily collection", () => {
         await report();
         await db.prepare("run", `UPDATE "sponsorTimes" SET "category" = 'intro' WHERE "UUID" = ?`, [UUID]);
         await report();
-        assert.deepStrictEqual((await daily()).map((r: any) => [r.category, r.skip_count]), [["intro", 1], ["sponsor", 1]]);
+        assert.deepStrictEqual(
+            (await daily()).map((r: any) => [r.category, r.skip_count]),
+            [
+                ["intro", 1],
+                ["sponsor", 1],
+            ],
+        );
     });
 
     it("keeps legacy views for mute/full/poi without recording time-saving skips", async () => {
@@ -190,37 +230,52 @@ describe("viewedVideoSponsorTime daily collection", () => {
 
     it("returns 500 on view write failure without collecting a daily row", async () => {
         if (db instanceof Postgres) {
-            await db.prepare("run", `CREATE FUNCTION public.fail_daily_view_update() RETURNS trigger LANGUAGE plpgsql AS $$
+            await db.prepare(
+                "run",
+                `CREATE FUNCTION public.fail_daily_view_update() RETURNS trigger LANGUAGE plpgsql AS $$
                 BEGIN RAISE EXCEPTION 'view update failed'; END $$;
                 CREATE TRIGGER fail_daily_view_update BEFORE UPDATE ON public."sponsorTimes"
-                FOR EACH ROW WHEN (NEW."UUID" = 'daily-view-segment') EXECUTE FUNCTION public.fail_daily_view_update()`);
+                FOR EACH ROW WHEN (NEW."UUID" = 'daily-view-segment') EXECUTE FUNCTION public.fail_daily_view_update()`,
+            );
         } else {
-            await db.prepare("run", `CREATE TRIGGER fail_daily_view_update BEFORE UPDATE ON "sponsorTimes"
-                WHEN NEW."UUID" = 'daily-view-segment' BEGIN SELECT RAISE(ABORT, 'view update failed'); END`);
+            await db.prepare(
+                "run",
+                `CREATE TRIGGER fail_daily_view_update BEFORE UPDATE ON "sponsorTimes"
+                WHEN NEW."UUID" = 'daily-view-segment' BEGIN SELECT RAISE(ABORT, 'view update failed'); END`,
+            );
         }
         try {
             assert.strictEqual((await report()).status, 500);
             assert.strictEqual(await views(), 0);
             assert.deepStrictEqual(await daily(), []);
         } finally {
-            await db.prepare("run", db instanceof Postgres
-                ? 'DROP TRIGGER fail_daily_view_update ON public."sponsorTimes"; DROP FUNCTION public.fail_daily_view_update()'
-                : "DROP TRIGGER fail_daily_view_update");
+            await db.prepare(
+                "run",
+                db instanceof Postgres
+                    ? 'DROP TRIGGER fail_daily_view_update ON public."sponsorTimes"; DROP FUNCTION public.fail_daily_view_update()'
+                    : "DROP TRIGGER fail_daily_view_update",
+            );
         }
     });
 
     if (db instanceof Postgres) {
         it("rolls back views if the daily INSERT fails, then recovers on the next request", async () => {
-            await privateDB.prepare("run", `CREATE FUNCTION private.fail_daily_skip() RETURNS trigger LANGUAGE plpgsql AS $$
+            await privateDB.prepare(
+                "run",
+                `CREATE FUNCTION private.fail_daily_skip() RETURNS trigger LANGUAGE plpgsql AS $$
                 BEGIN RAISE EXCEPTION 'daily statistics unavailable'; END $$;
                 CREATE TRIGGER fail_daily_skip BEFORE INSERT OR UPDATE ON private."segment_daily_stats"
-                FOR EACH ROW WHEN (NEW."segment_uuid" = 'daily-view-segment') EXECUTE FUNCTION private.fail_daily_skip()`);
+                FOR EACH ROW WHEN (NEW."segment_uuid" = 'daily-view-segment') EXECUTE FUNCTION private.fail_daily_skip()`,
+            );
             try {
                 assert.strictEqual((await report()).status, 500);
                 assert.strictEqual(await views(), 0);
                 assert.deepStrictEqual(await daily(), []);
             } finally {
-                await privateDB.prepare("run", 'DROP TRIGGER fail_daily_skip ON private."segment_daily_stats"; DROP FUNCTION private.fail_daily_skip()');
+                await privateDB.prepare(
+                    "run",
+                    'DROP TRIGGER fail_daily_skip ON private."segment_daily_stats"; DROP FUNCTION private.fail_daily_skip()',
+                );
             }
             assert.strictEqual((await report()).status, 200);
             assert.strictEqual(await views(), 1);
@@ -229,17 +284,23 @@ describe("viewedVideoSponsorTime daily collection", () => {
 
         it("rolls back both counters if an existing daily row cannot be updated", async () => {
             await report();
-            await privateDB.prepare("run", `CREATE FUNCTION private.fail_daily_skip_update() RETURNS trigger LANGUAGE plpgsql AS $$
+            await privateDB.prepare(
+                "run",
+                `CREATE FUNCTION private.fail_daily_skip_update() RETURNS trigger LANGUAGE plpgsql AS $$
                 BEGIN RAISE EXCEPTION 'daily update failed'; END $$;
                 CREATE TRIGGER fail_daily_skip_update BEFORE UPDATE ON private."segment_daily_stats"
-                FOR EACH ROW WHEN (NEW."segment_uuid" = 'daily-view-segment') EXECUTE FUNCTION private.fail_daily_skip_update()`);
+                FOR EACH ROW WHEN (NEW."segment_uuid" = 'daily-view-segment') EXECUTE FUNCTION private.fail_daily_skip_update()`,
+            );
             try {
                 assert.strictEqual((await report()).status, 500);
                 assert.strictEqual(await views(), 1);
                 assert.strictEqual((await daily())[0].skip_count, 1);
                 assert.strictEqual((await daily())[0].saved_ms, 9000);
             } finally {
-                await privateDB.prepare("run", 'DROP TRIGGER fail_daily_skip_update ON private."segment_daily_stats"; DROP FUNCTION private.fail_daily_skip_update()');
+                await privateDB.prepare(
+                    "run",
+                    'DROP TRIGGER fail_daily_skip_update ON private."segment_daily_stats"; DROP FUNCTION private.fail_daily_skip_update()',
+                );
             }
         });
     }

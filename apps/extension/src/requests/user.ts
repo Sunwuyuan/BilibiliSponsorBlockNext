@@ -11,7 +11,7 @@ export async function currentPublicUserID(): Promise<string> {
 export async function setUsername(inputUserName: string): Promise<FetchResponse> {
     const response = asyncRequestToServer(
         "POST",
-        "/api/setUsername?userID=" + Config.config.userID + "&username=" + encodeURIComponent(inputUserName)
+        "/api/setUsername?userID=" + Config.config.userID + "&username=" + encodeURIComponent(inputUserName),
     );
 
     getUserInfo("", true);
@@ -30,6 +30,6 @@ export async function getUserInfo(userID: string, ignoreServerCache: boolean = f
             publicUserID: userID,
             values: ["userName", "viewCount", "minutesSaved", "vip", "permissions", "segmentCount"],
         },
-        ignoreServerCache
+        ignoreServerCache,
     );
 }

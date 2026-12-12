@@ -2,10 +2,16 @@ import Config from "../src/config";
 import { callAPI } from "../src/requests/background-request-proxy";
 import { reportCidReplacement } from "../src/requests/background/cidReplacement";
 
-jest.mock("../src/config", () => ({ __esModule: true, default: {
-    ready: Promise.resolve(), config: { isVip: true, userID: "private-test-id", testingServer: false },
-} }));
-jest.mock("../src/config/serverPreferences", () => ({ getEffectiveServers: () => ({ primary: "https://test.invalid" }) }));
+jest.mock("../src/config", () => ({
+    __esModule: true,
+    default: {
+        ready: Promise.resolve(),
+        config: { isVip: true, userID: "private-test-id", testingServer: false },
+    },
+}));
+jest.mock("../src/config/serverPreferences", () => ({
+    getEffectiveServers: () => ({ primary: "https://test.invalid" }),
+}));
 jest.mock("../src/utils/hash", () => ({ getHash: async () => "hashed-account-and-server" }));
 jest.mock("../src/requests/background-request-proxy", () => ({ callAPI: jest.fn() }));
 const api = callAPI as jest.Mock;
@@ -22,10 +28,20 @@ beforeEach(() => {
     Config.config.userID = "private-test-id";
     storage = {};
     (global as unknown as { chrome: unknown }).chrome = {
-        runtime: { lastError: null, getManifest: () => ({ manifest_version: 3 }), getPlatformInfo: jest.fn(callback => callback({})) }, storage: { local: {
-            get: (_key, callback) => callback(storage),
-            set: (items, callback) => { storage = structuredClone(items); callback(); },
-        } },
+        runtime: {
+            lastError: null,
+            getManifest: () => ({ manifest_version: 3 }),
+            getPlatformInfo: jest.fn((callback) => callback({})),
+        },
+        storage: {
+            local: {
+                get: (_key, callback) => callback(storage),
+                set: (items, callback) => {
+                    storage = structuredClone(items);
+                    callback();
+                },
+            },
+        },
     };
 });
 afterEach(() => jest.useRealTimers());
@@ -42,7 +58,12 @@ test("VIP and private ID required, malformed candidate never reaches network", a
 });
 test("same pair across tabs shares one POST; other videos do not queue", async () => {
     let finish: (value: unknown) => void;
-    api.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    api.mockImplementationOnce(
+        () =>
+            new Promise((resolve) => {
+                finish = resolve;
+            }),
+    );
     const first = reportCidReplacement([candidate]);
     const second = reportCidReplacement([candidate]);
     expect(second).toBe(first);
@@ -56,16 +77,28 @@ test("same pair across tabs shares one POST; other videos do not queue", async (
     expect(jest.getTimerCount()).toBe(0);
     expect(await reportCidReplacement([candidate])).toEqual({ migrated: false });
     expect(api).toHaveBeenCalledTimes(1);
-    expect(api.mock.calls[0]).toEqual(["POST", "/api/cidReplacement", { ...candidate, userID: "private-test-id" }, false, {},
-        expect.objectContaining({ timeoutMs: 90000, retry: false, httpsOnly: true })]);
+    expect(api.mock.calls[0]).toEqual([
+        "POST",
+        "/api/cidReplacement",
+        { ...candidate, userID: "private-test-id" },
+        false,
+        {},
+        expect.objectContaining({ timeoutMs: 90000, retry: false, httpsOnly: true }),
+    ]);
     expect(JSON.stringify(storage)).not.toContain("private-test-id");
 });
 test("lost POST response makes just one authenticated status read", async () => {
     api.mockResolvedValueOnce(reply(-1)).mockResolvedValueOnce(result());
     expect(await reportCidReplacement([candidate])).toEqual({ migrated: true });
     expect(api).toHaveBeenCalledTimes(2);
-    expect(api.mock.calls[1]).toEqual(["GET", "/api/cidReplacement", candidate, false,
-        { Authorization: "Bearer private-test-id" }, expect.objectContaining({ retry: false, timeoutMs: 15000 })]);
+    expect(api.mock.calls[1]).toEqual([
+        "GET",
+        "/api/cidReplacement",
+        candidate,
+        false,
+        { Authorization: "Bearer private-test-id" },
+        expect.objectContaining({ retry: false, timeoutMs: 15000 }),
+    ]);
 });
 test("status 404 after timeout does not repeat POST", async () => {
     api.mockResolvedValueOnce(reply(-1)).mockResolvedValueOnce(reply(404));
@@ -91,7 +124,7 @@ test("body retryAfter milliseconds suppress all reports until cooldown expires",
     await reportCidReplacement([candidate]);
     expect(api).toHaveBeenCalledTimes(2);
 });
-test.each([429, 503])("HTTP %s Retry-After seconds extends browser cooldown", async status => {
+test.each([429, 503])("HTTP %s Retry-After seconds extends browser cooldown", async (status) => {
     api.mockResolvedValueOnce({ ...reply(status), retryAfter: "3600" }).mockResolvedValueOnce(reply(404));
     await reportCidReplacement([candidate]);
     const count = api.mock.calls.length;

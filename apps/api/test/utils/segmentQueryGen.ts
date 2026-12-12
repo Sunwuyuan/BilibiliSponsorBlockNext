@@ -5,27 +5,27 @@ import { genRandom, genRandomValue } from "./getRandom";
 import { getHash } from "../../src/utils/HashCacheUtil";
 
 interface baseParams {
-    videoID?: string
-    hashedVideoID?: VideoIDHash | ""
-    userID?: HashedUserID | ""
-    service?: Service
-    timeSubmitted?: number
-    UUID?: string
+    videoID?: string;
+    hashedVideoID?: VideoIDHash | "";
+    userID?: HashedUserID | "";
+    service?: Service;
+    timeSubmitted?: number;
+    UUID?: string;
 }
 
 // sponsorTimes
 interface insertSegmentParams extends baseParams {
-    startTime?: number,
-    endTime?: number,
-    votes?: number,
-    locked?: boolean | number,
-    views?: number,
-    category?: string,
-    actionType?: string,
-    videoDuration?: number,
-    hidden?: boolean | number,
-    shadowHidden?: boolean | number,
-    description?: string
+    startTime?: number;
+    endTime?: number;
+    votes?: number;
+    locked?: boolean | number;
+    views?: number;
+    category?: string;
+    actionType?: string;
+    videoDuration?: number;
+    hidden?: boolean | number;
+    shadowHidden?: boolean | number;
+    description?: string;
 }
 const defaultSegmentParams: insertSegmentParams = {
     videoID: "",
@@ -44,7 +44,7 @@ const defaultSegmentParams: insertSegmentParams = {
     hidden: false,
     shadowHidden: false,
     hashedVideoID: "",
-    description: ""
+    description: "",
 };
 
 const generateDefaults = (identifier: string) => ({
@@ -54,8 +54,9 @@ const generateDefaults = (identifier: string) => ({
     UUID: genRandomValue("uuid", identifier, 2),
 });
 
-export const insertSegment = async(db: IDatabase, overrides: insertSegmentParams = {}, identifier?: string) => {
-    const query = 'INSERT INTO "sponsorTimes" ("videoID", "startTime", "endTime", "votes", "locked", "UUID", "userID", "timeSubmitted", "views", "category", "actionType", "service", "videoDuration", "hidden", "shadowHidden", "hashedVideoID", "description") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+export const insertSegment = async (db: IDatabase, overrides: insertSegmentParams = {}, identifier?: string) => {
+    const query =
+        'INSERT INTO "sponsorTimes" ("videoID", "startTime", "endTime", "votes", "locked", "UUID", "userID", "timeSubmitted", "views", "category", "actionType", "service", "videoDuration", "hidden", "shadowHidden", "hashedVideoID", "description") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
     // generate defaults
     identifier = identifier ?? genRandom();
     const defaults = generateDefaults(identifier);

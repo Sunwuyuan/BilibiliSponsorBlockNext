@@ -7,9 +7,13 @@ import { YouTubeAPI } from "../../src/service/api/youtubeApi";
 describe("YouTube duration lookup", () => {
     const id = "jNQXAC9IVRw";
     const url = `https://www.youtube.com/watch?v=${id}`;
-    const metadata = (canonical: string) => `<head><link rel="canonical" href="${canonical}"><meta itemprop="duration" content="PT19S"></head>`;
+    const metadata = (canonical: string) =>
+        `<head><link rel="canonical" href="${canonical}"><meta itemprop="duration" content="PT19S"></head>`;
     const originalKey = config.youtubeDataApiKey;
-    afterEach(() => { sinon.restore(); config.youtubeDataApiKey = originalKey; });
+    afterEach(() => {
+        sinon.restore();
+        config.youtubeDataApiKey = originalKey;
+    });
 
     it("uses the requested video's public metadata after a Data API failure", async () => {
         config.youtubeDataApiKey = "test-key";

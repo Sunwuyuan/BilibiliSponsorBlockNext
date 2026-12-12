@@ -22,12 +22,12 @@ describe("postSkipSegments 400 - stubbed config", () => {
             startTime: 1,
             endTime: 5,
             category: "sponsor",
-            userID
+            userID,
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 });

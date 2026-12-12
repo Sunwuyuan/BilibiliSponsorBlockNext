@@ -606,7 +606,6 @@ select {
 	padding: 5px;
 }
 
-
 /* Inline contribution entry: never float across the information card columns. */
 .sbContributionHeading {
 	display: flex;
@@ -673,8 +672,13 @@ select {
 	font-size: 12px;
 	line-height: 1.5;
 }
-.sbContributionHint strong { font-size: 13px; }
-.sbContributionHint > span { display: block; margin-top: 3px; }
+.sbContributionHint strong {
+	font-size: 13px;
+}
+.sbContributionHint > span {
+	display: block;
+	margin-top: 3px;
+}
 .sbContributionHint .sbContributionDismiss {
 	display: block;
 	margin-top: 8px;
@@ -685,4 +689,6 @@ select {
 	font: inherit;
 	cursor: pointer;
 }
-.sbContributionHint .sbContributionDismiss:hover { text-decoration: underline; }
+.sbContributionHint .sbContributionDismiss:hover {
+	text-decoration: underline;
+}

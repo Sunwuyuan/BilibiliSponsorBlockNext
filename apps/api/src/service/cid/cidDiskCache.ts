@@ -14,15 +14,21 @@ export class CidDiskCache {
     private queue: Promise<unknown> = Promise.resolve();
     private timer: NodeJS.Timeout;
 
-    constructor(readonly directory: string, readonly maxBytes: number, readonly maxEntries: number) {
-        if (!directory || !Number.isSafeInteger(maxBytes) || maxBytes <= 0
-            || !Number.isSafeInteger(maxEntries) || maxEntries <= 0) throw new Error("invalid_cid_disk_cache_config");
+    constructor(
+        readonly directory: string,
+        readonly maxBytes: number,
+        readonly maxEntries: number,
+    ) {
+        if (!directory || !Number.isSafeInteger(maxBytes) || maxBytes <= 0 || !Number.isSafeInteger(maxEntries) || maxEntries <= 0)
+            throw new Error("invalid_cid_disk_cache_config");
         this.timer = setInterval(() => void this.cleanup(), SWEEP_MS);
         this.timer.unref();
         void this.cleanup();
     }
 
-    close(): void { clearInterval(this.timer); }
+    close(): void {
+        clearInterval(this.timer);
+    }
 
     filePath(key: string): string {
         return path.join(this.directory, `${createHash("sha256").update(key).digest("hex")}.json`);
@@ -45,8 +51,11 @@ export class CidDiskCache {
                 const entry = JSON.parse(await handle.readFile("utf8"));
                 if (!Number.isFinite(entry.expiresAt) || entry.expiresAt <= Date.now()) return null;
                 return entry.value ?? null;
-            } catch { return null; }
-            finally { await handle?.close(); }
+            } catch {
+                return null;
+            } finally {
+                await handle?.close();
+            }
         });
     }
 
@@ -67,8 +76,11 @@ export class CidDiskCache {
                 const expiry = new Date(expiresAt);
                 await fs.utimes(temporary, expiry, expiry);
                 await fs.rename(temporary, target);
-            } catch (error) { Logger.warn(`CID disk cache write failed: ${error}`); }
-            finally { if (temporary) await fs.unlink(temporary).catch(() => undefined); }
+            } catch (error) {
+                Logger.warn(`CID disk cache write failed: ${error}`);
+            } finally {
+                if (temporary) await fs.unlink(temporary).catch(() => undefined);
+            }
         });
     }
 
@@ -78,8 +90,11 @@ export class CidDiskCache {
 
     async cleanup(): Promise<void> {
         await this.serial(async () => {
-            try { await this.prune(0, 0); }
-            catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") Logger.warn(`CID disk cache cleanup failed: ${error}`); }
+            try {
+                await this.prune(0, 0);
+            } catch (error) {
+                if ((error as NodeJS.ErrnoException).code !== "ENOENT") Logger.warn(`CID disk cache cleanup failed: ${error}`);
+            }
         });
     }
 
@@ -92,7 +107,10 @@ export class CidDiskCache {
         for await (const item of directory) {
             if (!OWNED_FILE.test(item.name) && !TEMP_FILE.test(item.name)) continue;
             const file = path.join(this.directory, item.name);
-            const stat = await fs.lstat(file).catch((e) => { if (e.code !== "ENOENT") throw e; return null; });
+            const stat = await fs.lstat(file).catch((e) => {
+                if (e.code !== "ENOENT") throw e;
+                return null;
+            });
             if (!stat) continue;
             // All writes are serialized; leftover temporary files belong to interrupted writes.
             if (TEMP_FILE.test(item.name) || !stat.isFile() || stat.mtimeMs <= now || stat.size > MAX_ENTRY_BYTES) {
@@ -116,7 +134,12 @@ export class CidDiskCache {
 let instance: CidDiskCache;
 export function getCidDiskCache(): CidDiskCache {
     const c = config.cidReplacement;
-    if (!instance || instance.directory !== c.cacheDirectory || instance.maxBytes !== c.cacheMaxBytes || instance.maxEntries !== c.cacheMaxEntries) {
+    if (
+        !instance ||
+        instance.directory !== c.cacheDirectory ||
+        instance.maxBytes !== c.cacheMaxBytes ||
+        instance.maxEntries !== c.cacheMaxEntries
+    ) {
         instance?.close();
         instance = new CidDiskCache(c.cacheDirectory, c.cacheMaxBytes, c.cacheMaxEntries);
     }

@@ -1,7 +1,9 @@
 import { expect, test } from "./fixtures/extension";
 
 test("cache cleanup shows the browser error and succeeds after storage recovers", async ({
-    extensionId, extensionPage, extensionServiceWorker,
+    extensionId,
+    extensionPage,
+    extensionServiceWorker,
 }) => {
     await extensionPage.goto(`chrome-extension://${extensionId}/options/options.html#experiment`);
     const clearButton = extensionPage.locator("#clearAllCache");
@@ -24,7 +26,8 @@ test("cache cleanup shows the browser error and succeeds after storage recovers"
             value: (_keys: string | string[], callback: () => void) => {
                 const descriptor = Object.getOwnPropertyDescriptor(chrome.runtime, "lastError");
                 Object.defineProperty(chrome.runtime, "lastError", {
-                    configurable: true, value: { message: "An unexpected error occurred" },
+                    configurable: true,
+                    value: { message: "An unexpected error occurred" },
                 });
                 try {
                     callback();
@@ -36,10 +39,10 @@ test("cache cleanup shows the browser error and succeeds after storage recovers"
         });
     });
 
-    extensionPage.on("dialog", dialog => dialog.accept());
+    extensionPage.on("dialog", (dialog) => dialog.accept());
     await clearButton.click();
     await expect(extensionPage.locator(".ant-message-error")).toContainText(
-        `${messages.failure}: An unexpected error occurred`
+        `${messages.failure}: An unexpected error occurred`,
     );
     await expect(extensionPage.locator(".ant-message-success")).toHaveCount(0);
 

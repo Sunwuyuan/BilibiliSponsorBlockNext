@@ -12,10 +12,18 @@ export function readCidReplacementPage(videoID: string): CidReplacementPage | nu
         // A stale initial state must not report a CID for another SPA playback context.
         const aid = Number(manifest?.aid);
         const manifestBvid = manifest?.bvid || (Number.isSafeInteger(aid) && aid > 0 ? CalculateAvidToBvid(aid) : null);
-        if (!manifest || manifestBvid !== videoID || String(manifest.cid) !== String(current?.cid)
-            || Number(manifest.p) !== 1) return null;
+        if (
+            !manifest ||
+            manifestBvid !== videoID ||
+            String(manifest.cid) !== String(current?.cid) ||
+            Number(manifest.p) !== 1
+        )
+            return null;
     } catch {
         return null;
     }
-    return { videoID, pages: info.pages.map(page => ({ cid: String(page.cid), page: page.page, duration: page.duration })) };
+    return {
+        videoID,
+        pages: info.pages.map((page) => ({ cid: String(page.cid), page: page.page, duration: page.duration })),
+    };
 }

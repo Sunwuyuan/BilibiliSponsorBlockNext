@@ -55,7 +55,7 @@ export const rawSegmentsCache = new PersistentTTLCache<string, FetchResponse>(
     SEGMENTS_RESPONSE_CACHE_KEY,
     HOUR_MS,
     1000,
-    500 * 1024
+    500 * 1024,
 );
 export const segmentsCache = new ConfigAwareCacheWrapper(rawSegmentsCache);
 
@@ -67,7 +67,7 @@ export const rawVideoLabelCache = new PersistentTTLCache<string, LabelBlock>(
     VIDEO_LABEL_CACHE_KEY,
     HOUR_MS,
     5000,
-    500 * 1024
+    500 * 1024,
 );
 export const videoLabelCache = new ConfigAwareCacheWrapper(rawVideoLabelCache);
 

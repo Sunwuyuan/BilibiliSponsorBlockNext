@@ -6,8 +6,13 @@ import { client } from "../utils/httpClient";
 
 describe("shadowBanUser", () => {
     const getShadowBan = (userID: string) => db.prepare("get", `SELECT * FROM "shadowBannedUsers" WHERE "userID" = ?`, [userID]);
-    const getShadowBanSegments = (userID: string, status: number) => db.prepare("all", `SELECT "shadowHidden" FROM "sponsorTimes" WHERE "userID" = ? AND "shadowHidden" = ?`, [userID, status]);
-    const getShadowBanSegmentCategory = (userID: string, status: number): Promise<{shadowHidden: number, category: Category}[]> => db.prepare("all", `SELECT "shadowHidden", "category" FROM "sponsorTimes" WHERE "userID" = ? AND "shadowHidden" = ?`, [userID, status]);
+    const getShadowBanSegments = (userID: string, status: number) =>
+        db.prepare("all", `SELECT "shadowHidden" FROM "sponsorTimes" WHERE "userID" = ? AND "shadowHidden" = ?`, [userID, status]);
+    const getShadowBanSegmentCategory = (userID: string, status: number): Promise<{ shadowHidden: number; category: Category }[]> =>
+        db.prepare("all", `SELECT "shadowHidden", "category" FROM "sponsorTimes" WHERE "userID" = ? AND "shadowHidden" = ?`, [
+            userID,
+            status,
+        ]);
 
     const endpoint = "/api/shadowBanUser";
     const VIPuserID = "shadow-ban-vip";
@@ -21,39 +26,251 @@ describe("shadowBanUser", () => {
         await db.prepare("run", insertQuery, [video, 20, 33, 2, 0, "shadow-12", "shadowBanned", 0, 50, "intro", "YouTube", 0, videohash]);
 
         await db.prepare("run", insertQuery, [video, 1, 11, 2, 0, "shadow-20", "shadowBanned2", 0, 50, "sponsor", "YouTube", 0, videohash]);
-        await db.prepare("run", insertQuery, [video, 1, 11, 2, 0, "shadow-21", "shadowBanned2", 0, 50, "sponsor", "PeerTube", 0, videohash]);
+        await db.prepare("run", insertQuery, [
+            video,
+            1,
+            11,
+            2,
+            0,
+            "shadow-21",
+            "shadowBanned2",
+            0,
+            50,
+            "sponsor",
+            "PeerTube",
+            0,
+            videohash,
+        ]);
         await db.prepare("run", insertQuery, [video, 20, 33, 2, 0, "shadow-22", "shadowBanned2", 0, 50, "intro", "YouTube", 0, videohash]);
 
         await db.prepare("run", insertQuery, [video, 1, 11, 2, 0, "shadow-30", "shadowBanned3", 0, 50, "sponsor", "YouTube", 1, videohash]);
-        await db.prepare("run", insertQuery, [video, 1, 11, 2, 0, "shadow-31", "shadowBanned3", 0, 50, "sponsor", "PeerTube", 1, videohash]);
+        await db.prepare("run", insertQuery, [
+            video,
+            1,
+            11,
+            2,
+            0,
+            "shadow-31",
+            "shadowBanned3",
+            0,
+            50,
+            "sponsor",
+            "PeerTube",
+            1,
+            videohash,
+        ]);
         await db.prepare("run", insertQuery, [video, 20, 33, 2, 0, "shadow-32", "shadowBanned3", 0, 50, "intro", "YouTube", 1, videohash]);
 
-        await db.prepare("run", insertQuery, [video, 21, 34, 2, 0, "shadow-40", "shadowBanned4", 0, 50, "sponsor", "YouTube", 0, videohash]);
+        await db.prepare("run", insertQuery, [
+            video,
+            21,
+            34,
+            2,
+            0,
+            "shadow-40",
+            "shadowBanned4",
+            0,
+            50,
+            "sponsor",
+            "YouTube",
+            0,
+            videohash,
+        ]);
 
-        await db.prepare("run", insertQuery, [video, 20, 10, 2, 0, "shadow-50", "shadowBanned5", 0, 50, "sponsor", "YouTube", 0, videohash]);
+        await db.prepare("run", insertQuery, [
+            video,
+            20,
+            10,
+            2,
+            0,
+            "shadow-50",
+            "shadowBanned5",
+            0,
+            50,
+            "sponsor",
+            "YouTube",
+            0,
+            videohash,
+        ]);
 
-        await db.prepare("run", insertQuery, [video, 10, 10, 2, 1, "shadow-60", "shadowBanned6", 0, 50, "sponsor", "YouTube", 0, videohash]);
-        await db.prepare("run", insertQuery, ["lockedVideo", 10, 10, 2, 1, "shadow-61", "shadowBanned6", 0, 50, "sponsor", "YouTube", 0, getHash("lockedVideo", 1)]);
+        await db.prepare("run", insertQuery, [
+            video,
+            10,
+            10,
+            2,
+            1,
+            "shadow-60",
+            "shadowBanned6",
+            0,
+            50,
+            "sponsor",
+            "YouTube",
+            0,
+            videohash,
+        ]);
+        await db.prepare("run", insertQuery, [
+            "lockedVideo",
+            10,
+            10,
+            2,
+            1,
+            "shadow-61",
+            "shadowBanned6",
+            0,
+            50,
+            "sponsor",
+            "YouTube",
+            0,
+            getHash("lockedVideo", 1),
+        ]);
 
-        await db.prepare("run", insertQuery, [video, 20, 10, 2, 0, "shadow-70", "shadowBanned7", 383848, 50, "sponsor", "YouTube", 0, videohash]);
-        await db.prepare("run", insertQuery, [video, 20, 10, 2, 0, "shadow-71", "shadowBanned7", 2332, 50, "intro", "YouTube", 0, videohash]);
-        await db.prepare("run", insertQuery, [video, 20, 10, 2, 0, "shadow-72", "shadowBanned7", 4923, 50, "interaction", "YouTube", 0, videohash]);
+        await db.prepare("run", insertQuery, [
+            video,
+            20,
+            10,
+            2,
+            0,
+            "shadow-70",
+            "shadowBanned7",
+            383848,
+            50,
+            "sponsor",
+            "YouTube",
+            0,
+            videohash,
+        ]);
+        await db.prepare("run", insertQuery, [
+            video,
+            20,
+            10,
+            2,
+            0,
+            "shadow-71",
+            "shadowBanned7",
+            2332,
+            50,
+            "intro",
+            "YouTube",
+            0,
+            videohash,
+        ]);
+        await db.prepare("run", insertQuery, [
+            video,
+            20,
+            10,
+            2,
+            0,
+            "shadow-72",
+            "shadowBanned7",
+            4923,
+            50,
+            "interaction",
+            "YouTube",
+            0,
+            videohash,
+        ]);
 
-        await db.prepare("run", insertQuery, [video, 20, 10, 2, 0, "shadow-80", "shadowBanned8", 1674590916068933, 50, "sponsor", "YouTube", 0, videohash]);
-        await db.prepare("run", insertQuery, [video, 20, 10, 2, 0, "shadow-81", "shadowBanned8", 1674590916062936, 50, "intro", "YouTube", 0, videohash]);
-        await db.prepare("run", insertQuery, [video, 20, 10, 2, 0, "shadow-82", "shadowBanned8", 1674590916064324, 50, "interaction", "YouTube", 0, videohash]);
-        await db.prepare("run", insertQuery, [video, 20, 10, 2, 0, "shadow-90", "shadowBanned9", 1674590916062443, 50, "sponsor", "YouTube", 0, videohash]);
-        await db.prepare("run", insertQuery, [video, 20, 10, 2, 0, "shadow-91", "shadowBanned9", 1674590916062342, 50, "intro", "YouTube", 0, videohash]);
-        await db.prepare("run", insertQuery, [video, 20, 10, 2, 0, "shadow-92", "shadowBanned9", 1674590916069491, 50, "interaction", "YouTube", 0, videohash]);
+        await db.prepare("run", insertQuery, [
+            video,
+            20,
+            10,
+            2,
+            0,
+            "shadow-80",
+            "shadowBanned8",
+            1674590916068933,
+            50,
+            "sponsor",
+            "YouTube",
+            0,
+            videohash,
+        ]);
+        await db.prepare("run", insertQuery, [
+            video,
+            20,
+            10,
+            2,
+            0,
+            "shadow-81",
+            "shadowBanned8",
+            1674590916062936,
+            50,
+            "intro",
+            "YouTube",
+            0,
+            videohash,
+        ]);
+        await db.prepare("run", insertQuery, [
+            video,
+            20,
+            10,
+            2,
+            0,
+            "shadow-82",
+            "shadowBanned8",
+            1674590916064324,
+            50,
+            "interaction",
+            "YouTube",
+            0,
+            videohash,
+        ]);
+        await db.prepare("run", insertQuery, [
+            video,
+            20,
+            10,
+            2,
+            0,
+            "shadow-90",
+            "shadowBanned9",
+            1674590916062443,
+            50,
+            "sponsor",
+            "YouTube",
+            0,
+            videohash,
+        ]);
+        await db.prepare("run", insertQuery, [
+            video,
+            20,
+            10,
+            2,
+            0,
+            "shadow-91",
+            "shadowBanned9",
+            1674590916062342,
+            50,
+            "intro",
+            "YouTube",
+            0,
+            videohash,
+        ]);
+        await db.prepare("run", insertQuery, [
+            video,
+            20,
+            10,
+            2,
+            0,
+            "shadow-92",
+            "shadowBanned9",
+            1674590916069491,
+            50,
+            "interaction",
+            "YouTube",
+            0,
+            videohash,
+        ]);
 
         await db.prepare("run", `INSERT INTO "shadowBannedUsers" ("userID") VALUES(?)`, ["shadowBanned3"]);
         await db.prepare("run", `INSERT INTO "shadowBannedUsers" ("userID") VALUES(?)`, ["shadowBanned4"]);
 
-        await db.prepare("run", `INSERT INTO "lockCategories" ("userID", "videoID", "actionType", "category", "service") VALUES (?, ?, ?, ?, ?)`,
-            [getHash("shadow-ban-vip", 1), "lockedVideo", "skip", "sponsor", "YouTube"]);
+        await db.prepare(
+            "run",
+            `INSERT INTO "lockCategories" ("userID", "videoID", "actionType", "category", "service") VALUES (?, ?, ?, ?, ?)`,
+            [getHash("shadow-ban-vip", 1), "lockedVideo", "skip", "sponsor", "YouTube"],
+        );
 
         await db.prepare("run", `INSERT INTO "vipUsers" ("userID") VALUES(?)`, [getHash(VIPuserID)]);
-
     });
 
     it("Should be able to ban user and hide submissions", (done) => {
@@ -64,9 +281,9 @@ describe("shadowBanUser", () => {
             params: {
                 userID,
                 adminUserID: VIPuserID,
-            }
+            },
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
                 const videoRow = await getShadowBanSegments(userID, 1);
                 const shadowRow = await getShadowBan(userID);
@@ -74,7 +291,7 @@ describe("shadowBanUser", () => {
                 assert.strictEqual(videoRow.length, 3);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should be able to unban user without unhiding submissions", (done) => {
@@ -87,9 +304,9 @@ describe("shadowBanUser", () => {
                 adminUserID: VIPuserID,
                 enabled: false,
                 unHideOldSubmissions: false,
-            }
+            },
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
                 const videoRow = await getShadowBanSegments(userID, 1);
                 const shadowRow = await getShadowBan(userID);
@@ -97,7 +314,7 @@ describe("shadowBanUser", () => {
                 assert.strictEqual(videoRow.length, 3);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should be able to ban user and hide submissions from only some categories", (done) => {
@@ -108,10 +325,10 @@ describe("shadowBanUser", () => {
             params: {
                 userID,
                 adminUserID: VIPuserID,
-                categories: `["sponsor"]`
-            }
+                categories: `["sponsor"]`,
+            },
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
                 const videoRow = await getShadowBanSegmentCategory(userID, 1);
                 const shadowRow = await getShadowBan(userID);
@@ -120,7 +337,7 @@ describe("shadowBanUser", () => {
                 assert.strictEqual(videoRow.filter((elem) => elem.category === "sponsor").length, 2);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should be able to unban user and unhide submissions", (done) => {
@@ -132,9 +349,9 @@ describe("shadowBanUser", () => {
                 userID,
                 adminUserID: VIPuserID,
                 enabled: false,
-            }
+            },
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
                 const videoRow = await getShadowBanSegments(userID, 1);
                 const shadowRow = await getShadowBan(userID);
@@ -142,7 +359,7 @@ describe("shadowBanUser", () => {
                 assert.strictEqual(videoRow?.length, 0);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should be able to unban user and unhide some submissions", (done) => {
@@ -154,10 +371,10 @@ describe("shadowBanUser", () => {
                 userID,
                 adminUserID: VIPuserID,
                 enabled: false,
-                categories: `["sponsor"]`
-            }
+                categories: `["sponsor"]`,
+            },
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
                 const videoRow = await getShadowBanSegmentCategory(userID, 1);
                 const shadowRow = await getShadowBan(userID);
@@ -166,7 +383,7 @@ describe("shadowBanUser", () => {
                 assert.strictEqual(videoRow[0].category, "intro");
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should get 409 when re-shadowbanning user", (done) => {
@@ -179,10 +396,10 @@ describe("shadowBanUser", () => {
                 adminUserID: VIPuserID,
                 enabled: true,
                 categories: `["sponsor"]`,
-                unHideOldSubmissions: false
-            }
+                unHideOldSubmissions: false,
+            },
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 409);
                 const videoRow = await getShadowBanSegmentCategory(userID, 0);
                 const shadowRow = await getShadowBan(userID);
@@ -191,7 +408,7 @@ describe("shadowBanUser", () => {
                 assert.strictEqual(videoRow[0].category, "sponsor");
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should be able to re-shadowban user to hide old submissions", (done) => {
@@ -204,10 +421,10 @@ describe("shadowBanUser", () => {
                 adminUserID: VIPuserID,
                 enabled: true,
                 categories: `["sponsor"]`,
-                unHideOldSubmissions: true
-            }
+                unHideOldSubmissions: true,
+            },
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
                 const videoRow = await getShadowBanSegmentCategory(userID, 0);
                 const shadowRow = await getShadowBan(userID);
@@ -215,7 +432,7 @@ describe("shadowBanUser", () => {
                 assert.strictEqual(videoRow.length, 0); // videos should be hidden
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should be able to un-shadowban user to restore old submissions", (done) => {
@@ -228,10 +445,10 @@ describe("shadowBanUser", () => {
                 adminUserID: VIPuserID,
                 enabled: false,
                 categories: `["sponsor"]`,
-                unHideOldSubmissions: true
-            }
+                unHideOldSubmissions: true,
+            },
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
                 const videoRow = await getShadowBanSegmentCategory(userID, 0);
                 const shadowRow = await getShadowBan(userID);
@@ -240,7 +457,7 @@ describe("shadowBanUser", () => {
                 assert.strictEqual(videoRow[0].category, "sponsor");
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should be able to shadowban user with different type", (done) => {
@@ -254,10 +471,10 @@ describe("shadowBanUser", () => {
                 enabled: true,
                 categories: `["sponsor"]`,
                 unHideOldSubmissions: true,
-                type: "2"
-            }
+                type: "2",
+            },
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
                 const type2Videos = await getShadowBanSegmentCategory(userID, 2);
                 const type1Videos = await getShadowBanSegmentCategory(userID, 1);
@@ -269,7 +486,7 @@ describe("shadowBanUser", () => {
                 assert.strictEqual(type0Videos.length, 0); // no videos at type 0
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should not be able to shadowban user with invalid type", (done) => {
@@ -283,14 +500,14 @@ describe("shadowBanUser", () => {
                 enabled: true,
                 categories: `["sponsor"]`,
                 unHideOldSubmissions: true,
-                type: "bad"
-            }
+                type: "bad",
+            },
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should exclude locked segments when shadowbanning and removing segments", (done) => {
@@ -303,10 +520,10 @@ describe("shadowBanUser", () => {
                 adminUserID: VIPuserID,
                 enabled: true,
                 categories: `["sponsor"]`,
-                unHideOldSubmissions: true
-            }
+                unHideOldSubmissions: true,
+            },
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
                 const type1Videos = await getShadowBanSegmentCategory(userID, 2);
                 const type0Videos = await getShadowBanSegmentCategory(userID, 0);
@@ -316,7 +533,7 @@ describe("shadowBanUser", () => {
                 assert.strictEqual(type0Videos.length, 1); // video still visible
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should be possible to ban self", (done) => {
@@ -331,13 +548,13 @@ describe("shadowBanUser", () => {
                 categories: `["sponsor"]`,
                 unHideOldSubmissions: true,
                 adminUserID: userID,
-            }
+            },
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should be able to ban user with bad/ empty categories", (done) => {
@@ -350,24 +567,25 @@ describe("shadowBanUser", () => {
                 adminUserID: VIPuserID,
                 enabled: true,
                 unHideOldSubmissions: true,
-                categories: `[]`
-            }
+                categories: `[]`,
+            },
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 });
 
 const endpoint = "/api/shadowBanUser";
 
-const postShadowBan = (params: Record<string, string>) => client({
-    method: "POST",
-    url: endpoint,
-    params
-});
+const postShadowBan = (params: Record<string, string>) =>
+    client({
+        method: "POST",
+        url: endpoint,
+        params,
+    });
 
 describe("shadowBanUser 4xx", () => {
     const VIPuserID = "shadow-ban-4xx-vip";
@@ -379,28 +597,28 @@ describe("shadowBanUser 4xx", () => {
     it("Should return 400 if no adminUserID", (done) => {
         const userID = "shadowBanned";
         postShadowBan({ userID })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should return 400 if no userID", (done) => {
         postShadowBan({ adminUserID: VIPuserID })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should return 403 if not authorized", (done) => {
         postShadowBan({ adminUserID: "notVIPUserID", userID: "shadowBanned" })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 403);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 });

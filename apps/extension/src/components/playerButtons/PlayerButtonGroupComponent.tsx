@@ -25,7 +25,7 @@ const PlayerButtonGroupComponent = React.forwardRef<PlayerButtonGroupHandle, Pla
         submitCallback,
         infoCallback,
     }: PlayerButtonGroupProps,
-    ref
+    ref,
 ) {
     const divRef = React.useRef(null);
 

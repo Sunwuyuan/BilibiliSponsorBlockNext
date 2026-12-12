@@ -7,7 +7,7 @@ export async function getVideoLabel(videoID: NewVideoID, refreshCache = false): 
     return await new Promise<Category | null>((resolve) => {
         chrome.runtime.sendMessage(
             { message: "getVideoLabel", videoID, refreshCache },
-            (response: { category?: Category | null }) => resolve(response?.category ?? null)
+            (response: { category?: Category | null }) => resolve(response?.category ?? null),
         );
     });
 }
@@ -20,7 +20,7 @@ export async function getVideoLabel(videoID: NewVideoID, refreshCache = false): 
 export async function clearVideoLabelCache(videoID?: string): Promise<boolean> {
     return await new Promise<boolean>((resolve) => {
         chrome.runtime.sendMessage({ message: "clearVideoLabelCache", videoID }, (response: { ok: boolean }) =>
-            resolve(Boolean(response?.ok))
+            resolve(Boolean(response?.ok)),
         );
     });
 }

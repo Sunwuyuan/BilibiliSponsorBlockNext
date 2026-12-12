@@ -14,7 +14,7 @@ import { UserID } from "../../src/types/user.model";
 import { getHash } from "../../src/utils/HashCacheUtil";
 import { videoID, userID, ip, service, insert, useMultiPartFixture } from "../utils/multiPartSegments";
 
-(db instanceof Postgres ? describe : describe.skip)("segment transactions on PostgreSQL", function() {
+(db instanceof Postgres ? describe : describe.skip)("segment transactions on PostgreSQL", function () {
     this.timeout(10000);
     const UUID = "transaction-page-1" as SegmentUUID;
     const otherUUID = "transaction-page-2";
@@ -49,15 +49,22 @@ import { videoID, userID, ip, service, insert, useMultiPartFixture } from "../ut
 
     const vote = (voter = userID) => voteSegment(ip, UUID, voter, 1);
     const categoryVote = (voter = userID) => voteSegment(ip, UUID, voter, undefined, "intro" as Category);
-    const segment = () => db.prepare("get", `SELECT "votes", "locked", "category", "videoDuration" FROM "sponsorTimes" WHERE "UUID" = ?`, [UUID]);
+    const segment = () =>
+        db.prepare("get", `SELECT "votes", "locked", "category", "videoDuration" FROM "sponsorTimes" WHERE "UUID" = ?`, [UUID]);
     const privateVotes = () => privateDB.prepare("all", `SELECT "type" FROM "votes" WHERE "UUID" = ?`, [UUID]);
-    const batch = (): SubmissionInput => ({
-        videoID, cid: "1", userID, service, videoDuration: 100, userAgent: "transaction-test",
-        segments: [
-            { segment: ["30", "40"], category: "sponsor", actionType: "skip", description: "" },
-            { segment: ["50", "60"], category: "sponsor", actionType: "skip", description: "" },
-        ],
-    } as SubmissionInput);
+    const batch = (): SubmissionInput =>
+        ({
+            videoID,
+            cid: "1",
+            userID,
+            service,
+            videoDuration: 100,
+            userAgent: "transaction-test",
+            segments: [
+                { segment: ["30", "40"], category: "sponsor", actionType: "skip", description: "" },
+                { segment: ["50", "60"], category: "sponsor", actionType: "skip", description: "" },
+            ],
+        }) as SubmissionInput;
 
     it("rolls back the private vote and public score on SQL failure, then retries exactly once", async () => {
         const original = Votes.incrementSegmentVotes;
@@ -91,7 +98,9 @@ import { videoID, userID, ip, service, insert, useMultiPartFixture } from "../ut
         failure.restore();
         assert.strictEqual((await vote()).status, 200);
         assert.deepStrictEqual(await segment(), { votes: 1, locked: 1, category: "sponsor", videoDuration: 100 });
-        const other = await db.prepare("get", `SELECT "votes", "locked", "videoDuration" FROM "sponsorTimes" WHERE "UUID" = ?`, [otherUUID]);
+        const other = await db.prepare("get", `SELECT "votes", "locked", "videoDuration" FROM "sponsorTimes" WHERE "UUID" = ?`, [
+            otherUUID,
+        ]);
         assert.deepStrictEqual(other, { votes: 0, locked: 0, videoDuration: 200 });
     });
 
@@ -111,17 +120,28 @@ import { videoID, userID, ip, service, insert, useMultiPartFixture } from "../ut
         failure.restore();
         assert.strictEqual((await categoryVote()).status, 200);
         assert.strictEqual((await segment()).category, "intro");
-        const totals = await db.prepare("all", `SELECT "category", "votes" FROM "categoryVotes" WHERE "UUID" = ? ORDER BY "category"`, [UUID]);
-        assert.deepStrictEqual(totals, [{ category: "intro", votes: 500 }, { category: "sponsor", votes: 1 }]);
-        const details = await privateDB.prepare("all", `SELECT "category" FROM "categoryVotes" WHERE "UUID" = ? ORDER BY "category"`, [UUID]);
+        const totals = await db.prepare("all", `SELECT "category", "votes" FROM "categoryVotes" WHERE "UUID" = ? ORDER BY "category"`, [
+            UUID,
+        ]);
+        assert.deepStrictEqual(totals, [
+            { category: "intro", votes: 500 },
+            { category: "sponsor", votes: 1 },
+        ]);
+        const details = await privateDB.prepare("all", `SELECT "category" FROM "categoryVotes" WHERE "UUID" = ? ORDER BY "category"`, [
+            UUID,
+        ]);
         assert.deepStrictEqual(details, [{ category: "intro" }, { category: "sponsor" }]);
     });
 
     it("waits for the segment row lock and rereads the same user's committed vote", async () => {
         let release: () => void;
         let entered: () => void;
-        const gate = new Promise<void>((resolve) => { release = resolve; });
-        const started = new Promise<void>((resolve) => { entered = resolve; });
+        const gate = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        const started = new Promise<void>((resolve) => {
+            entered = resolve;
+        });
         const original = Votes.findExistingVote;
         let reads = 0;
         sandbox.stub(Votes, "findExistingVote").callsFake(async (...args) => {
@@ -139,9 +159,12 @@ import { videoID, userID, ip, service, insert, useMultiPartFixture } from "../ut
             second = vote();
             let waiting = false;
             for (let attempt = 0; attempt < 100 && !waiting; attempt++) {
-                const row = await db.prepare("get", `SELECT count(*)::int AS count FROM pg_stat_activity
+                const row = await db.prepare(
+                    "get",
+                    `SELECT count(*)::int AS count FROM pg_stat_activity
                     WHERE datname = current_database() AND wait_event_type = 'Lock'
-                    AND query LIKE 'SELECT * FROM public."sponsorTimes"%FOR UPDATE'`);
+                    AND query LIKE 'SELECT * FROM public."sponsorTimes"%FOR UPDATE'`,
+                );
                 waiting = row.count > 0;
                 if (!waiting) await new Promise((resolve) => setTimeout(resolve, 10));
             }
@@ -166,7 +189,9 @@ import { videoID, userID, ip, service, insert, useMultiPartFixture } from "../ut
         assert.ok(categories.every((result) => result.status === 200));
         const total = await db.prepare("get", `SELECT "votes" FROM "categoryVotes" WHERE "UUID" = ? AND "category" = 'intro'`, [UUID]);
         assert.strictEqual(total.votes, 500 * voters.length);
-        const details = await privateDB.prepare("all", `SELECT "userID" FROM "categoryVotes" WHERE "UUID" = ? AND "category" = 'intro'`, [UUID]);
+        const details = await privateDB.prepare("all", `SELECT "userID" FROM "categoryVotes" WHERE "UUID" = ? AND "category" = 'intro'`, [
+            UUID,
+        ]);
         assert.strictEqual(details.length, voters.length);
     });
 
@@ -204,8 +229,19 @@ import { videoID, userID, ip, service, insert, useMultiPartFixture } from "../ut
         const result = await submitSegments(batch(), ip);
         assert.strictEqual(result.status, 200);
         assert.strictEqual((result.json as unknown[]).length, 2);
-        assert.strictEqual((await db.prepare("get", `SELECT count(*)::int AS count FROM "sponsorTimes" WHERE "videoID" = ? AND "cid" = '1'`, [videoID])).count, 3);
-        assert.strictEqual((await privateDB.prepare("get", `SELECT count(*)::int AS count FROM "sponsorTimes" WHERE "videoID" = ? AND "cid" = '1'`, [videoID])).count, 2);
+        assert.strictEqual(
+            (await db.prepare("get", `SELECT count(*)::int AS count FROM "sponsorTimes" WHERE "videoID" = ? AND "cid" = '1'`, [videoID]))
+                .count,
+            3,
+        );
+        assert.strictEqual(
+            (
+                await privateDB.prepare("get", `SELECT count(*)::int AS count FROM "sponsorTimes" WHERE "videoID" = ? AND "cid" = '1'`, [
+                    videoID,
+                ])
+            ).count,
+            2,
+        );
         assert.strictEqual(cache.callCount, 1);
     });
 
@@ -214,8 +250,14 @@ import { videoID, userID, ip, service, insert, useMultiPartFixture } from "../ut
         let publicCount: number;
         let privateCount: number;
         sandbox.stub(Cache, "invalidateSegmentCaches").callsFake(async () => {
-            publicCount = (await db.prepare("get", `SELECT count(*)::int AS count FROM "sponsorTimes" WHERE "videoID" = ? AND "cid" = '1'`, [videoID])).count;
-            privateCount = (await privateDB.prepare("get", `SELECT count(*)::int AS count FROM "sponsorTimes" WHERE "videoID" = ? AND "cid" = '1'`, [videoID])).count;
+            publicCount = (
+                await db.prepare("get", `SELECT count(*)::int AS count FROM "sponsorTimes" WHERE "videoID" = ? AND "cid" = '1'`, [videoID])
+            ).count;
+            privateCount = (
+                await privateDB.prepare("get", `SELECT count(*)::int AS count FROM "sponsorTimes" WHERE "videoID" = ? AND "cid" = '1'`, [
+                    videoID,
+                ])
+            ).count;
             throw new Error("cache unavailable after commit");
         });
         assert.strictEqual((await submitSegments(batch(), ip)).status, 200);

@@ -8,7 +8,7 @@ type VideoIdResponse = {
 
 export async function waitForBilibiliContentScript(
     page: Page,
-    sendContentMessage: SendContentMessage
+    sendContentMessage: SendContentMessage,
 ): Promise<VideoIdResponse> {
     await page.locator("#bilibili-player video").first().waitFor({ state: "attached", timeout: 60_000 });
     return await sendContentMessage<VideoIdResponse>({ message: "getVideoID" });
@@ -17,7 +17,7 @@ export async function waitForBilibiliContentScript(
 export async function openSubmissionNoticeWithImportedSegment(
     page: Page,
     extensionServiceWorker: Worker,
-    sendContentMessage: SendContentMessage
+    sendContentMessage: SendContentMessage,
 ): Promise<void> {
     const sponsorCategoryName = await extensionServiceWorker.evaluate(() => {
         const chromeApi = (globalThis as { chrome: typeof chrome }).chrome;

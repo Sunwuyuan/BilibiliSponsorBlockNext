@@ -10,13 +10,17 @@ export async function requireVIP(req: Request, res: Response, next: NextFunction
     const bodyID: unknown = req.method === "POST" ? req.body?.userID : undefined;
     const headerID = authorization?.match(/^Bearer ([^\s]+)$/i)?.[1];
     const userID = authorization === undefined ? bodyID : headerID;
-    if (typeof userID !== "string" || !userID.trim() || userID.length > 256
-        || (authorization !== undefined && bodyID !== undefined && bodyID !== headerID)) {
+    if (
+        typeof userID !== "string" ||
+        !userID.trim() ||
+        userID.length > 256 ||
+        (authorization !== undefined && bodyID !== undefined && bodyID !== headerID)
+    ) {
         res.status(403).json({ error: "vip_required" });
         return;
     }
     try {
-        if (!await isUserVIP(await getHashCache(userID as UserID))) {
+        if (!(await isUserVIP(await getHashCache(userID as UserID)))) {
             res.status(403).json({ error: "vip_required" });
             return;
         }

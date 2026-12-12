@@ -9,7 +9,7 @@ export async function updateMirrorHeartbeat(): Promise<void> {
         "run",
         `INSERT INTO config (key, value) VALUES (?, ?)
          ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
-        [MIRROR_HEARTBEAT_KEY, String(Date.now())]
+        [MIRROR_HEARTBEAT_KEY, String(Date.now())],
     );
 }
 

@@ -1,7 +1,7 @@
 import { VideoDuration } from "../types/segments.model";
 
 export const ISODurationRegex = new RegExp(
-    /P(?:([\d.]+)Y)?(?:([\d.]+)M)?(?:([\d.]+)W)?(?:([\d.]+)D)?T(?:([\d.]+)H)?(?:([\d.]+)M)?(?:([\d.]+)S)?/
+    /P(?:([\d.]+)Y)?(?:([\d.]+)M)?(?:([\d.]+)W)?(?:([\d.]+)D)?T(?:([\d.]+)H)?(?:([\d.]+)M)?(?:([\d.]+)S)?/,
 );
 
 export function parseISODurationToSeconds(duration: string): number | null {
@@ -15,9 +15,7 @@ export function parseISODurationToSeconds(duration: string): number | null {
         const minutes = parseFloat(matches[6]) || 0;
         const seconds = parseFloat(matches[7]) || 0;
 
-        return (
-            years * 31536000 + months * 2628000 + weeks * 604800 + days * 86400 + hours * 3600 + minutes * 60 + seconds
-        );
+        return years * 31536000 + months * 2628000 + weeks * 604800 + days * 86400 + hours * 3600 + minutes * 60 + seconds;
     }
     return null;
 }

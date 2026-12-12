@@ -30,15 +30,21 @@ export function chooseVideoLabel(segments: DBSegment[]): VideoLabel[] {
 }
 
 function choosePageLabel(segments: DBSegment[]): VideoLabel[] {
-    let choices = segments.filter((segment) => segment.actionType === ActionType.Full
-        && supportsCategoryAction(segment.category, ActionType.Full) && isPubliclyVisible(segment));
+    let choices = segments.filter(
+        (segment) =>
+            segment.actionType === ActionType.Full &&
+            supportsCategoryAction(segment.category, ActionType.Full) &&
+            isPubliclyVisible(segment),
+    );
     if (choices.length <= 1) return toVideoLabels(choices);
 
     const locked = choices.filter((segment) => segment.locked);
     if (locked.length > 0) choices = locked;
     if (choices.length === 1) return toVideoLabels(choices);
 
-    choices.sort((left, right) => getCategoryDefinition(left.category).fullVideoPriority - getCategoryDefinition(right.category).fullVideoPriority);
+    choices.sort(
+        (left, right) => getCategoryDefinition(left.category).fullVideoPriority - getCategoryDefinition(right.category).fullVideoPriority,
+    );
     return toVideoLabels(choices.slice(0, 1));
 }
 
@@ -46,10 +52,7 @@ export async function queryVideoLabelsByVideoID(videoID: VideoID, service: Servi
     return chooseVideoLabel(await getSegmentsByVideoID(videoID, service));
 }
 
-export function queryVideoLabelsByHash(
-    hashedVideoIDPrefix: VideoIDHash,
-    service: Service
-): Promise<SBRecord<VideoID, VideoLabelHashData>> {
+export function queryVideoLabelsByHash(hashedVideoIDPrefix: VideoIDHash, service: Service): Promise<SBRecord<VideoID, VideoLabelHashData>> {
     const fetchLabels = async () => {
         const labels: SBRecord<VideoID, VideoLabelHashData> = {};
         const segmentsByVideo = new Map<VideoID, DBSegment[]>();

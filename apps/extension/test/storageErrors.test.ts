@@ -37,14 +37,20 @@ beforeEach(() => {
     global.alert = notify;
     global.chrome = {
         runtime: {},
-        i18n: { getMessage: key => key === "storageWriteFailed" ? "Could not save local extension data." : key },
+        i18n: { getMessage: (key) => (key === "storageWriteFailed" ? "Could not save local extension data." : key) },
         storage: {
             onChanged: { addListener: jest.fn() },
             sync: { get: (_keys, callback) => callback({}) },
             local: {
-                get: jest.fn((key, callback) => complete("get", () => callback(
-                    errors.get ? undefined : JSON.parse(JSON.stringify(key === null ? stored : { [key]: stored[key] }))
-                ))),
+                get: jest.fn((key, callback) =>
+                    complete("get", () =>
+                        callback(
+                            errors.get
+                                ? undefined
+                                : JSON.parse(JSON.stringify(key === null ? stored : { [key]: stored[key] })),
+                        ),
+                    ),
+                ),
                 set: jest.fn((items, callback) => {
                     if (!errors.set) Object.assign(stored, JSON.parse(JSON.stringify(items)));
                     complete("set", () => callback?.());
@@ -77,7 +83,7 @@ async function createConfig() {
             customSkipSound: null,
             alreadyInstalled: false,
         },
-        () => undefined
+        () => undefined,
     );
     await config.ready;
     return config;
@@ -85,7 +91,7 @@ async function createConfig() {
 
 test.each(["An unexpected error occurred", "QUOTA_BYTES quota exceeded"])(
     "draft saving exposes the original error without assuming storage is full: %s",
-    async message => {
+    async (message) => {
         const config = await createConfig();
         errors.set = message;
         config.local.unsubmittedSegments.privateVideo = [{ privateDraft: true }];
@@ -93,22 +99,25 @@ test.each(["An unexpected error occurred", "QUOTA_BYTES quota exceeded"])(
 
         expect(notify).toHaveBeenCalledWith(`Could not save local extension data.\n\n${message}`);
         expect(log).toHaveBeenCalledWith("[BilibiliSponsorBlock] storage.local.set failed", {
-            key: "unsubmittedSegments", message,
+            key: "unsubmittedSegments",
+            message,
         });
         expect(JSON.stringify(log.mock.calls)).not.toContain("privateDraft");
-    }
+    },
 );
 
 test.each(["navigationApiAvailable", "downvotedSegments"])(
-    "best-effort %s updates log failures without interrupting browsing", async key => {
+    "best-effort %s updates log failures without interrupting browsing",
+    async (key) => {
         const config = await createConfig();
         errors.set = "An unexpected error occurred";
         config.forceLocalUpdate(key);
         expect(log).toHaveBeenCalledWith("[BilibiliSponsorBlock] storage.local.set failed", {
-            key, message: errors.set,
+            key,
+            message: errors.set,
         });
         expect(notify).not.toHaveBeenCalled();
-    }
+    },
 );
 
 test("ordinary local bookkeeping writes also log failures", async () => {
@@ -116,7 +125,8 @@ test("ordinary local bookkeeping writes also log failures", async () => {
     errors.set = "An unexpected error occurred";
     config.local.alreadyInstalled = true;
     expect(log).toHaveBeenCalledWith("[BilibiliSponsorBlock] storage.local.set failed", {
-        key: "alreadyInstalled", message: errors.set,
+        key: "alreadyInstalled",
+        message: errors.set,
     });
     expect(notify).not.toHaveBeenCalled();
 });
@@ -134,7 +144,8 @@ test("deleting local data logs a failure without an alert", async () => {
     errors.remove = "An unexpected error occurred";
     delete config.local.alreadyInstalled;
     expect(log).toHaveBeenCalledWith("[BilibiliSponsorBlock] storage.local.remove failed", {
-        key: "alreadyInstalled", message: errors.remove,
+        key: "alreadyInstalled",
+        message: errors.remove,
     });
     expect(notify).not.toHaveBeenCalled();
 });
@@ -144,7 +155,8 @@ test("reading local configuration logs its original error without a page-load al
     const config = await createConfig();
     expect(config.local.unsubmittedSegments).toEqual({});
     expect(log).toHaveBeenCalledWith("[BilibiliSponsorBlock] storage.local.get failed", {
-        key: "*", message: errors.get,
+        key: "*",
+        message: errors.get,
     });
     expect(notify).not.toHaveBeenCalled();
 });
@@ -165,7 +177,8 @@ test("cache read failures log and allow using an empty in-memory cache", async (
     await cache.set("video", "new response");
     expect(await cache.get("video")).toBe("new response");
     expect(log).toHaveBeenCalledWith("[BilibiliSponsorBlock] storage.local.get failed", {
-        key: "bsb_cache_test", message: errors.get,
+        key: "bsb_cache_test",
+        message: errors.get,
     });
     expect(notify).not.toHaveBeenCalled();
 });
@@ -178,7 +191,8 @@ test("cache persistence failure only logs and preserves the usable in-memory res
     expect(stored.bsb_cache_test).toBeUndefined();
     expect(await cache.get("video")).toBe("private response");
     expect(log).toHaveBeenCalledWith("[BilibiliSponsorBlock] storage.local.set failed", {
-        key: "bsb_cache_test", message: errors.set,
+        key: "bsb_cache_test",
+        message: errors.set,
     });
     expect(JSON.stringify(log.mock.calls)).not.toContain("private response");
     expect(notify).not.toHaveBeenCalled();
@@ -195,7 +209,8 @@ test("cache removal failure rejects, preserves data and stats, and permits a lat
     expect(await cache.get("video")).toBe("response");
     expect(cache.getCacheStats()).toMatchObject({ entryCount: before.entryCount, sizeBytes: before.sizeBytes });
     expect(log).toHaveBeenCalledWith("[BilibiliSponsorBlock] storage.local.remove failed", {
-        key: "bsb_cache_test", message: errors.remove,
+        key: "bsb_cache_test",
+        message: errors.remove,
     });
     expect(notify).not.toHaveBeenCalled();
 
@@ -229,7 +244,8 @@ test("legacy cache cleanup logs failures without interrupting startup", () => {
     errors.remove = "An unexpected error occurred";
     jest.isolateModules(() => require("../src/requests/background/backgroundCache"));
     expect(log).toHaveBeenCalledWith("[BilibiliSponsorBlock] storage.local.remove failed", {
-        key: "bsb_cache_segments", message: errors.remove,
+        key: "bsb_cache_segments",
+        message: errors.remove,
     });
     expect(notify).not.toHaveBeenCalled();
 });

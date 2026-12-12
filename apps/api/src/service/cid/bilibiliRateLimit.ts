@@ -53,10 +53,16 @@ export async function coolDownBilibiliRequests(retryAfter?: unknown): Promise<vo
         const hinted = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(String(retryAfter)) - Date.now();
         if (Number.isSafeInteger(Math.ceil(hinted)) && hinted > delay) delay = Math.ceil(hinted);
     }
-    await command(["EVAL", `
+    await command([
+        "EVAL",
+        `
 local current = redis.call('PTTL', KEYS[1])
 if current ~= -1 and current < tonumber(ARGV[1]) then
     redis.call('SET', KEYS[1], '1', 'PX', ARGV[1])
 end
-return 1`, "1", BILIBILI_COOLDOWN_KEY, String(delay)]);
+return 1`,
+        "1",
+        BILIBILI_COOLDOWN_KEY,
+        String(delay),
+    ]);
 }

@@ -119,9 +119,7 @@ function normalizeLifecycleValue(value: unknown): unknown {
 }
 
 function normalizeLifecycleDetails(details: Record<string, unknown>): Record<string, unknown> {
-    return Object.fromEntries(
-        Object.entries(details).map(([key, value]) => [key, normalizeLifecycleValue(value)])
-    );
+    return Object.fromEntries(Object.entries(details).map(([key, value]) => [key, normalizeLifecycleValue(value)]));
 }
 
 export function logLifecycle(stage: string, details: Record<string, unknown> = {}): void {
@@ -168,7 +166,7 @@ export function logLifecycle(stage: string, details: Record<string, unknown> = {
 export function logUiLifecycle(
     scope: string,
     phase: "wait" | "ready" | "attach" | "state" | "detach" | "error",
-    details: Record<string, unknown> = {}
+    details: Record<string, unknown> = {},
 ): void {
     logLifecycle(`${scope}/${phase}`, details);
 }

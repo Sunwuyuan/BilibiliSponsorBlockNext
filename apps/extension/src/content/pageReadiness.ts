@@ -18,11 +18,15 @@ export function waitForPageReady(timeout?: number, signal?: AbortSignal): Promis
             off();
             signal?.removeEventListener("abort", cancel);
             pending.delete(cancel);
-            if (error) reject(error); else resolve();
+            if (error) reject(error);
+            else resolve();
         };
         const cancel = () => finish(new Error("Page readiness wait cancelled"));
         const off = getContentApp().bus.on(CONTENT_EVENTS.APP_PAGE_READY, () => finish());
-        const timer = timeout === undefined ? undefined : setTimeout(() => finish(new Error("TIMEOUT waiting for page hydration")), timeout);
+        const timer =
+            timeout === undefined
+                ? undefined
+                : setTimeout(() => finish(new Error("TIMEOUT waiting for page hydration")), timeout);
         pending.add(cancel);
         signal?.addEventListener("abort", cancel, { once: true });
     });
@@ -36,7 +40,9 @@ export function setupPageLoadingListener(): void {
         if (getPageLoaded()) return;
         contentState.pageLoaded = true;
         logUiLifecycle("pageReady", "ready", {
-            action: "resolved", reason, elapsed: Math.round(performance.now() - started),
+            action: "resolved",
+            reason,
+            elapsed: Math.round(performance.now() - started),
         });
         getContentApp().bus.emit(CONTENT_EVENTS.APP_PAGE_READY, { pageLoaded: true }, { source: "pageReadiness" });
     };
@@ -44,7 +50,11 @@ export function setupPageLoadingListener(): void {
         if (event.source !== window || event.data?.source !== sourceId || event.data?.type !== "pageReady") return;
         const details = event.data.details ?? {};
         logUiLifecycle("pageReady", "state", { action: "mainWorldSignal", ...details });
-        markReady(details.framework === "next" ? "Next.js hydration signal from MAIN world" : "vue-mount signal from MAIN world");
+        markReady(
+            details.framework === "next"
+                ? "Next.js hydration signal from MAIN world"
+                : "vue-mount signal from MAIN world",
+        );
     };
     window.addEventListener("message", onMessage);
     // MAIN may have mounted before this content script was injected/reloaded.
@@ -53,7 +63,11 @@ export function setupPageLoadingListener(): void {
     const fallback = () => {
         // A timeout is not evidence that a known SSR root has hydrated. Only
         // pages without a supported framework root use the document fallback.
-        if (performance.now() - started >= 30000 && !document.querySelector("#app, #__next, #__NEXT_DATA__") && document.readyState === "complete") {
+        if (
+            performance.now() - started >= 30000 &&
+            !document.querySelector("#app, #__next, #__NEXT_DATA__") &&
+            document.readyState === "complete"
+        ) {
             markReady("document fallback: no supported framework root");
         }
     };

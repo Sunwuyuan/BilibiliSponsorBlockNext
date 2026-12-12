@@ -2,12 +2,7 @@ import assert from "assert";
 import { generateKeyPairSync } from "crypto";
 import { config } from "../../src/config";
 import { db } from "../../src/databases/databases";
-import {
-    MirrorReport,
-    mirrorReportKey,
-    mirrorSequenceKey,
-    signMirrorReport,
-} from "../../src/service/mirrorStatus";
+import { MirrorReport, mirrorReportKey, mirrorSequenceKey, signMirrorReport } from "../../src/service/mirrorStatus";
 import redis from "../../src/service/redis/redis";
 import { client } from "../utils/httpClient";
 
@@ -27,7 +22,7 @@ describe("mirror status reporting", () => {
             "run",
             `INSERT INTO "mirrors" ("mirrorId", "url", "publicKey", "enabled", "displayOrder", "createdAt")
              VALUES (?, ?, ?, 1, 99, ?)`,
-            [mirrorId, "http://mirror-status-test.example:9876", publicKeyDer.toString("base64"), Date.now()]
+            [mirrorId, "http://mirror-status-test.example:9876", publicKeyDer.toString("base64"), Date.now()],
         );
     });
 
@@ -162,12 +157,17 @@ describe("mirror status reporting", () => {
     it("publishes signed QPS with window metadata and strips internal fields", async () => {
         const timestamp = Date.now();
         const traffic = {
-            qps1m: 12.5, requestCount: 750, windowSeconds: 60,
-            windowStartedAt: timestamp - 60000, windowEndedAt: timestamp,
+            qps1m: 12.5,
+            requestCount: 750,
+            windowSeconds: 60,
+            windowStartedAt: timestamp - 60000,
+            windowEndedAt: timestamp,
         };
         const request = createSignedRequest(timestamp, { traffic: { ...traffic, socketPath: "/private.sock" } });
         const accepted = await client.post("/api/mirror/report", request.body, {
-            headers: request.headers, transformRequest: [(body) => body], validateStatus: () => true,
+            headers: request.headers,
+            transformRequest: [(body) => body],
+            validateStatus: () => true,
         });
         assert.strictEqual(accepted.status, 202);
         const response = await client.get("/api/mirror/status");
@@ -179,12 +179,20 @@ describe("mirror status reporting", () => {
     it("rejects inconsistent, stale and invalid QPS windows", async () => {
         for (const changes of [{ qps1m: -1 }, { qps1m: 20 }, { windowSeconds: 120 }, { windowEndedAt: 1 }]) {
             const timestamp = Date.now();
-            const request = createSignedRequest(timestamp, { traffic: {
-                qps1m: 1, requestCount: 60, windowSeconds: 60,
-                windowStartedAt: timestamp - 60000, windowEndedAt: timestamp, ...changes,
-            } });
+            const request = createSignedRequest(timestamp, {
+                traffic: {
+                    qps1m: 1,
+                    requestCount: 60,
+                    windowSeconds: 60,
+                    windowStartedAt: timestamp - 60000,
+                    windowEndedAt: timestamp,
+                    ...changes,
+                },
+            });
             const response = await client.post("/api/mirror/report", request.body, {
-                headers: request.headers, transformRequest: [(body) => body], validateStatus: () => true,
+                headers: request.headers,
+                transformRequest: [(body) => body],
+                validateStatus: () => true,
             });
             assert.strictEqual(response.status, 400);
             assert.strictEqual(response.data.error, "invalid_traffic_metrics");
@@ -195,13 +203,19 @@ describe("mirror status reporting", () => {
         for (const outBytes of [0, 7500000]) {
             const timestamp = Date.now();
             const traffic = {
-                qps1m: 1, requestCount: 60, windowSeconds: 60,
-                windowStartedAt: timestamp - 60000, windowEndedAt: timestamp,
-                outBytes, egressMbps1m: outBytes / 7500000,
+                qps1m: 1,
+                requestCount: 60,
+                windowSeconds: 60,
+                windowStartedAt: timestamp - 60000,
+                windowEndedAt: timestamp,
+                outBytes,
+                egressMbps1m: outBytes / 7500000,
             };
             const request = createSignedRequest(timestamp, { traffic });
             const accepted = await client.post("/api/mirror/report", request.body, {
-                headers: request.headers, transformRequest: [(body) => body], validateStatus: () => true,
+                headers: request.headers,
+                transformRequest: [(body) => body],
+                validateStatus: () => true,
             });
             assert.strictEqual(accepted.status, 202);
             const response = await client.get("/api/mirror/status");
@@ -212,17 +226,28 @@ describe("mirror status reporting", () => {
 
     it("rejects incomplete and inconsistent HTTP bandwidth", async () => {
         for (const bandwidth of [
-            { outBytes: 1 }, { egressMbps1m: 1 },
-            { outBytes: -1, egressMbps1m: 0 }, { outBytes: 7500000, egressMbps1m: 2 },
-            { outBytes: "7500000", egressMbps1m: 1 }, { outBytes: null, egressMbps1m: null },
+            { outBytes: 1 },
+            { egressMbps1m: 1 },
+            { outBytes: -1, egressMbps1m: 0 },
+            { outBytes: 7500000, egressMbps1m: 2 },
+            { outBytes: "7500000", egressMbps1m: 1 },
+            { outBytes: null, egressMbps1m: null },
         ]) {
             const timestamp = Date.now();
-            const request = createSignedRequest(timestamp, { traffic: {
-                qps1m: 1, requestCount: 60, windowSeconds: 60,
-                windowStartedAt: timestamp - 60000, windowEndedAt: timestamp, ...bandwidth,
-            } });
+            const request = createSignedRequest(timestamp, {
+                traffic: {
+                    qps1m: 1,
+                    requestCount: 60,
+                    windowSeconds: 60,
+                    windowStartedAt: timestamp - 60000,
+                    windowEndedAt: timestamp,
+                    ...bandwidth,
+                },
+            });
             const response = await client.post("/api/mirror/report", request.body, {
-                headers: request.headers, transformRequest: [(body) => body], validateStatus: () => true,
+                headers: request.headers,
+                transformRequest: [(body) => body],
+                validateStatus: () => true,
             });
             assert.strictEqual(response.status, 400);
             assert.strictEqual(response.data.error, "invalid_traffic_metrics");
@@ -259,14 +284,8 @@ describe("mirror status reporting", () => {
         };
         const body = Buffer.from(JSON.stringify(report), "utf8");
         const headerValue = String(timestamp);
-        const sequence = String(lastTestSequence = Math.max(Date.now(), lastTestSequence + 1));
-        const signature = signMirrorReport(
-            mirrorId,
-            headerValue,
-            sequence,
-            body,
-            privateKey
-        );
+        const sequence = String((lastTestSequence = Math.max(Date.now(), lastTestSequence + 1)));
+        const signature = signMirrorReport(mirrorId, headerValue, sequence, body, privateKey);
 
         return {
             body,

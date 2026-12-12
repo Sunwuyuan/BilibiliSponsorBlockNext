@@ -32,13 +32,16 @@ export async function acquireLock(key: string, timeout = defaultTimeout): Promis
         if (result) {
             return {
                 status: true,
-                unlock: () => void redis.sendCommand([
-                    "EVAL",
-                    'if redis.call("GET", KEYS[1]) == ARGV[1] then return redis.call("DEL", KEYS[1]) else return 0 end',
-                    "1",
-                    key,
-                    token,
-                ]).catch((err) => Logger.error(err)),
+                unlock: () =>
+                    void redis
+                        .sendCommand([
+                            "EVAL",
+                            'if redis.call("GET", KEYS[1]) == ARGV[1] then return redis.call("DEL", KEYS[1]) else return 0 end',
+                            "1",
+                            key,
+                            token,
+                        ])
+                        .catch((err) => Logger.error(err)),
             };
         } else {
             return {

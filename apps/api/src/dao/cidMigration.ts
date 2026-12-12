@@ -6,28 +6,55 @@ import { CidReplacement, MigratedSegment, MigrationCandidate } from "../types/ci
 import { VideoID } from "../types/segments.model";
 
 export function getMigrationCandidates(videoID: VideoID, oldCid: string, newCid: string): Promise<MigrationCandidate[]> {
-    return db.prepare("all", `SELECT "UUID", "cid", "startTime", "endTime", "category", "actionType", "videoDuration", "timeSubmitted",
+    return db.prepare(
+        "all",
+        `SELECT "UUID", "cid", "startTime", "endTime", "category", "actionType", "videoDuration", "timeSubmitted",
         CASE WHEN COALESCE("portUUID", '') <> '' OR COALESCE("ytbID", '') <> '' OR "userID" = 'PORT' THEN 1 ELSE 0 END AS "ported"
         FROM "sponsorTimes" WHERE "videoID" = ? AND "cid" IN (?, ?) AND "service" = 'YouTube'
-        AND "hidden" = 0 AND "shadowHidden" = 0 AND "votes" > -2 ORDER BY "UUID" LIMIT 1001`, [videoID, oldCid, newCid]);
+        AND "hidden" = 0 AND "shadowHidden" = 0 AND "votes" > -2 ORDER BY "UUID" LIMIT 1001`,
+        [videoID, oldCid, newCid],
+    );
 }
 
 export async function getLatestMigration(videoID: VideoID, oldCid: string, newCid: string): Promise<CidReplacement | null> {
-    const row = await db.prepare("get", `SELECT * FROM "cidMigrationLog" WHERE "videoID" = ? AND "oldCid" = ? AND "newCid" = ?
-        ORDER BY "migratedAt" DESC, "id" DESC LIMIT 1`, [videoID, oldCid, newCid]);
+    const row = await db.prepare(
+        "get",
+        `SELECT * FROM "cidMigrationLog" WHERE "videoID" = ? AND "oldCid" = ? AND "newCid" = ?
+        ORDER BY "migratedAt" DESC, "id" DESC LIMIT 1`,
+        [videoID, oldCid, newCid],
+    );
     if (!row) return null;
     const evidence = JSON.parse(row.evidence);
     const partial = evidence?.segmentChecks?.some((c: { status: string }) => c.status !== "accepted");
-    return { videoID, oldCid, newCid, status: "migrated", reason: partial ? "segments_partially_migrated" : "segments_migrated", duration: row.duration,
-        algorithm: row.algorithm, checkedAt: Number(row.migratedAt), retryAfter: 0, migrationId: row.id,
-        migratedSegments: JSON.parse(row.segments), evidence };
+    return {
+        videoID,
+        oldCid,
+        newCid,
+        status: "migrated",
+        reason: partial ? "segments_partially_migrated" : "segments_migrated",
+        duration: row.duration,
+        algorithm: row.algorithm,
+        checkedAt: Number(row.migratedAt),
+        retryAfter: 0,
+        migrationId: row.id,
+        migratedSegments: JSON.parse(row.segments),
+        evidence,
+    };
 }
 
-export async function getMigrationOrigins(videoID: VideoID, currentCid: string, candidates: MigrationCandidate[]): Promise<Map<string, string>> {
+export async function getMigrationOrigins(
+    videoID: VideoID,
+    currentCid: string,
+    candidates: MigrationCandidate[],
+): Promise<Map<string, string>> {
     const origins = new Map(candidates.map((s) => [s.UUID, currentCid]));
     const found = new Set<string>();
-    const logs = await db.prepare("all", `SELECT "segments" FROM "cidMigrationLog" WHERE "videoID" = ? AND "newCid" = ?
-        ORDER BY "migratedAt" DESC, "id" DESC`, [videoID, currentCid]);
+    const logs = await db.prepare(
+        "all",
+        `SELECT "segments" FROM "cidMigrationLog" WHERE "videoID" = ? AND "newCid" = ?
+        ORDER BY "migratedAt" DESC, "id" DESC`,
+        [videoID, currentCid],
+    );
     for (const log of logs) {
         for (const segment of JSON.parse(log.segments) as MigratedSegment[]) {
             if (origins.has(segment.UUID) && !found.has(segment.UUID)) {
@@ -41,7 +68,11 @@ export async function getMigrationOrigins(videoID: VideoID, currentCid: string, 
 }
 
 /** Only the verified UUID set moves. Log and public/private mutations commit together. */
-export async function commitCidMigration(result: CidReplacement, snapshot: MigrationCandidate[], stillOwned: () => Promise<boolean>): Promise<void> {
+export async function commitCidMigration(
+    result: CidReplacement,
+    snapshot: MigrationCandidate[],
+    stillOwned: () => Promise<boolean>,
+): Promise<void> {
     const statements: AtomicStatement[] = [];
     for (const s of snapshot) {
         statements.push({
@@ -50,14 +81,26 @@ export async function commitCidMigration(result: CidReplacement, snapshot: Migra
                 AND "timeSubmitted" = ? AND "service" = 'YouTube' AND "hidden" = 0 AND "shadowHidden" = 0 AND "votes" > -2
                 AND (CASE WHEN COALESCE("portUUID", '') <> '' OR COALESCE("ytbID", '') <> '' OR "userID" = 'PORT' THEN 1 ELSE 0 END) = ?
                 ${db instanceof Postgres ? "FOR UPDATE" : ""}`,
-            params: [s.UUID, result.videoID, s.cid, s.startTime, s.endTime, s.category, s.actionType, s.videoDuration, s.timeSubmitted, s.ported],
+            params: [
+                s.UUID,
+                result.videoID,
+                s.cid,
+                s.startTime,
+                s.endTime,
+                s.category,
+                s.actionType,
+                s.videoDuration,
+                s.timeSubmitted,
+                s.ported,
+            ],
             expected: { field: "UUID", value: s.UUID },
         });
     }
     for (const s of result.migratedSegments) {
         statements.push({
             query: `UPDATE public."sponsorTimes" SET "cid" = ? WHERE "UUID" = ? AND "videoID" = ? AND "cid" = ? RETURNING "UUID"`,
-            params: [result.newCid, s.UUID, result.videoID, result.oldCid], expected: { field: "UUID", value: s.UUID },
+            params: [result.newCid, s.UUID, result.videoID, result.oldCid],
+            expected: { field: "UUID", value: s.UUID },
         });
     }
     for (const time of new Set(result.migratedSegments.map((s) => s.timeSubmitted))) {
@@ -80,8 +123,17 @@ export async function commitCidMigration(result: CidReplacement, snapshot: Migra
     statements.push({
         query: `INSERT INTO public."cidMigrationLog" ("id", "videoID", "oldCid", "newCid", "migratedAt", "algorithm", "duration", "evidence", "segments")
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        params: [result.migrationId, result.videoID, result.oldCid, result.newCid, result.checkedAt, result.algorithm, result.duration,
-            JSON.stringify(result.evidence), JSON.stringify(result.migratedSegments)],
+        params: [
+            result.migrationId,
+            result.videoID,
+            result.oldCid,
+            result.newCid,
+            result.checkedAt,
+            result.algorithm,
+            result.duration,
+            JSON.stringify(result.evidence),
+            JSON.stringify(result.migratedSegments),
+        ],
     });
     await executeAtomicBatch(statements, stillOwned);
 }

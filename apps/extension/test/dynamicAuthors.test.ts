@@ -10,12 +10,16 @@ function item(mid: number, type = "AUTHOR_TYPE_NORMAL"): HTMLElement {
 }
 
 let cleanup: () => void;
-afterEach(() => { cleanup?.(); document.body.replaceChildren(); });
+afterEach(() => {
+    cleanup?.();
+    document.body.replaceChildren();
+});
 
 test("populates existing authors without navigation controls and ignores non-normal authors", () => {
     document.body.innerHTML = '<div class="bili-dyn-list__items"></div>';
     const list = document.querySelector(".bili-dyn-list__items");
-    const normal = item(123), official = item(456, "AUTHOR_TYPE_PGC");
+    const normal = item(123),
+        official = item(456, "AUTHOR_TYPE_PGC");
     list.append(normal, official);
     cleanup = observeDynamicAuthors();
     expect(normal.querySelector(".bili-dyn-item__avatar").getAttribute("bilisponsor-userid")).toBe("123");

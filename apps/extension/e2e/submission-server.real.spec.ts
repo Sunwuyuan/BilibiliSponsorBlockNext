@@ -13,8 +13,7 @@ import { waitForBilibiliContentScript } from "./support/submissionNotice";
 const submissionBvid = "BV1hUvpewEYD";
 const submissionCid = "500001630059892";
 const submissionVideoId = `${submissionBvid}+${submissionCid}`;
-const submissionVideoUrl =
-    "https://www.bilibili.com/video/BV1hUvpewEYD/?vd_source=ef7071b8c0d57f1fcef22eaecd6156e8";
+const submissionVideoUrl = "https://www.bilibili.com/video/BV1hUvpewEYD/?vd_source=ef7071b8c0d57f1fcef22eaecd6156e8";
 
 type SegmentInfoResponse = {
     status?: number;
@@ -35,15 +34,12 @@ type SubmissionResponse = Array<{
 
 async function setRealVideoTime(page: Page, time: number): Promise<void> {
     const video = page.locator("#bilibili-player video").first();
-    await video.evaluate(
-        (element: HTMLVideoElement, nextTime: number) => {
-            element.pause();
-            element.currentTime = nextTime;
-            element.dispatchEvent(new Event("seeking"));
-            element.dispatchEvent(new Event("seeked"));
-        },
-        time
-    );
+    await video.evaluate((element: HTMLVideoElement, nextTime: number) => {
+        element.pause();
+        element.currentTime = nextTime;
+        element.dispatchEvent(new Event("seeking"));
+        element.dispatchEvent(new Event("seeked"));
+    }, time);
     await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime)).toBeCloseTo(time, 2);
 }
 
@@ -93,7 +89,7 @@ test("@real @local-server submits a recorded segment to the configured local ser
         .poll(async () => {
             const segments = await readLocalStorage<Record<string, Array<{ segment: number[] }>>>(
                 extensionServiceWorker,
-                "unsubmittedSegments"
+                "unsubmittedSegments",
             );
             return segments?.[submissionVideoId]?.[0]?.segment;
         })
@@ -131,13 +127,9 @@ test("@real @local-server submits a recorded segment to the configured local ser
     await expect(notice).toHaveCount(0);
 
     await expect
-        .poll(() =>
-            readLocalStorage<Record<string, unknown[]>>(extensionServiceWorker, "unsubmittedSegments")
-        )
+        .poll(() => readLocalStorage<Record<string, unknown[]>>(extensionServiceWorker, "unsubmittedSegments"))
         .toEqual({});
-    await expect
-        .poll(() => readSyncStorage<number>(extensionServiceWorker, "sponsorTimesContributed"))
-        .toBe(1);
+    await expect.poll(() => readSyncStorage<number>(extensionServiceWorker, "sponsorTimesContributed")).toBe(1);
 
     await expect
         .poll(async () => {
@@ -145,9 +137,7 @@ test("@real @local-server submits a recorded segment to the configured local ser
                 message: "isInfoFound",
                 updating: false,
             });
-            return info.sponsorTimes?.some(
-                (segment) => segment.UUID === submittedSegments[0].UUID
-            );
+            return info.sponsorTimes?.some((segment) => segment.UUID === submittedSegments[0].UUID);
         })
         .toBe(true);
 
@@ -177,8 +167,8 @@ test("@real @local-server submits a recorded segment to the configured local ser
                     service: storedSegment.service,
                 },
                 null,
-                2
-            )
+                2,
+            ),
         ),
         contentType: "application/json",
     });

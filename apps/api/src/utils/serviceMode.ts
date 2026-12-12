@@ -1,14 +1,6 @@
 import { RuntimeMode, SBSConfig, ServiceRole } from "../types/config.model";
 
-const supportedModes = new Set<RuntimeMode>([
-    "",
-    "development",
-    "test",
-    "production",
-    "mirror",
-    "community-mirror",
-    "init-db-and-exit",
-]);
+const supportedModes = new Set<RuntimeMode>(["", "development", "test", "production", "mirror", "community-mirror", "init-db-and-exit"]);
 
 export function getServiceRole(mode: RuntimeMode | string): ServiceRole {
     if (mode === "mirror") return "mirror";

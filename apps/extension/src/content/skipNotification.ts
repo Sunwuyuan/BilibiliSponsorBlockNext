@@ -1,5 +1,5 @@
-import Config from '../config';
-import { applyFadeOut, clamp01 } from '../utils/soundFade';
+import Config from "../config";
+import { applyFadeOut, clamp01 } from "../utils/soundFade";
 
 let lastPlayed = -Infinity;
 
@@ -9,17 +9,26 @@ export function notifyAutomaticSkip(video: HTMLVideoElement): void {
     lastPlayed = performance.now();
     let cleanup = () => {};
     try {
-        const beep = new Audio(Config.local?.customSkipSound?.dataUrl || chrome.runtime.getURL('icons/beep.ogg'));
+        const beep = new Audio(Config.local?.customSkipSound?.dataUrl || chrome.runtime.getURL("icons/beep.ogg"));
         const volume = clamp01(Config.config.skipSoundVolume, 0.1);
         beep.volume = volume;
         const stopFade = applyFadeOut(beep, volume, Config.config.skipSoundFadeStart);
-        cleanup = () => { stopFade(); beep.remove(); };
+        cleanup = () => {
+            stopFade();
+            beep.remove();
+        };
         const oldMetadata = navigator.mediaSession?.metadata;
-        beep.addEventListener('ended', () => {
-            if (navigator.mediaSession) navigator.mediaSession.metadata = oldMetadata;
-            cleanup();
-        }, { once: true });
-        beep.addEventListener('error', cleanup, { once: true });
+        beep.addEventListener(
+            "ended",
+            () => {
+                if (navigator.mediaSession) navigator.mediaSession.metadata = oldMetadata;
+                cleanup();
+            },
+            { once: true },
+        );
+        beep.addEventListener("error", cleanup, { once: true });
         void beep.play().catch(cleanup);
-    } catch { cleanup(); /* Reloaded extensions and blocked audio must not affect skipping. */ }
+    } catch {
+        cleanup(); /* Reloaded extensions and blocked audio must not affect skipping. */
+    }
 }

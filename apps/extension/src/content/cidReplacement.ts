@@ -9,18 +9,18 @@ import { parseBvidAndCidFromVideoId } from "../utils/videoIdUtils";
 export async function checkCidReplacement(
     videoID: NewVideoID,
     segments: SponsorTime[],
-    refresh: () => Promise<void>
+    refresh: () => Promise<void>,
 ): Promise<void> {
     if (!Config.config.isVip || !Config.config.userID) return;
     const video = getVideo();
     let source = video?.currentSrc;
     const url = location.href;
-    const current = () => getVideoID() === videoID && getVideo() === video
-        && video?.currentSrc === source && location.href === url;
+    const current = () =>
+        getVideoID() === videoID && getVideo() === video && video?.currentSrc === source && location.href === url;
     const { bvId, cid } = parseBvidAndCidFromVideoId(videoID);
     if (!video || !current()) return;
     if (!Number.isFinite(video.duration) || video.duration <= 0) {
-        await new Promise<void>(resolve => {
+        await new Promise<void>((resolve) => {
             const done = () => {
                 clearTimeout(timeout);
                 video.removeEventListener("loadedmetadata", done);

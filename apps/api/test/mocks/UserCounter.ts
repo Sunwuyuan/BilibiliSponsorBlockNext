@@ -6,6 +6,6 @@ UserCounter.post("/api/v1/addIP", (req, res) => {
 });
 UserCounter.get("/api/v1/userCount", (req, res) => {
     res.send({
-        userCount: 100
+        userCount: 100,
     });
 });

@@ -16,15 +16,14 @@ export { PreviewUnavailable } from "./previewErrors";
 const MAX_ATTEMPTS = 3;
 const MAX_BYTES = 12 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
-const TRANSIENT_ERRORS = new Set(["ECONNABORTED", "ETIMEDOUT", "ECONNRESET", "EPIPE", "EAI_AGAIN", "ENOTFOUND",
-    "ERR_SSL_BAD_RECORD_TYPE"]);
+const TRANSIENT_ERRORS = new Set(["ECONNABORTED", "ETIMEDOUT", "ECONNRESET", "EPIPE", "EAI_AGAIN", "ENOTFOUND", "ERR_SSL_BAD_RECORD_TYPE"]);
 const RISK_CODES = new Set([-101, -352, -401, -403, -412, -509, -799]);
 
 export function previewUrl(input: unknown): string {
     if (typeof input !== "string") throw new PreviewUnavailable("invalid_preview_url");
     const url = new URL(input.startsWith("//") ? `https:${input}` : input);
-    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.port
-        || !url.hostname.endsWith(".hdslb.com")) throw new PreviewUnavailable("invalid_preview_host");
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.port || !url.hostname.endsWith(".hdslb.com"))
+        throw new PreviewUnavailable("invalid_preview_host");
     url.protocol = "https:";
     return url.href;
 }
@@ -72,39 +71,63 @@ export class BilibiliPreviewClient {
             const tlsVersion = kind === "cdn" ? config.cidReplacement.cdnTLSMaxVersion : "";
             if (tlsVersion && !["TLSv1.2", "TLSv1.3"].includes(tlsVersion)) throw new PreviewUnavailable("invalid_cdn_tls_version");
             const tlsOptions: Pick<ConnectionOptions, "maxVersion"> = tlsVersion ? { maxVersion: tlsVersion } : {};
-            const cdnProxy = kind === "cdn" && attempt > 1
-                ? this.proxyAgent(config.cidReplacement.cdnFallbackProxyURL, "invalid_bilibili_cdn_proxy", tlsOptions) : null;
-            const freshAgent = kind === "cdn" ? cdnProxy ?? new Agent({ keepAlive: false, ...tlsOptions }) : null;
+            const cdnProxy =
+                kind === "cdn" && attempt > 1
+                    ? this.proxyAgent(config.cidReplacement.cdnFallbackProxyURL, "invalid_bilibili_cdn_proxy", tlsOptions)
+                    : null;
+            const freshAgent = kind === "cdn" ? (cdnProxy ?? new Agent({ keepAlive: false, ...tlsOptions })) : null;
             let received = 0;
             const target = new URL(url);
-            const context = { kind, tlsVersion, host: target.hostname, path: target.pathname, attempt,
-                route: cdnProxy ? "cdn-fallback-proxy" : kind === "api" && this.apiProxyAgent ? "api-proxy" : "direct" };
+            const context = {
+                kind,
+                tlsVersion,
+                host: target.hostname,
+                path: target.pathname,
+                attempt,
+                route: cdnProxy ? "cdn-fallback-proxy" : kind === "api" && this.apiProxyAgent ? "api-proxy" : "direct",
+            };
             try {
                 const response = await axios.get<ArrayBuffer>(url, {
-                    httpVersion: 1, responseType: "arraybuffer", maxContentLength: allowance, maxRedirects: 0,
-                    timeout: 10000, signal,
+                    httpVersion: 1,
+                    responseType: "arraybuffer",
+                    maxContentLength: allowance,
+                    maxRedirects: 0,
+                    timeout: 10000,
+                    signal,
                     ...(kind === "api" && this.apiProxyAgent ? { httpsAgent: this.apiProxyAgent, proxy: false as const } : {}),
                     ...(freshAgent ? { httpsAgent: freshAgent, ...(cdnProxy ? { proxy: false as const } : {}) } : {}),
                     headers: { "User-Agent": "Mozilla/5.0", Referer: "https://www.bilibili.com/" },
-                    onDownloadProgress: (progress) => { received = progress.loaded; },
+                    onDownloadProgress: (progress) => {
+                        received = progress.loaded;
+                    },
                 });
                 const data = Buffer.from(response.data);
                 if (data.length > allowance) throw new PreviewUnavailable("preview_byte_budget_exceeded");
                 this.downloadedBytes += data.length;
                 this.reservedBytes -= allowance - data.length;
-                if (attempt > 1) Logger.warn("CID upstream request recovered", {
-                    ...context, durationMs: Date.now() - started, bytes: data.length,
-                });
+                if (attempt > 1)
+                    Logger.warn("CID upstream request recovered", {
+                        ...context,
+                        durationMs: Date.now() - started,
+                        bytes: data.length,
+                    });
                 return data;
             } catch (error) {
                 const failure = axios.isAxiosError(error) ? error : undefined;
                 const status = failure?.response?.status;
                 const risk = [401, 403, 412, 429].includes(status);
-                const retryable = !risk && !this.signal.aborted && (deadline.aborted
-                    || TRANSIENT_ERRORS.has(failure?.code) || [500, 502, 503, 504].includes(status));
+                const retryable =
+                    !risk &&
+                    !this.signal.aborted &&
+                    (deadline.aborted || TRANSIENT_ERRORS.has(failure?.code) || [500, 502, 503, 504].includes(status));
                 Logger.warn("CID upstream request failed", {
-                    ...context, status, code: failure?.code, durationMs: Date.now() - started, received,
-                    requestDeadline: deadline.aborted, taskDeadline: this.signal.aborted,
+                    ...context,
+                    status,
+                    code: failure?.code,
+                    durationMs: Date.now() - started,
+                    received,
+                    requestDeadline: deadline.aborted,
+                    taskDeadline: this.signal.aborted,
                     retrying: retryable && attempt < MAX_ATTEMPTS,
                 });
                 if (risk) {
@@ -124,8 +147,13 @@ export class BilibiliPreviewClient {
 
     private async api(path: string, params: Record<string, string>): Promise<any> {
         if (!this.apiProxyAgent) this.apiProxyAgent = this.proxyAgent(config.cidReplacement.apiProxyURL, "invalid_bilibili_proxy");
-        const bases = this.apiProxyAgent ? ["https://api.bilibili.com"] : [...new Set([config.bilibiliApiURL, config.bilibiliFallbackApiURL]
-            .map((b) => b?.trim().replace(/\/+$/, "")).filter(Boolean))];
+        const bases = this.apiProxyAgent
+            ? ["https://api.bilibili.com"]
+            : [
+                  ...new Set(
+                      [config.bilibiliApiURL, config.bilibiliFallbackApiURL].map((b) => b?.trim().replace(/\/+$/, "")).filter(Boolean),
+                  ),
+              ];
         for (const base of bases) {
             try {
                 const body = await this.fetch(`${base}${path}?${new URLSearchParams(params)}`, 512 * 1024, "api");
@@ -145,9 +173,20 @@ export class BilibiliPreviewClient {
 
     async getVideoPages(videoID: string): Promise<Pick<VideoDetail, "videoId" | "page">> {
         const pages = await this.api("/x/player/pagelist", { bvid: videoID });
-        if (!Array.isArray(pages) || pages.length === 0
-            || pages.some((p: any) => !p || !Number.isSafeInteger(p.cid) || p.cid <= 0
-                || !Number.isInteger(p.page) || p.page < 1 || !Number.isFinite(p.duration) || p.duration <= 0)) {
+        if (
+            !Array.isArray(pages) ||
+            pages.length === 0 ||
+            pages.some(
+                (p: any) =>
+                    !p ||
+                    !Number.isSafeInteger(p.cid) ||
+                    p.cid <= 0 ||
+                    !Number.isInteger(p.page) ||
+                    p.page < 1 ||
+                    !Number.isFinite(p.duration) ||
+                    p.duration <= 0,
+            )
+        ) {
             throw new PreviewUnavailable("invalid_video_metadata");
         }
         return {
@@ -159,9 +198,16 @@ export class BilibiliPreviewClient {
     async getFingerprint(videoID: string, cid: string, duration: number): Promise<PreviewFingerprint> {
         const d = await this.api("/x/player/videoshot", { bvid: videoID, cid, index: "1" });
         const { img_x_len: cols, img_y_len: rows, img_x_size: width, img_y_size: height } = d;
-        if (![cols, rows, width, height].every((v) => Number.isSafeInteger(v) && v > 0)
-            || cols > 20 || rows > 20 || cols * rows * width * height > 20000000
-            || !Array.isArray(d.image) || !d.image.length || d.image.length > 12) throw new PreviewUnavailable("invalid_preview_layout");
+        if (
+            ![cols, rows, width, height].every((v) => Number.isSafeInteger(v) && v > 0) ||
+            cols > 20 ||
+            rows > 20 ||
+            cols * rows * width * height > 20000000 ||
+            !Array.isArray(d.image) ||
+            !d.image.length ||
+            d.image.length > 12
+        )
+            throw new PreviewUnavailable("invalid_preview_layout");
         let index = d.index;
         if (!Array.isArray(index) || index.length === 0) {
             if (duration >= 65535 || !d.pvdata) throw new PreviewUnavailable("missing_preview_index");
@@ -171,9 +217,15 @@ export class BilibiliPreviewClient {
         }
         // The first zero is a sentinel, the second zero labels the first actual thumbnail.
         const times = index.slice(1) as number[];
-        if (index[0] !== 0 || times[0] !== 0 || times.length < 24 || times.length > 1200
-            || times.length > cols * rows * d.image.length || times.length <= cols * rows * (d.image.length - 1)
-            || times.some((t, i) => !Number.isInteger(t) || t < 0 || t >= duration || (i > 0 && t <= times[i - 1]))) {
+        if (
+            index[0] !== 0 ||
+            times[0] !== 0 ||
+            times.length < 24 ||
+            times.length > 1200 ||
+            times.length > cols * rows * d.image.length ||
+            times.length <= cols * rows * (d.image.length - 1) ||
+            times.some((t, i) => !Number.isInteger(t) || t < 0 || t >= duration || (i > 0 && t <= times[i - 1]))
+        ) {
             throw new PreviewUnavailable("invalid_preview_index");
         }
         const imageUrls = d.image.map(previewUrl) as string[];
@@ -185,10 +237,19 @@ export class BilibiliPreviewClient {
             const bytes = await this.fetch(url, MAX_IMAGE_BYTES);
             const input = sharp(bytes, { limitInputPixels: 20000000, failOn: "warning" }).timeout({ seconds: 5 });
             const metadata = await input.metadata();
-            if (!["jpeg", "png", "webp"].includes(metadata.format) || (metadata.pages ?? 1) !== 1
-                || metadata.width !== cols * width || metadata.height !== rows * height) throw new PreviewUnavailable("invalid_preview_image");
-            const { data, info } = await input.resize(cols * 16, rows * 9, { fit: "fill", kernel: "lanczos3" })
-                .removeAlpha().toColourspace("srgb").raw().toBuffer({ resolveWithObject: true });
+            if (
+                !["jpeg", "png", "webp"].includes(metadata.format) ||
+                (metadata.pages ?? 1) !== 1 ||
+                metadata.width !== cols * width ||
+                metadata.height !== rows * height
+            )
+                throw new PreviewUnavailable("invalid_preview_image");
+            const { data, info } = await input
+                .resize(cols * 16, rows * 9, { fit: "fill", kernel: "lanczos3" })
+                .removeAlpha()
+                .toColourspace("srgb")
+                .raw()
+                .toBuffer({ resolveWithObject: true });
             if (info.channels !== 3) throw new PreviewUnavailable("invalid_preview_channels");
             for (let cell = 0; cell < cols * rows && frames.length < times.length; cell++) {
                 const pixels = Buffer.alloc(16 * 9 * 3);

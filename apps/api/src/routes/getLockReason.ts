@@ -7,10 +7,10 @@ import { filterInvalidCategoryActionType, parseActionTypes, parseCategories } fr
 
 interface lockArray {
     category: Category;
-    locked: number,
-    reason: string,
-    userID: string,
-    userName: string,
+    locked: number;
+    reason: string;
+    userID: string;
+    userName: string;
 }
 
 export async function getLockReason(req: Request, res: Response): Promise<Response> {
@@ -29,7 +29,11 @@ export async function getLockReason(req: Request, res: Response): Promise<Respon
 
     try {
         // Get existing lock categories markers
-        const row = await db.prepare("all", 'SELECT "category", "reason", "actionType", "userID" from "lockCategories" where "videoID" = ?', [videoID]) as {category: Category, reason: string, actionType: ActionType, userID: string }[];
+        const row = (await db.prepare(
+            "all",
+            'SELECT "category", "reason", "actionType", "userID" from "lockCategories" where "videoID" = ?',
+            [videoID],
+        )) as { category: Category; reason: string; actionType: ActionType; userID: string }[];
         // map to object array
         const locks = [];
         const userIDs = new Set();
@@ -46,18 +50,18 @@ export async function getLockReason(req: Request, res: Response): Promise<Respon
             userIDs.add(lock.userID);
         }
         // all userName from userIDs
-        const userNames = await db.prepare(
+        const userNames = (await db.prepare(
             "all",
             `SELECT "userName", "userID" FROM "userNames" WHERE "userID" IN (${Array.from("?".repeat(userIDs.size)).join()}) LIMIT ?`,
-            [...userIDs, userIDs.size]
-        ) as { userName: string, userID: string }[];
+            [...userIDs, userIDs.size],
+        )) as { userName: string; userID: string }[];
 
         const results = [];
-        for (const category of searchCategories)  {
-            const lock = locks.find(l => l.category === category);
+        for (const category of searchCategories) {
+            const lock = locks.find((l) => l.category === category);
             if (lock?.userID) {
                 // mapping userName to locks
-                const user = userNames.find(u => u.userID === lock.userID);
+                const user = userNames.find((u) => u.userID === lock.userID);
                 lock.userName = user?.userName || "";
                 results.push(lock);
             } else {

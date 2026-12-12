@@ -21,7 +21,9 @@ describe("multiPartShift", () => {
             const rows = await getSegmentsByHash(prefix, service);
             assert.strictEqual(rows.find((row) => row.cid === "1").startTime, 10);
             assert.strictEqual(rows.find((row) => row.cid === "2").startTime, 5);
-        } finally { vip.restore(); }
+        } finally {
+            vip.restore();
+        }
     });
 
     it("invalidates cache after a partially failed shift", async () => {
@@ -32,10 +34,20 @@ describe("multiPartShift", () => {
         const writes = sinon.stub(db, "prepare").callThrough();
         writes.onThirdCall().rejects(new Error("second shift write failed"));
         try {
-            const result = await client.post("/api/segmentShift", { videoID, userID, cid: "1", startTime: 0, endTime: 5 }, { validateStatus: () => true });
+            const result = await client.post(
+                "/api/segmentShift",
+                { videoID, userID, cid: "1", startTime: 0, endTime: 5 },
+                { validateStatus: () => true },
+            );
             assert.strictEqual(result.status, 500);
-        } finally { writes.restore(); vip.restore(); }
+        } finally {
+            writes.restore();
+            vip.restore();
+        }
         const segments = await getSegmentsByHash(prefix, service);
-        assert.deepStrictEqual(segments.map((segment) => segment.startTime).sort((a, b) => a - b), [5, 10]);
+        assert.deepStrictEqual(
+            segments.map((segment) => segment.startTime).sort((a, b) => a - b),
+            [5, 10],
+        );
     });
 });

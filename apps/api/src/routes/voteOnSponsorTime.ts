@@ -23,8 +23,8 @@ export async function voteOnSponsorTime(req: Request, res: Response): Promise<Re
 
     let type: number;
     if (rawType !== undefined) {
-        const validType = (typeof rawType === "number" && Number.isInteger(rawType))
-            || (typeof rawType === "string" && /^-?\d+$/.test(rawType));
+        const validType =
+            (typeof rawType === "number" && Number.isInteger(rawType)) || (typeof rawType === "string" && /^-?\d+$/.test(rawType));
         if (!validType) return res.sendStatus(400);
         type = Number(rawType);
     }

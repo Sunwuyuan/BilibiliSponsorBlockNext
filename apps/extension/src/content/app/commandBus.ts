@@ -1,11 +1,14 @@
-export type CommandPayload<Commands, K extends keyof Commands> =
-    Commands[K] extends { payload: infer Payload } ? Payload : never;
+export type CommandPayload<Commands, K extends keyof Commands> = Commands[K] extends { payload: infer Payload }
+    ? Payload
+    : never;
 
-export type CommandResult<Commands, K extends keyof Commands> =
-    Commands[K] extends { result: infer Result } ? Result : never;
+export type CommandResult<Commands, K extends keyof Commands> = Commands[K] extends { result: infer Result }
+    ? Result
+    : never;
 
-export type CommandHandler<Commands, K extends keyof Commands> =
-    (payload: CommandPayload<Commands, K>) => CommandResult<Commands, K> | Promise<CommandResult<Commands, K>>;
+export type CommandHandler<Commands, K extends keyof Commands> = (
+    payload: CommandPayload<Commands, K>,
+) => CommandResult<Commands, K> | Promise<CommandResult<Commands, K>>;
 
 export interface CommandBusTrace<Commands> {
     logCommand?<K extends keyof Commands>(command: K, payload: CommandPayload<Commands, K>): void;
@@ -31,7 +34,7 @@ export class CommandBus<Commands extends object> {
 
     execute<K extends keyof Commands>(
         command: K,
-        payload: CommandPayload<Commands, K>
+        payload: CommandPayload<Commands, K>,
     ): CommandResult<Commands, K> | Promise<CommandResult<Commands, K>> {
         const handler = this.handlers.get(command);
         if (!handler) {

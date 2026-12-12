@@ -3,7 +3,7 @@ export async function waitFor<T>(
     condition: () => T,
     timeout = 5000,
     check = 100,
-    predicate?: (obj: T) => boolean
+    predicate?: (obj: T) => boolean,
 ): Promise<T> {
     return await new Promise((resolve, reject) => {
         const timeoutTimer = setTimeout(() => {

@@ -4,11 +4,7 @@ import { PageType } from "../types";
 import { waitFor } from "../utils/";
 import { addCleanupListener } from "../utils/cleanup";
 import { getPageType } from "../utils/video";
-import {
-    getParentElement,
-    getThumbnailContainerElements,
-    isShadowRoot,
-} from "./thumbnail-selectors";
+import { getParentElement, getThumbnailContainerElements, isShadowRoot } from "./thumbnail-selectors";
 import { insertSBIconDefinition } from "./thumbnails";
 import { ThumbnailObserver } from "./thumbnailObserver";
 
@@ -114,7 +110,7 @@ function setupThumbnailContainer(containerType: string, selector: string): void 
 
             observedContainers.set(
                 containerType,
-                new ThumbnailObserver(resolved.container, containerType, checkPageForNewThumbnails)
+                new ThumbnailObserver(resolved.container, containerType, checkPageForNewThumbnails),
             );
         })
         .catch(() => undefined)
@@ -125,7 +121,7 @@ function setupThumbnailContainer(containerType: string, selector: string): void 
 
 async function resolveThumbnailContainer(
     containerType: string,
-    selector: string
+    selector: string,
 ): Promise<ResolvedThumbnailContainer | null> {
     const ready = await waitForThumbnailReady();
     if (!ready || !isContainerTypeActive(containerType)) return null;
@@ -140,10 +136,7 @@ async function resolveThumbnailContainer(
 }
 
 function waitForThumbnailReady(): Promise<boolean> {
-    thumbnailReady ??= Promise.all([
-        waitForPageReady(),
-        Config.ready,
-    ])
+    thumbnailReady ??= Promise.all([waitForPageReady(), Config.ready])
         .then(() => true)
         .catch(() => false);
     return thumbnailReady;

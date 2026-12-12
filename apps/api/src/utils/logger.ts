@@ -4,7 +4,7 @@ const enum LogLevel {
     ERROR = "ERROR",
     WARN = "WARN",
     INFO = "INFO",
-    DEBUG = "DEBUG"
+    DEBUG = "DEBUG",
 }
 
 type LogContext = Record<string, string | number | boolean | null | undefined>;
@@ -36,7 +36,6 @@ const colors = {
     BgCyan: "\x1b[46m",
     BgWhite: "\x1b[47m",
 };
-
 
 class Logger {
     private _settings = {
@@ -79,17 +78,19 @@ class Logger {
 
         if (config.mode === "production") {
             // eslint-disable-next-line no-console
-            console.log(JSON.stringify({
-                timestamp: new Date().toISOString(),
-                level,
-                service: "SponsorBlockServer",
-                version: (global as any).HEADCOMMIT ?? "unknown",
-                region: process.env.DEPLOYMENT_REGION ?? "unknown",
-                instance: process.env.HOSTNAME ?? "unknown",
-                ...context,
-                message,
-                ...(isError ? { errorName: value.name, errorStack: value.stack } : {}),
-            }));
+            console.log(
+                JSON.stringify({
+                    timestamp: new Date().toISOString(),
+                    level,
+                    service: "SponsorBlockServer",
+                    version: (global as any).HEADCOMMIT ?? "unknown",
+                    region: process.env.DEPLOYMENT_REGION ?? "unknown",
+                    instance: process.env.HOSTNAME ?? "unknown",
+                    ...context,
+                    message,
+                    ...(isError ? { errorName: value.name, errorStack: value.stack } : {}),
+                }),
+            );
             return;
         }
 
@@ -101,7 +102,7 @@ class Logger {
         let levelStr = level.toString();
         /* istanbul ignore if */
         if (levelStr.length === 4) {
-            levelStr += " ";  // ensure logs are aligned
+            levelStr += " "; // ensure logs are aligned
         }
         // eslint-disable-next-line no-console
         console.log(colors.Dim, `${levelStr} ${new Date().toISOString()}: `, color, message, colors.Reset);
@@ -109,6 +110,4 @@ class Logger {
 }
 
 const loggerInstance = new Logger();
-export {
-    loggerInstance as Logger
-};
+export { loggerInstance as Logger };

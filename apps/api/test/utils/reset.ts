@@ -26,7 +26,7 @@ export async function resetPostgres() {
         try {
             await pool.query(`DROP DATABASE IF EXISTS "${database}"`);
         } finally {
-            await pool.end().catch(err => Logger.error(`closing db (postgres): ${err}`));
+            await pool.end().catch((err) => Logger.error(`closing db (postgres): ${err}`));
         }
     }
 }

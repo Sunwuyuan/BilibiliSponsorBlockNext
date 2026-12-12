@@ -14,10 +14,13 @@ describe("Nginx one-minute QPS", () => {
         let loadedAt = 1;
         let failed = false;
         let wallOffset = 0;
-        const sampler = new NginxQpsSampler(() => {
-            if (failed) return Promise.reject(new Error("unavailable"));
-            return Promise.resolve({ requests, outBytes, loadedAt, sampledAt: base + clock + wallOffset });
-        }, () => clock);
+        const sampler = new NginxQpsSampler(
+            () => {
+                if (failed) return Promise.reject(new Error("unavailable"));
+                return Promise.resolve({ requests, outBytes, loadedAt, sampledAt: base + clock + wallOffset });
+            },
+            () => clock,
+        );
         return {
             sampler,
             sample(time: number, count: number, settings: Partial<NginxVtsConfig> = {}) {
@@ -25,10 +28,18 @@ describe("Nginx one-minute QPS", () => {
                 requests = count;
                 return sampler.sample({ ...options, ...settings });
             },
-            fail(value: boolean) { failed = value; },
-            bytes(value: number) { outBytes = value; },
-            reload() { loadedAt++; },
-            jumpClock() { wallOffset += 10000; },
+            fail(value: boolean) {
+                failed = value;
+            },
+            bytes(value: number) {
+                outBytes = value;
+            },
+            reload() {
+                loadedAt++;
+            },
+            jumpClock() {
+                wallOffset += 10000;
+            },
         };
     }
 
@@ -37,9 +48,13 @@ describe("Nginx one-minute QPS", () => {
         assert.strictEqual(await f.sample(0, 100), null);
         const sample = await f.sample(61250, 6225);
         assert.deepStrictEqual(sample, {
-            qps1m: 100, requestCount: 6125, windowSeconds: 61.25,
-            outBytes: 0, egressMbps1m: 0,
-            windowStartedAt: base, windowEndedAt: base + 61250,
+            qps1m: 100,
+            requestCount: 6125,
+            windowSeconds: 61.25,
+            outBytes: 0,
+            egressMbps1m: 0,
+            windowStartedAt: base,
+            windowEndedAt: base + 61250,
         });
         assert.strictEqual((await f.sample(121250, 6225))?.qps1m, 0);
     });
@@ -92,7 +107,9 @@ describe("Nginx one-minute QPS", () => {
 
     it("reads only API counters and rejects malformed upstream data", async () => {
         let body: unknown = {
-            moduleVersion: "v0.2.7", loadMsec: 123, nowMsec: base,
+            moduleVersion: "v0.2.7",
+            loadMsec: 123,
+            nowMsec: base,
             connections: { requests: 99999 },
             hostName: "internal-host",
             filterZones: { bsb_api_total: { api: { requestCounter: 500, outBytes: 12345 } } },
@@ -101,24 +118,35 @@ describe("Nginx one-minute QPS", () => {
             res.setHeader("Content-Type", "application/json");
             res.end(JSON.stringify(body));
         });
-        await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+        await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
         const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/vts/format/json`;
         try {
             assert.deepStrictEqual(await readVtsCounters({ ...options, url }), {
-                requests: 500, outBytes: 12345, loadedAt: 123, sampledAt: base,
+                requests: 500,
+                outBytes: 12345,
+                loadedAt: 123,
+                sampledAt: base,
             });
             body = { moduleVersion: "v0.2.7", loadMsec: 123, nowMsec: base };
             assert.strictEqual((await readVtsCounters({ ...options, url })).requests, 0);
-            body = { moduleVersion: "v0.2.7", loadMsec: 123, nowMsec: base,
-                filterZones: { bsb_api_total: { api: { requestCounter: -1 } } } };
+            body = {
+                moduleVersion: "v0.2.7",
+                loadMsec: 123,
+                nowMsec: base,
+                filterZones: { bsb_api_total: { api: { requestCounter: -1 } } },
+            };
             await assert.rejects(readVtsCounters({ ...options, url }));
             for (const outBytes of [undefined, -1, "100", Number.MAX_SAFE_INTEGER + 1]) {
-                body = { moduleVersion: "v0.2.7", loadMsec: 123, nowMsec: base,
-                    filterZones: { bsb_api_total: { api: { requestCounter: 500, outBytes } } } };
+                body = {
+                    moduleVersion: "v0.2.7",
+                    loadMsec: 123,
+                    nowMsec: base,
+                    filterZones: { bsb_api_total: { api: { requestCounter: 500, outBytes } } },
+                };
                 await assert.rejects(readVtsCounters({ ...options, url }));
             }
         } finally {
-            await new Promise<void>(resolve => server.close(() => resolve()));
+            await new Promise<void>((resolve) => server.close(() => resolve()));
         }
     });
 });

@@ -69,7 +69,7 @@ export async function postPortVideo(req: Request, res: Response): Promise<Respon
         return res.status(invalidCheckResult.errorCode).send(invalidCheckResult.errorMessage);
     }
 
-    const userID: HashedUserID = verifiedUserID || await getHashCache(paramUserID);
+    const userID: HashedUserID = verifiedUserID || (await getHashCache(paramUserID));
     const hashedBvID = getHash(bvID, 1);
     const lock = await acquireLock(`postPortVideo:${bvID}.${userID}`);
     if (!lock.status) {
@@ -135,12 +135,12 @@ export async function postPortVideo(req: Request, res: Response): Promise<Respon
             "all",
             `SELECT "bvID", "cid", "ytbID", "UUID", "votes", "locked", "hidden", "biliDuration", "ytbDuration", "timeSubmitted"
             FROM "portVideo" WHERE "bvID" = ? AND "cid" = ?`,
-            [bvID, cid]
+            [bvID, cid],
         );
 
         // check if the existing data is exactly the same as the submitted ones
         const exactMatches = existingMatch.filter(
-            (port) => port.ytbID == ytbID && durationsAllEqual([port.biliDuration, port.ytbDuration, apiBiliDuration, ytbDuration])
+            (port) => port.ytbID == ytbID && durationsAllEqual([port.biliDuration, port.ytbDuration, apiBiliDuration, ytbDuration]),
         );
         if (exactMatches.length > 0) {
             if (exactMatches.filter((s) => s.hidden != HiddenType.Show).length > 0) {
@@ -265,15 +265,13 @@ export async function postPortVideo(req: Request, res: Response): Promise<Respon
                     userAgent,
                     0,
                     hashedBvID,
-                ]
+                ],
             );
-            await privateConnection.prepare("run", `INSERT INTO private."portVideo" ("bvID", "cid", "UUID", "hashedIP", "timeSubmitted") VALUES (?,?,?,?,?)`, [
-                bvID,
-                cid,
-                matchVideoUUID,
-                hashedIP,
-                timeSubmitted,
-            ]);
+            await privateConnection.prepare(
+                "run",
+                `INSERT INTO private."portVideo" ("bvID", "cid", "UUID", "hashedIP", "timeSubmitted") VALUES (?,?,?,?,?)`,
+                [bvID, cid, matchVideoUUID, hashedIP, timeSubmitted],
+            );
             if (sponsorTime.length === 0) return;
             await publicConnection.prepare(
                 "run",
@@ -281,13 +279,13 @@ export async function postPortVideo(req: Request, res: Response): Promise<Respon
                 "userID", "timeSubmitted", "views", "category", "actionType", "service", "videoDuration", "reputation",
                 "shadowHidden", "hashedVideoID", "userAgent", "description", "ytbID", "ytbSegmentUUID", "portUUID")
                 VALUES ${Array(sponsorTime.length).fill("(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").join(",")}`,
-                sponsorTime.flat()
+                sponsorTime.flat(),
             );
             await privateConnection.prepare(
                 "run",
                 `INSERT INTO private."sponsorTimes" ("videoID", "cid", "hashedIP", "timeSubmitted", "service")
                 VALUES ${Array(privateSponsorTime.length).fill("(?,?,?,?,?)").join(",")}`,
-                privateSponsorTime.flat()
+                privateSponsorTime.flat(),
             );
         });
 

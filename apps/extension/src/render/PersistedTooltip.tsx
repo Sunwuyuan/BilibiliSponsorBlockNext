@@ -1,7 +1,6 @@
 import { TooltipProps } from "../components/Tooltip";
 import { Tooltip } from "./Tooltip";
 
-
 /**
  * `PersistedTooltip` 类的初始化参数，继承自 `TooltipProps`。
  */

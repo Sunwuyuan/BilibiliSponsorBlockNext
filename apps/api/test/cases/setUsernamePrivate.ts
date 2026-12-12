@@ -19,7 +19,6 @@ const newUser_overLimit = `newUser_over${"*".repeat(USERID_LIMIT)}`;
 // new username to someone else'e privateID
 const otherUser = `otherUser${"*".repeat(USERID_LIMIT)}`;
 
-
 const addUsername = async (userID: string, userName: string, locked = 0) =>
     await db.prepare("run", 'INSERT INTO "userNames" ("userID", "userName", "locked") VALUES(?, ?, ?)', [userID, userName, locked]);
 
@@ -29,14 +28,15 @@ async function hasSetUsername(userID: string): Promise<boolean> {
 }
 
 const endpoint = "/api/setUsername";
-const postSetUserName = (userID: string, username: string) => client({
-    method: "POST",
-    url: endpoint,
-    params: {
-        userID,
-        username,
-    }
-});
+const postSetUserName = (userID: string, username: string) =>
+    client({
+        method: "POST",
+        url: endpoint,
+        params: {
+            userID,
+            username,
+        },
+    });
 
 describe("setUsernamePrivate tests", () => {
     let moderationStub: sinon.SinonStub;
@@ -59,20 +59,18 @@ describe("setUsernamePrivate tests", () => {
 
     it("Existing privateID = username under Limit should retreive successfully", (done) => {
         const privateID = preExisting_underLimit;
-        hasSetUsername(getHash(privateID))
-            .then((usernameInfo) => {
-                assert.ok(usernameInfo);
-                done();
-            });
+        hasSetUsername(getHash(privateID)).then((usernameInfo) => {
+            assert.ok(usernameInfo);
+            done();
+        });
     });
 
     it("Existing privateID = username over Limit should retreive successfully", (done) => {
         const privateID = preExisting_overLimit;
-        hasSetUsername(getHash(privateID))
-            .then((usernameInfo) => {
-                assert.ok(usernameInfo);
-                done();
-            });
+        hasSetUsername(getHash(privateID)).then((usernameInfo) => {
+            assert.ok(usernameInfo);
+            done();
+        });
     });
 
     it("Should return error if trying to set userID = username under limit", (done) => {

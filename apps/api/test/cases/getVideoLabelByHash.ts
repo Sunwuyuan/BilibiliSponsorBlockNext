@@ -23,27 +23,220 @@ describe("getVideoLabelHash", () => {
         },
     ];
     before(async () => {
-        const query = 'INSERT INTO "sponsorTimes" ("videoID", "hashedVideoID", "votes", "locked", "UUID", "userID", "timeSubmitted", "category", "actionType", "hidden", "shadowHidden", "startTime", "endTime", "views") VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0)';
-        await db.prepare("run", query, ["getLabelHashSponsor"   , getHash("getLabelHashSponsor", 1)    , 2, 0, "labelhash01", "labeluser", 0, "sponsor", "full", 0, 0]);
-        await db.prepare("run", query, ["getLabelHashEA"        , getHash("getLabelHashEA", 1)         , 2, 0, "labelhash02", "labeluser", 0, "exclusive_access", "full", 0, 0]);
-        await db.prepare("run", query, ["getLabelHashSelfpromo" , getHash("getLabelHashSelfpromo", 1)  , 2, 0, "labelhash03", "labeluser", 0, "selfpromo", "full", 0, 0]);
+        const query =
+            'INSERT INTO "sponsorTimes" ("videoID", "hashedVideoID", "votes", "locked", "UUID", "userID", "timeSubmitted", "category", "actionType", "hidden", "shadowHidden", "startTime", "endTime", "views") VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0)';
+        await db.prepare("run", query, [
+            "getLabelHashSponsor",
+            getHash("getLabelHashSponsor", 1),
+            2,
+            0,
+            "labelhash01",
+            "labeluser",
+            0,
+            "sponsor",
+            "full",
+            0,
+            0,
+        ]);
+        await db.prepare("run", query, [
+            "getLabelHashEA",
+            getHash("getLabelHashEA", 1),
+            2,
+            0,
+            "labelhash02",
+            "labeluser",
+            0,
+            "exclusive_access",
+            "full",
+            0,
+            0,
+        ]);
+        await db.prepare("run", query, [
+            "getLabelHashSelfpromo",
+            getHash("getLabelHashSelfpromo", 1),
+            2,
+            0,
+            "labelhash03",
+            "labeluser",
+            0,
+            "selfpromo",
+            "full",
+            0,
+            0,
+        ]);
         // priority override
-        await db.prepare("run", query, ["getLabelHashPriority"  , getHash("getLabelHashPriority", 1)  , 2, 0, "labelhash04", "labeluser", 0, "sponsor", "full", 0, 0]);
-        await db.prepare("run", query, ["getLabelHashPriority"  , getHash("getLabelHashPriority", 1)  , 2, 0, "labelhash05", "labeluser", 0, "exclusive_access", "full", 0, 0]);
-        await db.prepare("run", query, ["getLabelHashPriority"  , getHash("getLabelHashPriority", 1)  , 2, 0, "labelhash06", "labeluser", 0, "selfpromo", "full", 0, 0]);
+        await db.prepare("run", query, [
+            "getLabelHashPriority",
+            getHash("getLabelHashPriority", 1),
+            2,
+            0,
+            "labelhash04",
+            "labeluser",
+            0,
+            "sponsor",
+            "full",
+            0,
+            0,
+        ]);
+        await db.prepare("run", query, [
+            "getLabelHashPriority",
+            getHash("getLabelHashPriority", 1),
+            2,
+            0,
+            "labelhash05",
+            "labeluser",
+            0,
+            "exclusive_access",
+            "full",
+            0,
+            0,
+        ]);
+        await db.prepare("run", query, [
+            "getLabelHashPriority",
+            getHash("getLabelHashPriority", 1),
+            2,
+            0,
+            "labelhash06",
+            "labeluser",
+            0,
+            "selfpromo",
+            "full",
+            0,
+            0,
+        ]);
         // locked only
-        await db.prepare("run", query, ["getLabelHashLocked"    , getHash("getLabelHashLocked", 1)  , 2, 0, "labelhash07", "labeluser", 0, "sponsor", "full", 0, 0]);
-        await db.prepare("run", query, ["getLabelHashLocked"    , getHash("getLabelHashLocked", 1)  , 2, 0, "labelhash08", "labeluser", 0, "exclusive_access", "full", 0, 0]);
-        await db.prepare("run", query, ["getLabelHashLocked"    , getHash("getLabelHashLocked", 1)  , 2, 1, "labelhash09", "labeluser", 0, "selfpromo", "full", 0, 0]);
+        await db.prepare("run", query, [
+            "getLabelHashLocked",
+            getHash("getLabelHashLocked", 1),
+            2,
+            0,
+            "labelhash07",
+            "labeluser",
+            0,
+            "sponsor",
+            "full",
+            0,
+            0,
+        ]);
+        await db.prepare("run", query, [
+            "getLabelHashLocked",
+            getHash("getLabelHashLocked", 1),
+            2,
+            0,
+            "labelhash08",
+            "labeluser",
+            0,
+            "exclusive_access",
+            "full",
+            0,
+            0,
+        ]);
+        await db.prepare("run", query, [
+            "getLabelHashLocked",
+            getHash("getLabelHashLocked", 1),
+            2,
+            1,
+            "labelhash09",
+            "labeluser",
+            0,
+            "selfpromo",
+            "full",
+            0,
+            0,
+        ]);
         // hidden segments
-        await db.prepare("run", query, ["getLabelHashDownvote"  , getHash("getLabelHashDownvote", 1)  , -2, 0, "labelhash10", "labeluser", 0, "selfpromo", "full", 0, 0]);
-        await db.prepare("run", query, ["getLabelHashHidden"    , getHash("getLabelHashHidden", 1)  , 2, 0, "labelhash11", "labeluser", 0, "selfpromo", "full", 1, 0]);
-        await db.prepare("run", query, ["getLabelHashShHidden"  , getHash("getLabelHashShHidden", 1)  , 2, 0, "labelhash12", "labeluser", 0, "selfpromo", "full", 0, 1]);
-        await db.prepare("run", query, ["getLabelHashMinusOne"  , getHash("getLabelHashMinusOne", 1)  , -1, 0, "labelhash-minus-one", "labeluser", 0, "selfpromo", "full", 0, 0]);
+        await db.prepare("run", query, [
+            "getLabelHashDownvote",
+            getHash("getLabelHashDownvote", 1),
+            -2,
+            0,
+            "labelhash10",
+            "labeluser",
+            0,
+            "selfpromo",
+            "full",
+            0,
+            0,
+        ]);
+        await db.prepare("run", query, [
+            "getLabelHashHidden",
+            getHash("getLabelHashHidden", 1),
+            2,
+            0,
+            "labelhash11",
+            "labeluser",
+            0,
+            "selfpromo",
+            "full",
+            1,
+            0,
+        ]);
+        await db.prepare("run", query, [
+            "getLabelHashShHidden",
+            getHash("getLabelHashShHidden", 1),
+            2,
+            0,
+            "labelhash12",
+            "labeluser",
+            0,
+            "selfpromo",
+            "full",
+            0,
+            1,
+        ]);
+        await db.prepare("run", query, [
+            "getLabelHashMinusOne",
+            getHash("getLabelHashMinusOne", 1),
+            -1,
+            0,
+            "labelhash-minus-one",
+            "labeluser",
+            0,
+            "selfpromo",
+            "full",
+            0,
+            0,
+        ]);
         // priority override2
-        await db.prepare("run", query, ["getLabelHashPriority2" , getHash("getLabelHashPriority2", 1)  , -2, 0, "labelhash13", "labeluser", 0, "sponsor", "full", 0, 0]);
-        await db.prepare("run", query, ["getLabelHashPriority2" , getHash("getLabelHashPriority2", 1)  , 2, 0, "labelhash14", "labeluser", 0, "exclusive_access", "full", 0, 0]);
-        await db.prepare("run", query, ["getLabelHashPriority2" , getHash("getLabelHashPriority2", 1)  , 2, 0, "labelhash15", "labeluser", 0, "selfpromo", "full", 0, 0]);
+        await db.prepare("run", query, [
+            "getLabelHashPriority2",
+            getHash("getLabelHashPriority2", 1),
+            -2,
+            0,
+            "labelhash13",
+            "labeluser",
+            0,
+            "sponsor",
+            "full",
+            0,
+            0,
+        ]);
+        await db.prepare("run", query, [
+            "getLabelHashPriority2",
+            getHash("getLabelHashPriority2", 1),
+            2,
+            0,
+            "labelhash14",
+            "labeluser",
+            0,
+            "exclusive_access",
+            "full",
+            0,
+            0,
+        ]);
+        await db.prepare("run", query, [
+            "getLabelHashPriority2",
+            getHash("getLabelHashPriority2", 1),
+            2,
+            0,
+            "labelhash15",
+            "labeluser",
+            0,
+            "selfpromo",
+            "full",
+            0,
+            0,
+        ]);
 
         for (const [index, fixture] of sameFourPrefix.entries()) {
             await db.prepare("run", query, [
@@ -89,8 +282,14 @@ describe("getVideoLabelHash", () => {
         const firstResponse = await client.get(`${endpoint}/${firstPrefix}`);
         const secondResponse = await client.get(`${endpoint}/${secondPrefix}`);
 
-        assert.deepStrictEqual(firstResponse.data.map((entry: { videoID: string }) => entry.videoID), [sameFourPrefix[0].videoID]);
-        assert.deepStrictEqual(secondResponse.data.map((entry: { videoID: string }) => entry.videoID), [sameFourPrefix[1].videoID]);
+        assert.deepStrictEqual(
+            firstResponse.data.map((entry: { videoID: string }) => entry.videoID),
+            [sameFourPrefix[0].videoID],
+        );
+        assert.deepStrictEqual(
+            secondResponse.data.map((entry: { videoID: string }) => entry.videoID),
+            [sameFourPrefix[1].videoID],
+        );
         assert.ok(await redis.get(skipSegmentsHashKey("f127" as VideoIDHash, Service.YouTube)));
         assert.strictEqual(await redis.get(videoLabelsHashKey(firstPrefix, Service.YouTube)), null);
         assert.strictEqual(await redis.get(videoLabelsHashKey(secondPrefix, Service.YouTube)), null);
@@ -106,7 +305,7 @@ describe("getVideoLabelHash", () => {
     it("Should be able to get sponsor only label", (done) => {
         const videoID = "getLabelHashSponsor";
         get(videoID)
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
                 const data = res.data;
                 validateLabel(data, videoID);
@@ -114,13 +313,13 @@ describe("getVideoLabelHash", () => {
                 assert.strictEqual(result.category, "sponsor");
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should be able to get exclusive access only label", (done) => {
         const videoID = "getLabelHashEA";
         get(videoID)
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
                 const data = res.data;
                 validateLabel(data, videoID);
@@ -128,13 +327,13 @@ describe("getVideoLabelHash", () => {
                 assert.strictEqual(result.category, "exclusive_access");
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should be able to get selfpromo only label", (done) => {
         const videoID = "getLabelHashSelfpromo";
         get(videoID)
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
                 const data = res.data;
                 validateLabel(data, videoID);
@@ -142,13 +341,13 @@ describe("getVideoLabelHash", () => {
                 assert.strictEqual(result.category, "selfpromo");
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should get only sponsor if multiple segments exist", (done) => {
         const videoID = "getLabelHashPriority";
         get(videoID)
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
                 const data = res.data;
                 validateLabel(data, videoID);
@@ -156,13 +355,13 @@ describe("getVideoLabelHash", () => {
                 assert.strictEqual(result.category, "sponsor");
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should override priority if locked", (done) => {
         const videoID = "getLabelHashLocked";
         get(videoID)
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
                 const data = res.data;
                 validateLabel(data, videoID);
@@ -170,13 +369,13 @@ describe("getVideoLabelHash", () => {
                 assert.strictEqual(result.category, "selfpromo");
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should get highest priority category", (done) => {
         const videoID = "getLabelHashPriority2";
         get(videoID)
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
                 const data = res.data;
                 validateLabel(data, videoID);
@@ -184,17 +383,17 @@ describe("getVideoLabelHash", () => {
                 assert.strictEqual(result.category, "exclusive_access");
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should return an empty array if all submissions are downvoted", (done) => {
         get("getLabelHashDownvote")
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
                 assert.deepStrictEqual(res.data, []);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should include a label with exactly minus one vote", async () => {
@@ -207,41 +406,42 @@ describe("getVideoLabelHash", () => {
 
     it("Should return an empty array if all submissions are hidden", (done) => {
         get("getLabelHashHidden")
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
                 assert.deepStrictEqual(res.data, []);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should return an empty array if all submissions are shadow-hidden", (done) => {
         get("getLabelHashShHidden")
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
                 assert.deepStrictEqual(res.data, []);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should return an empty array if no segment is found", (done) => {
         get("notarealvideo")
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
                 assert.deepStrictEqual(res.data, []);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should get 400 if no videoID passed in", (done) => {
-        client.get(endpoint)
-            .then(res => {
+        client
+            .get(endpoint)
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should return 400 if the hash prefix contains invalid characters", async () => {
@@ -286,11 +486,14 @@ describe("getVideoLabelHash", () => {
                 },
             } as unknown as Response;
 
-            await getVideoLabelsByHash({
-                params: { prefix: "a".repeat(length) },
-                query: {},
-                body: {},
-            } as unknown as Request, response);
+            await getVideoLabelsByHash(
+                {
+                    params: { prefix: "a".repeat(length) },
+                    query: {},
+                    body: {},
+                } as unknown as Request,
+                response,
+            );
 
             assert.strictEqual(statusCode, 200);
             assert.deepStrictEqual(responseBody, []);
@@ -326,11 +529,14 @@ describe("getVideoLabelHash", () => {
         } as unknown as Response;
 
         try {
-            await getVideoLabelsByHash({
-                params: { prefix: "dead" },
-                query: {},
-                body: {},
-            } as unknown as Request, response);
+            await getVideoLabelsByHash(
+                {
+                    params: { prefix: "dead" },
+                    query: {},
+                    body: {},
+                } as unknown as Request,
+                response,
+            );
             assert.strictEqual(statusCode, 500);
         } finally {
             queryStub.restore();

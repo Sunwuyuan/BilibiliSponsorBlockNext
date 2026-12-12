@@ -24,11 +24,10 @@ export async function refreshCid() {
     const segmentVideos = new Map<DBSegment["videoID"], DBSegment["service"]>();
     const portVideosChanged = new Set<PortVideoDB["bvID"]>();
     try {
-
         // refresh port video records
         const portVideos: PortVideoDB[] = await db.prepare(
             "all",
-            `SELECT * FROM "portVideo" WHERE "cid" IS NULL or "cid" = '' ORDER BY "timeSubmitted" DESC`
+            `SELECT * FROM "portVideo" WHERE "cid" IS NULL or "cid" = '' ORDER BY "timeSubmitted" DESC`,
         );
         for (const portVideo of portVideos) {
             let biliVideoDetail: VideoDetail;
@@ -49,7 +48,10 @@ export async function refreshCid() {
             if (biliVideoDetail.page.length === 1) {
                 // if there is only 1 part
                 if (durationEquals(biliVideoDetail.page[0].duration, portVideo.biliDuration)) {
-                    await db.prepare("run", `UPDATE "portVideo" SET "cid" = ? WHERE "UUID" = ?`, [biliVideoDetail.page[0].cid, portVideo.UUID]);
+                    await db.prepare("run", `UPDATE "portVideo" SET "cid" = ? WHERE "UUID" = ?`, [
+                        biliVideoDetail.page[0].cid,
+                        portVideo.UUID,
+                    ]);
                 } else {
                     await db.prepare("run", `UPDATE "portVideo" SET "hidden" = ? WHERE "UUID" = ?`, [
                         HiddenType.MismatchHidden,
@@ -68,7 +70,7 @@ export async function refreshCid() {
         // refresh sponsorTimes records
         const allSegments: DBSegment[] = await db.prepare(
             "all",
-            `SELECT * FROM "sponsorTimes" WHERE "cid" IS NULL or "cid" = '' ORDER BY "timeSubmitted" DESC`
+            `SELECT * FROM "sponsorTimes" WHERE "cid" IS NULL or "cid" = '' ORDER BY "timeSubmitted" DESC`,
         );
         const videoSegmentMap = new Map<string, DBSegment[]>();
         for (const segment of allSegments) {
@@ -104,15 +106,24 @@ export async function refreshCid() {
                     videoID,
                 ]);
                 invalidIDs.push(
-                    ...segments.filter((s) => s.actionType !== ActionType.Full && s.videoDuration > 0
-                        && !durationEquals(s.videoDuration, biliVideoDetail.page[0].duration)).map((s) => s.UUID)
+                    ...segments
+                        .filter(
+                            (s) =>
+                                s.actionType !== ActionType.Full &&
+                                s.videoDuration > 0 &&
+                                !durationEquals(s.videoDuration, biliVideoDetail.page[0].duration),
+                        )
+                        .map((s) => s.UUID),
                 );
             } else {
                 // find a matching cid
                 for (const segment of segments) {
                     const possibleCids = biliVideoDetail.page.filter((p) => durationEquals(p.duration, segment.videoDuration));
                     if (possibleCids.length === 1) {
-                        await db.prepare("run", `UPDATE "sponsorTimes" SET "cid" = ? WHERE "UUID" = ?`, [possibleCids[0].cid, segment.UUID]);
+                        await db.prepare("run", `UPDATE "sponsorTimes" SET "cid" = ? WHERE "UUID" = ?`, [
+                            possibleCids[0].cid,
+                            segment.UUID,
+                        ]);
                     }
                 }
             }
@@ -125,7 +136,6 @@ export async function refreshCid() {
                 ]);
             }
         }
-
     } finally {
         isRunning = false;
         for (const bvID of portVideosChanged) QueryCacher.clearPortVideoCache(bvID, getHash(bvID, 1));

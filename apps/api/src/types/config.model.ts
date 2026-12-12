@@ -2,13 +2,7 @@ import { PoolConfig } from "pg";
 import * as redis from "redis";
 import type { CategoryRegistry } from "../config/categoryDefinitions";
 
-export type RuntimeMode = ""
-    | "development"
-    | "test"
-    | "production"
-    | "mirror"
-    | "community-mirror"
-    | "init-db-and-exit";
+export type RuntimeMode = "" | "development" | "test" | "production" | "mirror" | "community-mirror" | "init-db-and-exit";
 
 export type ServiceRole = "primary" | "mirror" | "community-mirror";
 
@@ -106,7 +100,15 @@ export interface SBSConfig {
     usernameModerationApiModel?: string;
     bilibiliApiURL: string;
     bilibiliFallbackApiURL?: string;
-    cidReplacement: { apiProxyURL?: string; cdnFallbackProxyURL?: string; cdnTLSMaxVersion?: "" | "TLSv1.2" | "TLSv1.3"; enabled: boolean; cacheDirectory: string; cacheMaxBytes: number; cacheMaxEntries: number };
+    cidReplacement: {
+        apiProxyURL?: string;
+        cdnFallbackProxyURL?: string;
+        cdnTLSMaxVersion?: "" | "TLSv1.2" | "TLSv1.3";
+        enabled: boolean;
+        cacheDirectory: string;
+        cacheMaxBytes: number;
+        cacheMaxEntries: number;
+    };
     minReputationToSubmitFiller: number;
     userCounterURL?: string;
     userCounterRatio: number;

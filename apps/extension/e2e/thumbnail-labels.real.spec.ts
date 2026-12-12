@@ -54,23 +54,18 @@ for (const pageInfo of publicPages) {
                 .evaluate(() => [
                     ...new Set(
                         [...document.querySelectorAll("a[href]")]
-                            .map(
-                                (anchor: HTMLAnchorElement) =>
-                                    anchor.href.match(/\/video\/(BV1[a-zA-Z0-9]{9})/)?.[1]
-                            )
+                            .map((anchor: HTMLAnchorElement) => anchor.href.match(/\/video\/(BV1[a-zA-Z0-9]{9})/)?.[1])
                             .concat(
                                 [...document.querySelectorAll("[data-key]")].map((element) =>
-                                    element.getAttribute("data-key")
-                                )
+                                    element.getAttribute("data-key"),
+                                ),
                             )
-                            .filter((videoID): videoID is string =>
-                                /^BV1[a-zA-Z0-9]{9}$/.test(videoID ?? "")
-                            )
+                            .filter((videoID): videoID is string => /^BV1[a-zA-Z0-9]{9}$/.test(videoID ?? "")),
                     ),
                 ])
                 .catch(() => [] as string[]);
             const matchingVideoIDs = videoIDs.filter((videoID) =>
-                createHash("sha256").update(videoID).digest("hex").startsWith(prefix)
+                createHash("sha256").update(videoID).digest("hex").startsWith(prefix),
             );
             requests.push({ prefix, returned: matchingVideoIDs.length });
             await route.fulfill({
@@ -80,7 +75,7 @@ for (const pageInfo of publicPages) {
                     matchingVideoIDs.map((videoID) => ({
                         videoID,
                         segments: [{ category: "category" in pageInfo ? pageInfo.category : "sponsor" }],
-                    }))
+                    })),
                 ),
             });
         });
@@ -91,7 +86,7 @@ for (const pageInfo of publicPages) {
             await cardWait.catch(() => undefined);
             test.skip(
                 (await extensionPage.locator(pageInfo.cardSelector).count()) === 0,
-                "The public space video feed did not render, usually because its data request was blocked or unavailable."
+                "The public space video feed did not render, usually because its data request was blocked or unavailable.",
             );
         } else {
             await cardWait;
@@ -104,7 +99,7 @@ for (const pageInfo of publicPages) {
                     return {
                         labeledCards: labeledCards.length,
                         visibleLabels: labeledCards.filter((card) =>
-                            card.querySelector(".sponsorThumbnailLabelVisible")
+                            card.querySelector(".sponsorThumbnailLabelVisible"),
                         ).length,
                     };
                 }, pageInfo.cardSelector);
@@ -113,21 +108,27 @@ for (const pageInfo of publicPages) {
             .toBe(true);
 
         // Check rendered visibility as well as the extension's visible class.
-        const firstLabel = extensionPage.locator(pageInfo.cardSelector).locator(".sponsorThumbnailLabelVisible").first();
+        const firstLabel = extensionPage
+            .locator(pageInfo.cardSelector)
+            .locator(".sponsorThumbnailLabelVisible")
+            .first();
         await expect(firstLabel).toBeVisible();
 
         if ("replaceCover" in pageInfo) {
             // Reproduce the DOM/CSS contract of Bilibili-Evolved's replace-cover component.
             // https://github.com/the1812/Bilibili-Evolved/tree/master/registry/lib/components/style/replace-cover
             // The page, cards, images and extension are real; label responses are mocked above.
-            const card = extensionPage.locator(pageInfo.cardSelector)
-                .filter({ has: extensionPage.locator(".sponsorThumbnailLabelVisible") }).first();
+            const card = extensionPage
+                .locator(pageInfo.cardSelector)
+                .filter({ has: extensionPage.locator(".sponsorThumbnailLabelVisible") })
+                .first();
             const cover = card.locator(".bili-video-card__image--wrap");
             const picture = cover.locator("picture");
             const label = card.locator(".sponsorThumbnailLabelVisible");
             await card.scrollIntoViewIfNeeded();
             await extensionPage.mouse.move(0, 0);
-            await extensionPage.addStyleTag({ content: `
+            await extensionPage.addStyleTag({
+                content: `
                 .bili-video-card .bili-video-card__image--wrap { position: relative; }
                 .bili-video-card .bili-video-card__image--wrap picture { visibility: hidden !important; }
                 .bili-video-card .bili-video-card__image--wrap .custom-preview-img {
@@ -138,7 +139,8 @@ for (const pageInfo of publicPages) {
                 .bili-video-card .bili-video-card__image--wrap .custom-preview-img.loaded { opacity: 1; }
                 .bili-video-card .bili-video-card__image--wrap:hover .custom-preview-img.loaded { opacity: 0; }
                 .bili-video-card .bili-video-card__image--wrap:hover picture { visibility: visible !important; }
-            ` });
+            `,
+            });
             await cover.evaluate((element) => {
                 const original = element.querySelector("picture img") as HTMLImageElement;
                 const replacement = document.createElement("img");
@@ -151,10 +153,16 @@ for (const pageInfo of publicPages) {
             await expect(label).toHaveAttribute("data-category", pageInfo.category);
             expect(await label.evaluate((element) => element.closest("picture") === null)).toBe(true);
             // A visible box alone would miss an opaque image painted above the icon.
-            await expect.poll(() => label.evaluate((element) => {
-                const rect = element.getBoundingClientRect();
-                return element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
-            })).toBe(true);
+            await expect
+                .poll(() =>
+                    label.evaluate((element) => {
+                        const rect = element.getBoundingClientRect();
+                        return element.contains(
+                            document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2),
+                        );
+                    }),
+                )
+                .toBe(true);
             await cover.hover({ position: { x: 120, y: 80 } });
             await expect(picture).toBeVisible();
             await expect(label).toBeVisible();

@@ -40,7 +40,10 @@ app.get("/NeuralBlock/api/checkSponsorSegments", (req, res) => {
 app.get("/NeuralBlock/api/getSponsorSegments", (req, res) => {
     if (req.query.vid === "LevkAjUE6d4") {
         res.json({
-            sponsorSegments: [[0.47, 7.549], [264.023, 317.293]],
+            sponsorSegments: [
+                [0.47, 7.549],
+                [264.023, 317.293],
+            ],
         });
         return;
     }

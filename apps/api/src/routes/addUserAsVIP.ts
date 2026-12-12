@@ -11,11 +11,13 @@ interface AddUserAsVIPRequest extends Request {
         userID: HashedUserID;
         adminUserID: string;
         enabled: string;
-    }
+    };
 }
 
 export async function addUserAsVIP(req: AddUserAsVIPRequest, res: Response): Promise<Response> {
-    const { query: { userID, adminUserID } } = req;
+    const {
+        query: { userID, adminUserID },
+    } = req;
 
     const enabled = req.query?.enabled === "true";
 
@@ -51,5 +53,4 @@ export async function addUserAsVIP(req: AddUserAsVIPRequest, res: Response): Pro
         Logger.error(e as string);
         return res.sendStatus(500);
     }
-
 }

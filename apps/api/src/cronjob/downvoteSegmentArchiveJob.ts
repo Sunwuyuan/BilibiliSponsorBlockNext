@@ -13,10 +13,10 @@ export const archiveDownvoteSegment = async (dayLimit: number, voteLimit: number
 
     Logger.info(`DownvoteSegmentArchiveJob starts at ${timeNow}`);
     try {
-    // insert into archive sponsorTime
-    await db.prepare(
-        "run",
-        `INSERT INTO "archivedSponsorTimes"
+        // insert into archive sponsorTime
+        (await db.prepare(
+            "run",
+            `INSERT INTO "archivedSponsorTimes"
         ("videoID", "startTime", "endTime", "votes", "locked", "incorrectVotes", "UUID", "userID", "timeSubmitted", "views",
         "category", "service", "actionType", "videoDuration", "hidden", "reputation", "shadowHidden", "hashedVideoID",
         "userAgent", "description", "cid", "ytbID", "ytbSegmentUUID", "portUUID")
@@ -25,13 +25,8 @@ export const archiveDownvoteSegment = async (dayLimit: number, voteLimit: number
         "userAgent", "description", "cid", "ytbID", "ytbSegmentUUID", "portUUID"
         FROM "sponsorTimes"
         WHERE "votes" < ? AND (? - "timeSubmitted") > ?`,
-        [
-            voteLimit,
-            timeNow,
-            threshold
-        ]
-    ) as DBSegment[];
-
+            [voteLimit, timeNow, threshold],
+        )) as DBSegment[];
     } catch (err) {
         Logger.error("Execption when insert segment in archivedSponsorTimes");
         Logger.error(err as string);
@@ -40,16 +35,11 @@ export const archiveDownvoteSegment = async (dayLimit: number, voteLimit: number
 
     // remove from sponsorTime
     try {
-    await db.prepare(
-        "run",
-        'DELETE FROM "sponsorTimes" WHERE "votes" < ? AND (? - "timeSubmitted") > ?',
-        [
+        (await db.prepare("run", 'DELETE FROM "sponsorTimes" WHERE "votes" < ? AND (? - "timeSubmitted") > ?', [
             voteLimit,
             timeNow,
-            threshold
-        ]
-    ) as DBSegment[];
-
+            threshold,
+        ])) as DBSegment[];
     } catch (err) {
         Logger.error("Execption when deleting segment in sponsorTimes");
         Logger.error(err as string);
@@ -62,7 +52,7 @@ export const archiveDownvoteSegment = async (dayLimit: number, voteLimit: number
 
 const DownvoteSegmentArchiveJob = new CronJob(
     jobConfig?.schedule || "0 0 * * * 0",
-    () => void archiveDownvoteSegment(jobConfig?.timeThresholdInDays, jobConfig?.voteThreshold)
+    () => void archiveDownvoteSegment(jobConfig?.timeThresholdInDays, jobConfig?.voteThreshold),
 );
 
 if (serverConfig?.crons?.enabled && jobConfig && !jobConfig.schedule) {

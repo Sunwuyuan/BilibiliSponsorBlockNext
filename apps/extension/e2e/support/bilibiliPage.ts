@@ -20,7 +20,7 @@ export const defaultMockChannelId = "987654";
 const mockVideoUrl = "https://www.bilibili.com/e2e/mock-video.webm";
 const mockVideoBody = Buffer.from(
     "GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAIpEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHWTbuMU6uEElTDZ1OsggEjTbuMU6uEHFO7a1OsggIA7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsCrXsYMPQkBNgIxMYXZmNjIuMy4xMDBXQYxMYXZmNjIuMy4xMDBEiYhA/UwAAAAAABZUrmvIrgEAAAAAAAA/14EBc8WIxJJi81muWYOcgQAitZyDdW5kiIEAhoVWX1ZQOYOBASPjg4Q7msoA4JCwgRC6gRCagQJVsIRVuYEBElTDZ0B/c3OfY8CAZ8iZRaOHRU5DT0RFUkSHjExhdmY2Mi4zLjEwMHNz2mPAi2PFiMSSYvNZrlmDZ8ilRaOHRU5DT0RFUkSHmExhdmM2Mi4xMS4xMDAgbGlidnB4LXZwOWfIoUWjiERVUkFUSU9ORIeTMDA6MDI6MDAuMDAwMDAwMDAwAB9DtnWm54EAo6GBAACAgkmDQgAA8AD2ADgkHBhCAAAwYAAAEL///YsqAAAfQ7Z1qOeDAdDYo6GBAACAgkmDQgAA8AD2ADgkHBhCAAAwYAAAEL///YsqAAAcU7trpLuPs4EAt4r3gQHxggGo8IEDu5GzgwHQ2LeK94EB8YIB0/CBBQ==",
-    "base64"
+    "base64",
 );
 
 function escapeHtml(value: string): string {
@@ -206,10 +206,7 @@ function createMockBilibiliVideoPageHtml(options: MockBilibiliPageOptions): stri
 `;
 }
 
-export async function routeMockBilibiliVideoPage(
-    page: Page,
-    options: MockBilibiliPageOptions = {}
-): Promise<void> {
+export async function routeMockBilibiliVideoPage(page: Page, options: MockBilibiliPageOptions = {}): Promise<void> {
     await page.route(mockVideoUrl, async (route) => {
         await route.fulfill({
             status: 200,
@@ -236,9 +233,7 @@ export async function setMockVideoTime(page: Page, time: number, dispatchSeeking
     // 且随后 mock 的 initializeVideo 会把时间重置回配置值——seek 静默失效（CI 慢机偶发）。
     // loadedmetadata 监听器与事件同任务同步执行：观察到 readyState≥1 时 initializeVideo
     // （含 play()）必然已运行，此后 seek 真正生效。暂停状态的 seek 是部分用例的合法场景，不在此限制。
-    await expect
-        .poll(() => video.evaluate((element: HTMLVideoElement) => element.readyState >= 1))
-        .toBe(true);
+    await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.readyState >= 1)).toBe(true);
     await video.evaluate(
         (video: HTMLVideoElement, values: { time: number; dispatchSeeking: boolean }) => {
             video.currentTime = values.time;
@@ -246,7 +241,7 @@ export async function setMockVideoTime(page: Page, time: number, dispatchSeeking
                 video.dispatchEvent(new Event("seeking"));
             }
         },
-        { time, dispatchSeeking }
+        { time, dispatchSeeking },
     );
 }
 

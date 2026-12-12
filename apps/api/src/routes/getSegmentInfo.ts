@@ -25,12 +25,12 @@ async function handleGetSegmentInfo(req: Request, res: Response): Promise<DBSegm
     let UUIDs = req.query.UUIDs
         ? JSON.parse(req.query.UUIDs as string)
         : req.query.UUID
-            ? Array.isArray(req.query.UUID)
-                ? req.query.UUID
-                : [req.query.UUID]
-            : null;
+          ? Array.isArray(req.query.UUID)
+              ? req.query.UUID
+              : [req.query.UUID]
+          : null;
     // deduplicate with set
-    UUIDs = [ ...new Set(UUIDs)];
+    UUIDs = [...new Set(UUIDs)];
     // if more than 10 entries, slice
     if (!Array.isArray(UUIDs) || !UUIDs?.length) {
         res.status(400).send("UUIDs parameter does not match format requirements.");
@@ -64,15 +64,11 @@ async function endpoint(req: Request, res: Response): Promise<Response> {
             return sendList(req, res, DBSegments);
         }
     } catch (err) {
-        if (err instanceof SyntaxError) { // catch JSON.parse error
+        if (err instanceof SyntaxError) {
+            // catch JSON.parse error
             return res.status(400).send("UUIDs parameter does not match format requirements.");
         } else return res.sendStatus(500);
     }
 }
 
-export {
-    getSegmentFromDBByUUID,
-    getSegmentsByUUID,
-    handleGetSegmentInfo,
-    endpoint
-};
+export { getSegmentFromDBByUUID, getSegmentsByUUID, handleGetSegmentInfo, endpoint };

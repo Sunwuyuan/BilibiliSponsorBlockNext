@@ -12,23 +12,35 @@ describe("API queue recovery", () => {
     it("accepts an immediate same-key retry after rejection", async () => {
         const queue = new ApiQueue(0, 1);
         const failure = new Error("temporary API failure");
-        const result = await queue.callApi("video", () => Promise.reject(failure)).catch((error) => {
-            assert.strictEqual(error, failure);
-            return queue.callApi("video", () => Promise.resolve("recovered"));
-        });
+        const result = await queue
+            .callApi("video", () => Promise.reject(failure))
+            .catch((error) => {
+                assert.strictEqual(error, failure);
+                return queue.callApi("video", () => Promise.resolve("recovered"));
+            });
         assert.strictEqual(result, "recovered");
     });
 
     it("continues processing after a callback throws synchronously", async () => {
         const queue = new ApiQueue(0, 1);
-        await assert.rejects(queue.callApi("broken", () => { throw new Error("sync failure"); }));
+        await assert.rejects(
+            queue.callApi("broken", () => {
+                throw new Error("sync failure");
+            }),
+        );
         assert.strictEqual(await queue.callApi("next", () => Promise.resolve("recovered")), "recovered");
     });
 
     it("shares in-flight results and waits for the rate interval", async () => {
         const queue = new ApiQueue(20, 1);
         let finish!: (value: string) => void;
-        const first = queue.callApi("video", () => new Promise<string>((resolve) => { finish = resolve; }));
+        const first = queue.callApi(
+            "video",
+            () =>
+                new Promise<string>((resolve) => {
+                    finish = resolve;
+                }),
+        );
         const duplicate = queue.callApi("video", () => Promise.reject(new Error("duplicate callback ran")));
         await Promise.resolve();
         const completedAt = performance.now();
@@ -43,8 +55,12 @@ describe("API queue recovery", () => {
 
 describe("API queue scheduling boundaries", () => {
     let clock: sinon.SinonFakeTimers;
-    beforeEach(() => { clock = sinon.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] }); });
-    afterEach(() => { clock.restore(); });
+    beforeEach(() => {
+        clock = sinon.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    });
+    afterEach(() => {
+        clock.restore();
+    });
 
     for (const synchronous of [false, true]) {
         it(`rejects all duplicate callers and preserves FIFO and cooldown after ${synchronous ? "synchronous" : "asynchronous"} failure`, async () => {
@@ -56,13 +72,23 @@ describe("API queue scheduling boundaries", () => {
                 if (synchronous) throw error;
                 return Promise.reject(error);
             });
-            const duplicates = Array.from({ length: 20 }, () => queue.callApi("a", () => {
-                throw new Error("duplicate executed");
-            }));
+            const duplicates = Array.from({ length: 20 }, () =>
+                queue.callApi("a", () => {
+                    throw new Error("duplicate executed");
+                }),
+            );
             const failures = Promise.all([first, ...duplicates].map((p) => assert.rejects(p, (e) => e === error)));
-            const b = queue.callApi("b", () => { order.push("b"); return Promise.resolve("B"); });
-            const bDuplicate = queue.callApi("b", () => { throw new Error("queued duplicate executed"); });
-            const c = queue.callApi("c", () => { order.push("c"); return Promise.resolve("C"); });
+            const b = queue.callApi("b", () => {
+                order.push("b");
+                return Promise.resolve("B");
+            });
+            const bDuplicate = queue.callApi("b", () => {
+                throw new Error("queued duplicate executed");
+            });
+            const c = queue.callApi("c", () => {
+                order.push("c");
+                return Promise.resolve("C");
+            });
             await clock.tickAsync(0);
             await failures;
             await clock.tickAsync(49);
@@ -81,9 +107,20 @@ describe("API queue scheduling boundaries", () => {
         const queue = new ApiQueue(50, 1);
         let finish!: (result: string) => void;
         let secondStarted = false;
-        const first = queue.callApi("", () => new Promise<string>((resolve) => { finish = resolve; }));
-        const duplicate = queue.callApi("", () => { throw new Error("duplicate executed"); });
-        const second = queue.callApi("next", () => { secondStarted = true; return Promise.resolve("next"); });
+        const first = queue.callApi(
+            "",
+            () =>
+                new Promise<string>((resolve) => {
+                    finish = resolve;
+                }),
+        );
+        const duplicate = queue.callApi("", () => {
+            throw new Error("duplicate executed");
+        });
+        const second = queue.callApi("next", () => {
+            secondStarted = true;
+            return Promise.resolve("next");
+        });
         await clock.tickAsync(100);
         assert.strictEqual(secondStarted, false);
         finish("empty-key");
@@ -99,12 +136,18 @@ describe("API queue scheduling boundaries", () => {
         const queue = new ApiQueue(10, 1);
         let calls = 0;
         for (let i = 0; i < 10; i++) {
-            const attempt = queue.callApi("retry", () => { calls++; return Promise.reject(new Error("retry")); });
+            const attempt = queue.callApi("retry", () => {
+                calls++;
+                return Promise.reject(new Error("retry"));
+            });
             const checked = assert.rejects(attempt, /retry/);
             await clock.tickAsync(10);
             await checked;
         }
-        const recovered = queue.callApi("retry", () => { calls++; return Promise.resolve("ok"); });
+        const recovered = queue.callApi("retry", () => {
+            calls++;
+            return Promise.resolve("ok");
+        });
         await clock.tickAsync(10);
         assert.strictEqual(await recovered, "ok");
         assert.strictEqual(calls, 11);
@@ -124,10 +167,12 @@ describe("API queue scheduling boundaries", () => {
         await clock.tickAsync(0);
         assert.strictEqual(await first, "first");
         let calls = 0;
-        const retries = Array.from({ length: 20 }, () => queue.callApi("video", () => {
-            calls++;
-            return Promise.resolve("retry");
-        }));
+        const retries = Array.from({ length: 20 }, () =>
+            queue.callApi("video", () => {
+                calls++;
+                return Promise.resolve("retry");
+            }),
+        );
         await clock.tickAsync(9);
         assert.strictEqual(calls, 0);
         await clock.tickAsync(1);
@@ -138,5 +183,4 @@ describe("API queue scheduling boundaries", () => {
         await clock.tickAsync(0);
         assert.strictEqual(await afterIdle, "after idle");
     });
-
 });

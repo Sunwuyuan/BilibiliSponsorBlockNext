@@ -12,7 +12,7 @@ export async function getHash<T extends string>(value: T, times = 5000): Promise
                 } else {
                     resolve(response);
                 }
-            })
+            }),
         );
     }
 

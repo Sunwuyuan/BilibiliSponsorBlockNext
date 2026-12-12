@@ -42,18 +42,13 @@ test("fits the embedded popup within a narrow sidebar", async ({ extensionPage }
             frame.evaluate((iframe) => ({
                 containerWidth: iframe.parentElement.clientWidth,
                 frameWidth: iframe.offsetWidth,
-            }))
+            })),
         )
         .toEqual({ containerWidth: 320, frameWidth: 320 });
-    await expect
-        .poll(() => popup.locator("html").evaluate((html) => html.scrollWidth === html.clientWidth))
-        .toBe(true);
+    await expect.poll(() => popup.locator("html").evaluate((html) => html.scrollWidth === html.clientWidth)).toBe(true);
 });
 
-test("toggles skipping from the popup and persists the setting", async ({
-    extensionPage,
-    extensionServiceWorker,
-}) => {
+test("toggles skipping from the popup and persists the setting", async ({ extensionPage, extensionServiceWorker }) => {
     const popup = await openEmbeddedPopup(extensionPage);
     const toggle = popup.locator("#toggleSwitch");
 
@@ -98,10 +93,7 @@ test("records a segment through the popup and opens its submission editor", asyn
     await closeSubmissionNotice(extensionPage);
 });
 
-test("adds and removes the current channel from the whitelist", async ({
-    extensionPage,
-    extensionServiceWorker,
-}) => {
+test("adds and removes the current channel from the whitelist", async ({ extensionPage, extensionServiceWorker }) => {
     const popup = await openEmbeddedPopup(extensionPage);
     const whitelistControl = popup.locator(".sbControlsMenu > label.sbControlsMenu-item").first();
     const whitelistIcon = whitelistControl.locator(".SBWhitelistIcon");
@@ -162,12 +154,17 @@ test("recovers after wide-player and sidebar hosts are removed and recreated", a
         await expect(container).toHaveCount(1);
         await expect(popup.locator("#mainControls")).toBeVisible();
         await popup.locator("#toggleSwitch").click();
-        await expect(popup.locator("#toggleSwitch")).toHaveAttribute("aria-checked", selector === "#danmukuBox" ? "true" : "false");
+        await expect(popup.locator("#toggleSwitch")).toHaveAttribute(
+            "aria-checked",
+            selector === "#danmukuBox" ? "true" : "false",
+        );
     }
 
     await popup.locator(".sbCloseButton").click();
     await player.evaluate((element) => element.setAttribute("data-screen", "wide"));
-    await extensionPage.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await extensionPage.evaluate(
+        () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    );
     await expect(container).toHaveCount(0);
 });
 
@@ -176,7 +173,9 @@ test("opens inside a short wide player and closes when opening the submission ed
         element.style.width = "600px";
         element.style.height = "300px";
     });
-    await extensionPage.locator(".bpx-player-container").evaluate((element) => element.setAttribute("data-screen", "wide"));
+    await extensionPage
+        .locator(".bpx-player-container")
+        .evaluate((element) => element.setAttribute("data-screen", "wide"));
     const popup = await openEmbeddedPopup(extensionPage);
     const container = extensionPage.locator("#sponsorBlockPopupContainer");
     await expect(container).toHaveClass("sb-popup-wide");

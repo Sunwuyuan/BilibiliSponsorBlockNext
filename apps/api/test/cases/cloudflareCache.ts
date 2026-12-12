@@ -2,11 +2,7 @@ import assert from "assert";
 import axios from "axios";
 import MockAdapter from "axios-mock-adapter";
 import { Response } from "express";
-import {
-    CloudflareCachePurger,
-    getSegmentCacheTag,
-    setSegmentCacheHeaders,
-} from "../../src/service/cloudflareCache";
+import { CloudflareCachePurger, getSegmentCacheTag, setSegmentCacheHeaders } from "../../src/service/cloudflareCache";
 import { CloudflareCacheConfig } from "../../src/types/config.model";
 import { VideoIDHash } from "../../src/types/segments.model";
 

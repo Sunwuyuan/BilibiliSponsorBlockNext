@@ -1,14 +1,6 @@
 import * as CompileConfig from "../../config.json";
 import Config from "../config";
-import {
-    ActionType,
-    Category,
-    CID,
-    NewVideoID,
-    SegmentUUID,
-    SponsorSourceType,
-    SponsorTime
-} from "../types";
+import { ActionType, Category, CID, NewVideoID, SegmentUUID, SponsorSourceType, SponsorTime } from "../types";
 import { generateUserID } from "../utils/setup";
 import { shortCategoryName } from "./categoryUtils";
 import { getFormattedTime, getFormattedTimeToSeconds } from "./formating";
@@ -38,10 +30,11 @@ export function exportTimes(segments: SponsorTime[]): string {
 function exportTime(segment: SponsorTime): string {
     const name = shortCategoryName(segment.category);
 
-    return `${getFormattedTime(segment.segment[0], true)}${segment.segment[1] && segment.segment[0] !== segment.segment[1]
-        ? ` - ${getFormattedTime(segment.segment[1], true)}`
-        : ""
-        } ${name}`;
+    return `${getFormattedTime(segment.segment[0], true)}${
+        segment.segment[1] && segment.segment[0] !== segment.segment[1]
+            ? ` - ${getFormattedTime(segment.segment[1], true)}`
+            : ""
+    } ${name}`;
 }
 
 export function importTimes(data: string, videoDuration: number): SponsorTime[] {
@@ -130,7 +123,7 @@ export function removePageCidMap(videoID: NewVideoID): void {
 
     // 判断当前稿件中任意分P是否还有未提交片段，若有则暂不清除映射
     const segmentData = Config.local!.unsubmittedSegments ?? {};
-    const bvidHasSegments = Object.keys(segmentData).some(segmentVideoID => {
+    const bvidHasSegments = Object.keys(segmentData).some((segmentVideoID) => {
         const segmentBvid = parseBvidAndCidFromVideoId(segmentVideoID as NewVideoID).bvId;
         return segmentBvid === bvid;
     });

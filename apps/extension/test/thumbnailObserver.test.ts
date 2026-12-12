@@ -12,11 +12,16 @@ let container: HTMLElement;
 let card: HTMLElement;
 
 function setVisible(visible: boolean): void {
-    visibilityChanged([{
-        target: card,
-        isIntersecting: visible,
-        boundingClientRect: { width: 200, height: 50 },
-    } as unknown as IntersectionObserverEntry], {} as IntersectionObserver);
+    visibilityChanged(
+        [
+            {
+                target: card,
+                isIntersecting: visible,
+                boundingClientRect: { width: 200, height: 50 },
+            } as unknown as IntersectionObserverEntry,
+        ],
+        {} as IntersectionObserver,
+    );
 }
 
 beforeEach(() => {
@@ -25,7 +30,8 @@ beforeEach(() => {
         visibilityChanged = callback;
         return { observe: jest.fn(), unobserve, disconnect };
     }) as unknown as typeof IntersectionObserver;
-    document.body.innerHTML = '<div class="video-pod"><div class="pod-item simple" data-key="BV1JfLg6qEtf"><div class="single-p"><div class="stats"></div></div></div></div>';
+    document.body.innerHTML =
+        '<div class="video-pod"><div class="pod-item simple" data-key="BV1JfLg6qEtf"><div class="single-p"><div class="stats"></div></div></div></div>';
     container = document.querySelector(".video-pod");
     card = container.querySelector(".pod-item");
     observer = new ThumbnailObserver(container, "playerListPod", jest.fn());

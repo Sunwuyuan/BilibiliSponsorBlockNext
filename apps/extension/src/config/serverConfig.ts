@@ -32,9 +32,7 @@ export function addMirrorServerAddress(addresses: string[], address: string): st
 
 export function removeMirrorServerAddress(addresses: string[], address: string): string[] {
     const normalizedAddress = normalizeServerAddress(address);
-    return addresses.filter(
-        (configuredAddress) => normalizeServerAddress(configuredAddress) !== normalizedAddress
-    );
+    return addresses.filter((configuredAddress) => normalizeServerAddress(configuredAddress) !== normalizedAddress);
 }
 
 export function isMergeableHashRequest(type: string, endpoint: string): boolean {

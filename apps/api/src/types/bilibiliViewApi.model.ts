@@ -64,7 +64,6 @@ export interface BilibiliVideoDetailView {
     is_story_play: number;
 }
 
-
 /**
  * uploader of videos
  */
@@ -89,7 +88,6 @@ export interface BilibiliStaff extends BilibiliOwner {
     follower: number;
     label_style: number;
 }
-
 
 interface Vip {
     type: number;

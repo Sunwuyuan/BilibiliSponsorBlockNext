@@ -58,11 +58,16 @@ export async function postSegmentShift(req: Request, res: Response): Promise<Res
     let userID = req.body.userID;
 
     // Check input data is valid
-    if (typeof videoID !== "string" || !videoID
-        || typeof userID !== "string" || !userID
-        || !isStrictFiniteNumber(req.body.startTime) || !isStrictFiniteNumber(req.body.endTime)
-        || startTime < 0 || endTime <= startTime
-        || (cid !== undefined && (typeof cid !== "string" || !cid || !validateCid(cid).pass))
+    if (
+        typeof videoID !== "string" ||
+        !videoID ||
+        typeof userID !== "string" ||
+        !userID ||
+        !isStrictFiniteNumber(req.body.startTime) ||
+        !isStrictFiniteNumber(req.body.endTime) ||
+        startTime < 0 ||
+        endTime <= startTime ||
+        (cid !== undefined && (typeof cid !== "string" || !cid || !validateCid(cid).pass))
     ) {
         return res.status(400).json({
             message: "Bad Format",
@@ -81,7 +86,11 @@ export async function postSegmentShift(req: Request, res: Response): Promise<Res
 
     let wroteSegments = false;
     try {
-        const segments: { startTime: number; endTime: number; UUID: string; cid: string }[] = await db.prepare("all", 'SELECT "startTime", "endTime", "UUID", "cid" FROM "sponsorTimes" WHERE "videoID" = ? AND "service" = ?', [videoID, Service.YouTube]);
+        const segments: { startTime: number; endTime: number; UUID: string; cid: string }[] = await db.prepare(
+            "all",
+            'SELECT "startTime", "endTime", "UUID", "cid" FROM "sponsorTimes" WHERE "videoID" = ? AND "service" = ?',
+            [videoID, Service.YouTube],
+        );
         if (cid === undefined && new Set(segments.map((segment) => segment.cid)).size > 1) {
             return res.status(400).json({ message: "cid is required for a multi-part video" });
         }
@@ -96,15 +105,23 @@ export async function postSegmentShift(req: Request, res: Response): Promise<Res
             switch (result.action) {
                 case ACTION_UPDATE:
                     wroteSegments = true;
-                    await db.prepare("run", 'UPDATE "sponsorTimes" SET "startTime" = ?, "endTime" = ? WHERE "UUID" = ?', [result.segment.startTime, result.segment.endTime, result.segment.UUID]);
+                    await db.prepare("run", 'UPDATE "sponsorTimes" SET "startTime" = ?, "endTime" = ? WHERE "UUID" = ?', [
+                        result.segment.startTime,
+                        result.segment.endTime,
+                        result.segment.UUID,
+                    ]);
                     break;
                 case ACTION_REMOVE:
                     wroteSegments = true;
-                    await db.prepare("run", 'UPDATE "sponsorTimes" SET "startTime" = ?, "endTime" = ?, "votes" = -2 WHERE "UUID" = ?', [result.segment.startTime, result.segment.endTime, result.segment.UUID]);
+                    await db.prepare("run", 'UPDATE "sponsorTimes" SET "startTime" = ?, "endTime" = ?, "votes" = -2 WHERE "UUID" = ?', [
+                        result.segment.startTime,
+                        result.segment.endTime,
+                        result.segment.UUID,
+                    ]);
                     break;
             }
         }
-    } catch (err) /* istanbul ignore next */  {
+    } catch (err) /* istanbul ignore next */ {
         Logger.error(err as string);
         return res.sendStatus(500);
     } finally {

@@ -15,10 +15,21 @@ import {
     WhitelistedChannel,
 } from "./types";
 import { Keybind, ProtoConfig, keybindEquals } from "./config/config";
-import { migrateServerPreferences, normalizeServerPreferences, ServerPreferences, OfficialServers } from "./config/officialServers";
+import {
+    migrateServerPreferences,
+    normalizeServerPreferences,
+    ServerPreferences,
+    OfficialServers,
+} from "./config/officialServers";
 import { migrateSkipRulesRollout, SkipRulesRollout, SkipRulesNotice } from "./config/skipRulesRollout";
 import { migrateCategorySelections } from "./config/categoryConfig";
-import { decodeBarColors, encodeBarColors, decodeDynamicSponsorColors, encodeDynamicSponsorColors, RuntimeColors } from "./config/categoryColors";
+import {
+    decodeBarColors,
+    encodeBarColors,
+    decodeDynamicSponsorColors,
+    encodeDynamicSponsorColors,
+    RuntimeColors,
+} from "./config/categoryColors";
 import { HashedValue } from "./utils/hash";
 import {
     DynamicSponsorRegexRule,
@@ -55,8 +66,8 @@ interface SBConfig {
     skipRulesRollout: SkipRulesRollout;
     skipRulesNotice: SkipRulesNotice;
     previewIncludeOtherSegments: boolean;
-    skipResumeAction: 'continue' | 'manual';
-    speedUpResumeAction: 'continue' | 'manual';
+    skipResumeAction: "continue" | "manual";
+    speedUpResumeAction: "continue" | "manual";
     speedUpPlaybackRate: number;
     enableDanmakuSkip: boolean;
     enableAutoSkipDanmakuSkip: boolean;
@@ -184,7 +195,6 @@ interface SBConfig {
         "preview-filler": PreviewBarOption;
     };
 
-
     //动态主页UP主贴片广告
     dynamicSponsorSelections: DynamicSponsorSelection[];
     dynamicSponsorTypes: {
@@ -198,7 +208,7 @@ export type VideoDownvotes = { segments: { uuid: HashedValue; hidden: SponsorHid
 
 interface SBStorage {
     legacyAccountSelected: boolean;
-    signingAccount: {key: string; user: string; server: string} | null;
+    signingAccount: { key: string; user: string; server: string } | null;
     contributionCalendarNewDismissed: boolean;
     officialServers: OfficialServers | null;
     /* VideoID prefixes to UUID prefixes */
@@ -232,8 +242,10 @@ class ConfigClass extends ProtoConfig<SBConfig, SBStorage> {
     protected normalizeSyncValue(key: string, value: unknown): unknown {
         if (value === undefined) return value;
         if (key === "barTypes") return decodeBarColors(value, this.syncDefaults.barTypes);
-        if (key === "dynamicSponsorTypes") return decodeDynamicSponsorColors(value, this.syncDefaults.dynamicSponsorTypes);
-        if (key === "serverPreferences" && value !== null) return normalizeServerPreferences(value as ServerPreferences);
+        if (key === "dynamicSponsorTypes")
+            return decodeDynamicSponsorColors(value, this.syncDefaults.dynamicSponsorTypes);
+        if (key === "serverPreferences" && value !== null)
+            return normalizeServerPreferences(value as ServerPreferences);
         return value;
     }
 
@@ -288,7 +300,9 @@ function migrateOldSyncFormats(config: SBConfig, initialSyncKeys: ReadonlySet<st
 
     if (!initialSyncKeys.has("serverPreferences") || !config.serverPreferences) {
         config.serverPreferences = migrateServerPreferences(
-            config.serverAddress, config.mirrorServerAddresses, initialSyncKeys.has("mirrorServerAddresses")
+            config.serverAddress,
+            config.mirrorServerAddresses,
+            initialSyncKeys.has("mirrorServerAddresses"),
         );
     }
 
@@ -425,8 +439,8 @@ const syncDefaults = {
     skipRulesRollout: "pending" as SkipRulesRollout,
     skipRulesNotice: "unseen" as SkipRulesNotice,
     previewIncludeOtherSegments: false,
-    skipResumeAction: 'continue' as const,
-    speedUpResumeAction: 'continue' as const,
+    skipResumeAction: "continue" as const,
+    speedUpResumeAction: "continue" as const,
     speedUpPlaybackRate: 2,
 
     // danmaku skip
@@ -457,7 +471,13 @@ const syncDefaults = {
     invidiousInstances: ["invidious.snopyta.org"], // leave as default
     serverAddress: CompileConfig.serverAddress,
     mirrorServerAddresses: CompileConfig.mirrorServerAddresses,
-    serverPreferences: { migratedFrom: "0.16.0" as const, primary: null, followOfficial: true, excludedIds: [], added: [] },
+    serverPreferences: {
+        migratedFrom: "0.16.0" as const,
+        primary: null,
+        followOfficial: true,
+        excludedIds: [],
+        added: [],
+    },
     minDuration: 0,
     skipNoticeDuration: 4,
     skipNoticeDurationBefore: 3,
@@ -701,7 +721,7 @@ const syncDefaults = {
             color: "#a6634a",
             opacity: "0.7",
         },
-    }
+    },
 };
 
 const localDefaults = {

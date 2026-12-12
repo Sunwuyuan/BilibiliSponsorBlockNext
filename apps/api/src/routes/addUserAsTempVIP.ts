@@ -15,14 +15,14 @@ interface AddUserAsTempVIPRequest extends Request {
         adminUserID: string;
         enabled: string;
         channelVideoID: string;
-    }
+    };
 }
 
-const getChannelInfo = async (videoID: VideoID): Promise<{id: string | null, name: string | null }> => {
+const getChannelInfo = async (videoID: VideoID): Promise<{ id: string | null; name: string | null }> => {
     const videoInfo = await getVideoDetails(videoID);
     return {
         id: videoInfo?.authorId,
-        name: videoInfo?.authorName
+        name: videoInfo?.authorName,
     };
 };
 
@@ -33,7 +33,7 @@ export async function addUserAsTempVIP(req: AddUserAsTempVIPRequest, res: Respon
     const enabled = req.query?.enabled === "true";
     const channelVideoID = req.query?.channelVideoID as VideoID;
 
-    if ((!userID || !adminUserID || (!channelVideoID && enabled))) {
+    if (!userID || !adminUserID || (!channelVideoID && enabled)) {
         // invalid request
         return res.sendStatus(400);
     }
@@ -66,7 +66,7 @@ export async function addUserAsTempVIP(req: AddUserAsTempVIPRequest, res: Respon
             await privateDB.prepare(
                 "run",
                 `INSERT INTO "tempVipLog" ("issuerUserID", "targetUserID", "enabled", "updatedAt") VALUES (?, ?, ?, ?)`,
-                [adminUserID, userID, + enabled, startTime]
+                [adminUserID, userID, +enabled, startTime],
             );
             return res.status(200).send(`Temp VIP added on channel ${channelInfo?.name}`);
         } catch (e) {
@@ -79,7 +79,7 @@ export async function addUserAsTempVIP(req: AddUserAsTempVIPRequest, res: Respon
         await privateDB.prepare(
             "run",
             `INSERT INTO "tempVipLog" ("issuerUserID", "targetUserID", "enabled", "updatedAt") VALUES (?, ?, ?, ?)`,
-            [adminUserID, userID, + enabled, startTime]
+            [adminUserID, userID, +enabled, startTime],
         );
         return res.status(200).send(`Temp VIP removed`);
     } catch (e) {

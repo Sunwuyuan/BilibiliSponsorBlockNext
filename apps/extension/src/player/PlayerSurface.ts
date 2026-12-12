@@ -28,12 +28,18 @@ abstract class DomPlayerSurface implements PlayerSurface {
     abstract readonly supportsSubmission: boolean;
     constructor(readonly document: Document) {}
 
-    get window(): Window { return this.document.defaultView; }
+    get window(): Window {
+        return this.document.defaultView;
+    }
 
     findVideo(): HTMLVideoElement | null {
-        return Array.from(this.document.querySelectorAll<HTMLVideoElement>(this.videoSelector))
-            .find(video => !video.classList.contains("bpx-player-seamless-replacement") &&
-                !video.closest(".v-recommend-inline-player")) ?? null;
+        return (
+            Array.from(this.document.querySelectorAll<HTMLVideoElement>(this.videoSelector)).find(
+                (video) =>
+                    !video.classList.contains("bpx-player-seamless-replacement") &&
+                    !video.closest(".v-recommend-inline-player"),
+            ) ?? null
+        );
     }
 
     overlayHost(video: HTMLVideoElement): HTMLElement | null {
@@ -63,7 +69,9 @@ class PagePlayerSurface extends DomPlayerSurface {
     }
 
     // The manifest already injects the styles into the original page.
-    mountStyles(): () => void { return () => undefined; }
+    mountStyles(): () => void {
+        return () => undefined;
+    }
 }
 
 /** Document PiP adopts the video area, leaving the original player controls behind. */
@@ -73,11 +81,14 @@ class DocumentPipPlayerSurface extends DomPlayerSurface {
     readonly videoSelector = ".bpx-player-video-area video";
     readonly timeline = new DocumentPipTimelineAdapter(this.document);
 
-    protected bottomInset(): number { return 12; }
+    protected bottomInset(): number {
+        return 12;
+    }
 
     mountStyles(css: string): () => void {
         const head = this.document.head;
-        const style = head.querySelector<HTMLStyleElement>("style[data-sb-player-surface]") ??
+        const style =
+            head.querySelector<HTMLStyleElement>("style[data-sb-player-surface]") ??
             this.document.createElement("style");
         // Reinjected bundles have independent module state. Transfer ownership in
         // the DOM so delayed cleanup from an older instance cannot remove this style.
@@ -87,10 +98,13 @@ class DocumentPipPlayerSurface extends DomPlayerSurface {
         style.textContent = css;
         // Install synchronously on entry, before the site adopts any extension UI.
         // Keep it after the site's subsequent stylesheet copies and resets.
-        const append = () => { if (head.lastChild !== style) head.appendChild(style); };
+        const append = () => {
+            if (head.lastChild !== style) head.appendChild(style);
+        };
         append();
         const observer = new MutationObserver(() => {
-            if (ownsStyle()) append(); else observer.disconnect();
+            if (ownsStyle()) append();
+            else observer.disconnect();
         });
         observer.observe(head, { childList: true });
         return () => {
@@ -103,7 +117,7 @@ class DocumentPipPlayerSurface extends DomPlayerSurface {
 const surfaces = new WeakMap<Document, PlayerSurface>();
 
 export function getPlayerSurface(element: Node = document): PlayerSurface {
-    const owner = element.nodeType === 9 ? element as Document : element.ownerDocument;
+    const owner = element.nodeType === 9 ? (element as Document) : element.ownerDocument;
     let surface = surfaces.get(owner);
     if (!surface) {
         surface = owner === document ? new PagePlayerSurface(owner) : new DocumentPipPlayerSurface(owner);
@@ -115,9 +129,7 @@ export function getPlayerSurface(element: Node = document): PlayerSurface {
 /** Prefer the active external player; native video-only PiP keeps the page surface. */
 export function getPlayerSurfaces(): PlayerSurface[] {
     const pip = documentPip()?.window;
-    return pip && !pip.closed
-        ? [getPlayerSurface(pip.document), getPlayerSurface()]
-        : [getPlayerSurface()];
+    return pip && !pip.closed ? [getPlayerSurface(pip.document), getPlayerSurface()] : [getPlayerSurface()];
 }
 
 /** Attach document-level resources once, including PiP already open at initialization. */
@@ -140,6 +152,6 @@ export function observePlayerSurfaces(attach: (surface: PlayerSurface) => () => 
     getPlayerSurfaces().forEach(mount);
     return () => {
         pip?.removeEventListener("enter", enter);
-        [...mounted.values()].forEach(remove => remove());
+        [...mounted.values()].forEach((remove) => remove());
     };
 }

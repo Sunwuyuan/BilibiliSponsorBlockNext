@@ -9,11 +9,13 @@ function loadConfig(input: object, environment: Record<string, string> = {}) {
     try {
         fs.writeFileSync(path.join(directory, "config.json"), JSON.stringify(input));
         const modulePath = path.resolve("dist/src/config.js");
-        return JSON.parse(execFileSync(process.execPath, ["-e", `process.stdout.write(JSON.stringify(require(${JSON.stringify(modulePath)}).config))`], {
-            cwd: directory,
-            env: { PATH: process.env.PATH, ...environment },
-            encoding: "utf8",
-        }));
+        return JSON.parse(
+            execFileSync(process.execPath, ["-e", `process.stdout.write(JSON.stringify(require(${JSON.stringify(modulePath)}).config))`], {
+                cwd: directory,
+                env: { PATH: process.env.PATH, ...environment },
+                encoding: "utf8",
+            }),
+        );
     } finally {
         fs.rmSync(directory, { recursive: true, force: true });
     }
@@ -21,15 +23,19 @@ function loadConfig(input: object, environment: Record<string, string> = {}) {
 
 describe("nested configuration defaults", () => {
     it("preserves an API relay configured in JSON when Compose overrides are empty", () => {
-        const result = loadConfig({ mode: "production", bilibiliApiURL: "http://relay.example.test:18080", bilibiliFallbackApiURL: "" },
-            { bilibiliApiURL: "", bilibiliFallbackApiURL: "" });
+        const result = loadConfig(
+            { mode: "production", bilibiliApiURL: "http://relay.example.test:18080", bilibiliFallbackApiURL: "" },
+            { bilibiliApiURL: "", bilibiliFallbackApiURL: "" },
+        );
         assert.strictEqual(result.bilibiliApiURL, "http://relay.example.test:18080");
         assert.strictEqual(result.bilibiliFallbackApiURL, "");
     });
     it("uses explicit API environment overrides in both deployment modes", () => {
         for (const mode of ["production", "mirror"]) {
-            const result = loadConfig({ mode, bilibiliApiURL: "https://api.bilibili.com" },
-                { bilibiliApiURL: "http://relay.example.test:18080" });
+            const result = loadConfig(
+                { mode, bilibiliApiURL: "https://api.bilibili.com" },
+                { bilibiliApiURL: "http://relay.example.test:18080" },
+            );
             assert.strictEqual(result.bilibiliApiURL, "http://relay.example.test:18080");
             assert.strictEqual(result.bilibiliFallbackApiURL, "");
         }
@@ -47,7 +53,12 @@ describe("nested configuration defaults", () => {
         });
     }
     it("preserves explicit values, arrays and disabled optional configuration", () => {
-        const result = loadConfig({ mode: "test", redis: { enabled: false, expiryTime: 10, clientCacheSize: 0 }, categoryList: ["sponsor"], crons: null });
+        const result = loadConfig({
+            mode: "test",
+            redis: { enabled: false, expiryTime: 10, clientCacheSize: 0 },
+            categoryList: ["sponsor"],
+            crons: null,
+        });
         assert.strictEqual(result.redis.expiryTime, 10);
         assert.strictEqual(result.redis.clientCacheSize, 0);
         assert.strictEqual(result.redis.enabled, false);

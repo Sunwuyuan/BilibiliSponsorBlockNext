@@ -14,7 +14,7 @@ import * as PortVotes from "../../src/routes/voteOnPortVideo";
 import * as VideoInfo from "../../src/dao/videoInfo";
 import { videoID, userID, insert, details, useMultiPartFixture } from "../utils/multiPartSegments";
 
-describe("port submission failure handling", function() {
+describe("port submission failure handling", function () {
     this.timeout(10000);
     const { videoDetails } = useMultiPartFixture();
     const sandbox = sinon.createSandbox();
@@ -22,16 +22,27 @@ describe("port submission failure handling", function() {
     let upstream: sinon.SinonStub;
     let unlock: sinon.SinonSpy;
     const segments = [10, 30].map((start, index) => ({
-        UUID: `port-source-${index}`, segment: [start, start + 10], category: "sponsor",
-        actionType: "skip", description: "", videoDuration: 100, votes: 7, locked: false,
+        UUID: `port-source-${index}`,
+        segment: [start, start + 10],
+        category: "sponsor",
+        actionType: "skip",
+        description: "",
+        videoDuration: 100,
+        votes: 7,
+        locked: false,
     })) as Segment[];
 
     const post = () => client.post("/api/portVideo", body, { validateStatus: () => true });
     const counts = async () => {
         const result: number[] = [];
         for (const adapter of [db, privateDB]) {
-            for (const [table, column] of [["portVideo", "bvID"], ["sponsorTimes", "videoID"]]) {
-                const row = await adapter.prepare("get", `SELECT count(*) AS count FROM "${table}" WHERE "${column}" = ? AND "cid" = '1'`, [videoID]);
+            for (const [table, column] of [
+                ["portVideo", "bvID"],
+                ["sponsorTimes", "videoID"],
+            ]) {
+                const row = await adapter.prepare("get", `SELECT count(*) AS count FROM "${table}" WHERE "${column}" = ? AND "cid" = '1'`, [
+                    videoID,
+                ]);
                 result.push(row.count);
             }
         }
@@ -87,20 +98,28 @@ describe("port submission failure handling", function() {
         assert.deepStrictEqual(await counts(), [0, 0, 0, 0]);
     });
 
-    for (const [duration, expected] of [[101.999, 200], [102, 400], [98, 400]]) {
+    for (const [duration, expected] of [
+        [101.999, 200],
+        [102, 400],
+        [98, 400],
+    ]) {
         it(`preserves the strict two-second duration boundary for ${duration}`, async () => {
             const response = await client.post("/api/portVideo", { ...body, biliDuration: duration }, { validateStatus: () => true });
             assert.strictEqual(response.status, expected);
             assert.deepStrictEqual(await counts(), expected === 200 ? [1, 2, 1, 2] : [0, 0, 0, 0]);
             if (expected === 200) {
-                const row = await db.prepare("get", `SELECT "videoDuration" FROM "sponsorTimes" WHERE "videoID" = ? AND "cid" = '1'`, [videoID]);
+                const row = await db.prepare("get", `SELECT "videoDuration" FROM "sponsorTimes" WHERE "videoID" = ? AND "cid" = '1'`, [
+                    videoID,
+                ]);
                 assert.strictEqual(row.videoDuration, duration);
             }
         });
     }
 
     it("resolves an omitted CID only when the video has one page", async () => {
-        videoDetails().withArgs(videoID).resolves(details([100]));
+        videoDetails()
+            .withArgs(videoID)
+            .resolves(details([100]));
         const response = await client.post("/api/portVideo", { ...body, cid: undefined });
         assert.strictEqual(response.status, 200);
         assert.strictEqual(response.data.cid, "1");
@@ -180,8 +199,13 @@ describe("port submission failure handling", function() {
             const response = await post();
             assert.strictEqual(response.status, 200);
             assert.deepStrictEqual(await counts(), [1, 2, 1, 2]);
-            const rows = await db.prepare("all", `SELECT "cid", "votes", "locked", "videoDuration", "portUUID" FROM "sponsorTimes" WHERE "videoID" = ? AND "cid" = '1'`, [videoID]);
-            for (const row of rows) assert.deepStrictEqual(row, { cid: "1", votes: 0, locked: Number(vip), videoDuration: 100, portUUID: response.data.UUID });
+            const rows = await db.prepare(
+                "all",
+                `SELECT "cid", "votes", "locked", "videoDuration", "portUUID" FROM "sponsorTimes" WHERE "videoID" = ? AND "cid" = '1'`,
+                [videoID],
+            );
+            for (const row of rows)
+                assert.deepStrictEqual(row, { cid: "1", votes: 0, locked: Number(vip), videoDuration: 100, portUUID: response.data.UUID });
             const other = await db.prepare("get", `SELECT "hidden", "videoDuration" FROM "sponsorTimes" WHERE "UUID" = 'port-other-page'`);
             assert.deepStrictEqual(other, { hidden: 0, videoDuration: 200 });
         });
@@ -199,8 +223,10 @@ describe("port submission failure handling", function() {
 
     (db instanceof Postgres ? describe : describe.skip)("PostgreSQL rollback", () => {
         const targets = [
-            ["public", "portVideo", "bvID"], ["private", "portVideo", "bvID"],
-            ["public", "sponsorTimes", "videoID"], ["private", "sponsorTimes", "videoID"],
+            ["public", "portVideo", "bvID"],
+            ["private", "portVideo", "bvID"],
+            ["public", "sponsorTimes", "videoID"],
+            ["private", "sponsorTimes", "videoID"],
         ];
         async function removeFailure() {
             for (const [schema, table] of targets) {
@@ -217,11 +243,17 @@ describe("port submission failure handling", function() {
         });
 
         it("rolls back all writes if a deferred constraint fails at COMMIT", async () => {
-            await db.prepare("run", `CREATE FUNCTION public.bsb_test_port_failure() RETURNS trigger LANGUAGE plpgsql AS $$
-                BEGIN RAISE EXCEPTION 'deferred port failure'; END $$`);
-            await db.prepare("run", `CREATE CONSTRAINT TRIGGER bsb_test_port_failure
+            await db.prepare(
+                "run",
+                `CREATE FUNCTION public.bsb_test_port_failure() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN RAISE EXCEPTION 'deferred port failure'; END $$`,
+            );
+            await db.prepare(
+                "run",
+                `CREATE CONSTRAINT TRIGGER bsb_test_port_failure
                 AFTER INSERT ON private."portVideo" DEFERRABLE INITIALLY DEFERRED
-                FOR EACH ROW EXECUTE FUNCTION public.bsb_test_port_failure()`);
+                FOR EACH ROW EXECUTE FUNCTION public.bsb_test_port_failure()`,
+            );
             const cache = sandbox.spy(QueryCacher, "clearPortVideoCache");
             assert.strictEqual((await post()).status, 500);
             assert.deepStrictEqual(await counts(), [0, 0, 0, 0]);
@@ -234,15 +266,21 @@ describe("port submission failure handling", function() {
         for (const [schema, table, column] of targets) {
             it(`rolls back all four groups when ${schema}.${table} insert fails, then permits a retry`, async () => {
                 // Execute real SQL, failing after an insert rather than mocking the transaction.
-                await db.prepare("run", `CREATE FUNCTION public.bsb_test_port_failure() RETURNS trigger LANGUAGE plpgsql AS $$
+                await db.prepare(
+                    "run",
+                    `CREATE FUNCTION public.bsb_test_port_failure() RETURNS trigger LANGUAGE plpgsql AS $$
                     BEGIN
                         IF NEW."${column}" = '${videoID}' AND NEW."cid" = '1' THEN
                             RAISE EXCEPTION 'injected port insert failure';
                         END IF;
                         RETURN NEW;
-                    END $$`);
-                await db.prepare("run", `CREATE TRIGGER bsb_test_port_failure AFTER INSERT ON ${schema}."${table}"
-                    FOR EACH ROW EXECUTE FUNCTION public.bsb_test_port_failure()`);
+                    END $$`,
+                );
+                await db.prepare(
+                    "run",
+                    `CREATE TRIGGER bsb_test_port_failure AFTER INSERT ON ${schema}."${table}"
+                    FOR EACH ROW EXECUTE FUNCTION public.bsb_test_port_failure()`,
+                );
                 const portCache = sandbox.spy(QueryCacher, "clearPortVideoCache");
                 const segmentCache = sandbox.spy(Cache, "invalidateSegmentCaches");
                 assert.strictEqual((await post()).status, 500);

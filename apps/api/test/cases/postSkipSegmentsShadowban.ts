@@ -10,7 +10,8 @@ describe("postSkipSegments - shadowban", () => {
     const shadowBanVideoID1 = "postSkipBan1";
     const shadowBanVideoID2 = "postSkipBan2";
 
-    const queryDatabaseShadowhidden = (videoID: string) => db.prepare("get", `SELECT "startTime", "endTime", "shadowHidden", "userID" FROM "sponsorTimes" WHERE "videoID" = ?`, [videoID]);
+    const queryDatabaseShadowhidden = (videoID: string) =>
+        db.prepare("get", `SELECT "startTime", "endTime", "shadowHidden", "userID" FROM "sponsorTimes" WHERE "videoID" = ?`, [videoID]);
 
     before(async () => {
         await db.prepare("run", `INSERT INTO "shadowBannedUsers" ("userID") VALUES(?)`, [banUser01Hash]);
@@ -23,21 +24,21 @@ describe("postSkipSegments - shadowban", () => {
             startTime: 0,
             endTime: 10,
             category: "sponsor",
-            userID: banUser01
+            userID: banUser01,
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
                 const row = await queryDatabaseShadowhidden(videoID);
                 const expected = {
                     startTime: 0,
                     endTime: 10,
                     shadowHidden: 1,
-                    userID: banUser01Hash
+                    userID: banUser01Hash,
                 };
                 assert.deepStrictEqual(row, expected);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should not add full segments to database if user if shadowbanned", (done) => {
@@ -48,14 +49,14 @@ describe("postSkipSegments - shadowban", () => {
             endTime: 0,
             category: "sponsor",
             actionType: "full",
-            userID: banUser01
+            userID: banUser01,
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
                 const row = await queryDatabaseShadowhidden(videoID);
                 assert.strictEqual(row, undefined);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 });

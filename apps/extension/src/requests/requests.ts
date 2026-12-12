@@ -35,7 +35,7 @@ export async function asyncRequestToServer(
     address: string,
     data = {},
     ignoreServerCache = false,
-    customHeaders = {}
+    customHeaders = {},
 ): Promise<FetchResponse> {
     // Only add cache-related headers when explicitly skipping cache to avoid CORS preflight
     const headers = ignoreServerCache
@@ -65,6 +65,6 @@ export function sendRequestToServer(type: string, address: string, callback?: (r
         },
         (response) => {
             callback(response);
-        }
+        },
     );
 }

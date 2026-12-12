@@ -16,7 +16,7 @@ import { db } from "../../src/databases/databases";
 const validateEtag = (expected: string, actual: string): boolean => {
     const [actualHashType, actualHashKey, actualService] = actual.split(";");
     const [expectedHashType, expectedHashKey, expectedService] = expected.split(";");
-    return (actualHashType === expectedHashType) && (actualHashKey === expectedHashKey) && (actualService === expectedService);
+    return actualHashType === expectedHashType && actualHashKey === expectedHashKey && actualService === expectedService;
 };
 
 describe("ETag cache failure fallback", () => {
@@ -33,7 +33,9 @@ describe("ETag cache failure fallback", () => {
             assert.strictEqual(response.data.length, 1);
             assert.strictEqual(response.data[0].UUID, "etag-fallback-segment");
             assert.strictEqual(response.headers.etag, undefined);
-        } finally { failure.restore(); }
+        } finally {
+            failure.restore();
+        }
     });
 
     it("still returns an error when both Redis and the actual database query fail", async () => {
@@ -43,7 +45,10 @@ describe("ETag cache failure fallback", () => {
             const response = await client.get("/api/skipSegments", { params, headers, validateStatus: () => true });
             assert.strictEqual(response.status, 500);
             sinon.assert.calledOnce(dbFailure);
-        } finally { redisFailure.restore(); dbFailure.restore(); }
+        } finally {
+            redisFailure.restore();
+            dbFailure.restore();
+        }
     });
 
     it("ignores an incomplete recognised ETag and continues the query", async () => {
@@ -60,7 +65,12 @@ describe("ETag cache failure fallback", () => {
         assert.strictEqual(response.data, "");
     });
 
-    for (const tag of ['W/"skipSegments;test;YouTube;1"', '"unknown;test;YouTube;1"', '"skipSegments;;YouTube;1"', '"skipSegments;test;YouTube;not-a-number"']) {
+    for (const tag of [
+        'W/"skipSegments;test;YouTube;1"',
+        '"unknown;test;YouTube;1"',
+        '"skipSegments;;YouTube;1"',
+        '"skipSegments;test;YouTube;not-a-number"',
+    ]) {
         it(`continues the actual query for unsupported or malformed condition ${tag}`, async () => {
             await insert("etag-edge-segment", "1", 100, 1);
             const response = await client.get("/api/skipSegments", { params, headers: { "If-None-Match": tag } });
@@ -90,40 +100,41 @@ describe("ETag cache failure fallback", () => {
             });
             assert.strictEqual(response.status, 200);
             assert.strictEqual(response.data[0].segments[0].UUID, "etag-prefix-segment");
-        } finally { failure.restore(); }
+        } finally {
+            failure.restore();
+        }
     });
 });
 
 describe("eTag", () => {
-    before(function() {
+    before(function () {
         if (!config.redis?.enabled) this.skip();
     });
 
     const endpoint = "/etag";
     it("Should reject weak etag", () => {
         const etagKey = `W/test-etag-${genRandom()}`;
-        return client.get(endpoint, { headers: { "If-None-Match": etagKey } })
-            .then(res => assert.strictEqual(res.status, 404));
+        return client.get(endpoint, { headers: { "If-None-Match": etagKey } }).then((res) => assert.strictEqual(res.status, 404));
     });
 });
 
 describe("304 etag validation", () => {
-    before(function() {
+    before(function () {
         if (!config.redis?.enabled) this.skip();
     });
 
     const endpoint = "/etag";
     for (const hashType of ["skipSegments", "skipSegmentsHash", "videoLabel", "videoLabelHash"] as const) {
         it(`${hashType} etag should return 304`, async () => {
-            const hashKey = hashType === "videoLabelHash"
-                ? getHash(`${genRandom()}${hashType}`, 1).substring(0, 4)
-                : `${genRandom}${hashType}`;
+            const hashKey =
+                hashType === "videoLabelHash" ? getHash(`${genRandom()}${hashType}`, 1).substring(0, 4) : `${genRandom}${hashType}`;
             const prefix = (hashType === "skipSegments" ? getHash(hashKey, 1).substring(0, 4) : hashKey) as VideoIDHash;
-            const redisKey = hashType === "skipSegments" || hashType === "skipSegmentsHash"
-                ? skipSegmentsHashKey(prefix, Service.YouTube)
-                : hashType === "videoLabel"
-                    ? videoLabelsKey(hashKey as VideoID, Service.YouTube)
-                    : videoLabelsHashKey(prefix, Service.YouTube);
+            const redisKey =
+                hashType === "skipSegments" || hashType === "skipSegmentsHash"
+                    ? skipSegmentsHashKey(prefix, Service.YouTube)
+                    : hashType === "videoLabel"
+                      ? videoLabelsKey(hashKey as VideoID, Service.YouTube)
+                      : videoLabelsHashKey(prefix, Service.YouTube);
             await redis.setEx(redisKey, 8400, "test");
             const etagKey = await getEtag(hashType, hashKey as VideoID, Service.YouTube);
 
@@ -146,7 +157,7 @@ describe("304 etag validation", () => {
 
     it(`other etag type should not return 304`, () => {
         const etagKey = `"invalidHashType;${genRandom};YouTube;${Date.now()}"`;
-        return client.get(endpoint, { headers: { "If-None-Match": etagKey } }).then(res => {
+        return client.get(endpoint, { headers: { "If-None-Match": etagKey } }).then((res) => {
             assert.strictEqual(res.status, 404);
         });
     });

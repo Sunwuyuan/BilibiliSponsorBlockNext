@@ -9,7 +9,9 @@ describe("Redis request recovery", () => {
     it("shares a failed read and allows the next request to retry", async () => {
         const failure = new Error("temporary Redis failure");
         let rejectRead!: (reason: Error) => void;
-        const pending = new Promise<string>((_, reject) => { rejectRead = reject; });
+        const pending = new Promise<string>((_, reject) => {
+            rejectRead = reject;
+        });
         const get = sinon.stub(redis, "get");
         get.onFirstCall().returns(pending);
         get.onSecondCall().resolves(null);
@@ -66,7 +68,11 @@ describe("Redis request boundaries", () => {
             config.redis.useCompression = compression;
             const encoded = compression ? (await lz4.compress(Buffer.from("value"))).toString("base64") : "value";
             let finish!: (value: string) => void;
-            const get = sandbox.stub(redis, "get").returns(new Promise<string>((resolve) => { finish = resolve; }));
+            const get = sandbox.stub(redis, "get").returns(
+                new Promise<string>((resolve) => {
+                    finish = resolve;
+                }),
+            );
             const key = `edge-success-${compression}`;
             const requests = Array.from({ length: 50 }, () => redis.getWithCache(key));
             assert.strictEqual(get.callCount, 1);
@@ -81,13 +87,18 @@ describe("Redis request boundaries", () => {
             it(`allows fresh caching after invalidation during a ${outcome} read (compression=${compression})`, async () => {
                 config.redis.useCompression = compression;
                 const key = `reputation.edge-${compression}-${outcome}-${Date.now()}`;
-                const encode = async (value: string) => compression ? (await lz4.compress(Buffer.from(value))).toString("base64") : value;
+                const encode = async (value: string) => (compression ? (await lz4.compress(Buffer.from(value))).toString("base64") : value);
                 const stale = await encode("stale");
                 const fresh = await encode("fresh");
                 let finish!: (value: string) => void;
                 let fail!: (error: Error) => void;
                 const get = sandbox.stub(redis, "get");
-                get.onFirstCall().returns(new Promise<string>((resolve, reject) => { finish = resolve; fail = reject; }));
+                get.onFirstCall().returns(
+                    new Promise<string>((resolve, reject) => {
+                        finish = resolve;
+                        fail = reject;
+                    }),
+                );
                 get.onSecondCall().resolves(fresh);
                 const first = redis.getWithCache(key);
                 const checked = outcome === "failure" ? assert.rejects(first, /read failed/) : first;
@@ -109,10 +120,13 @@ describe("Redis request boundaries", () => {
 
     it("does not let a failed key block unrelated reads or repeated recovery", async () => {
         const get = sandbox.stub(redis, "get");
-        get.callsFake((key) => key === "edge-bad" ? Promise.reject(undefined) : Promise.resolve(null));
+        get.callsFake((key) => (key === "edge-bad" ? Promise.reject(undefined) : Promise.resolve(null)));
         for (let i = 0; i < 3; i++) {
             const results = await Promise.allSettled([redis.getWithCache("edge-bad"), redis.getWithCache("edge-good")]);
-            assert.deepStrictEqual(results, [{ status: "rejected", reason: undefined }, { status: "fulfilled", value: null }]);
+            assert.deepStrictEqual(results, [
+                { status: "rejected", reason: undefined },
+                { status: "fulfilled", value: null },
+            ]);
         }
         get.resolves(null);
         assert.strictEqual(await redis.getWithCache("edge-bad"), null);
@@ -134,11 +148,15 @@ describe("Redis request boundaries", () => {
         const key = `reputation.edge-decompress-${Date.now()}`;
         let finish!: (value: Buffer) => void;
         let started!: () => void;
-        const decoding = new Promise<void>((resolve) => { started = resolve; });
+        const decoding = new Promise<void>((resolve) => {
+            started = resolve;
+        });
         const decode = sandbox.stub(lz4, "uncompress");
         decode.onFirstCall().callsFake(() => {
             started();
-            return new Promise<Buffer>((resolve) => { finish = resolve; });
+            return new Promise<Buffer>((resolve) => {
+                finish = resolve;
+            });
         });
         decode.onSecondCall().resolves(Buffer.from("fresh"));
         const get = sandbox.stub(redis, "get").resolves("encoded");
@@ -157,7 +175,9 @@ describe("Redis request boundaries", () => {
     });
     it("does not create an unhandled rejection when every caller handles failure", async () => {
         const unhandled: unknown[] = [];
-        const listener = (reason: unknown) => { unhandled.push(reason); };
+        const listener = (reason: unknown) => {
+            unhandled.push(reason);
+        };
         process.on("unhandledRejection", listener);
         sandbox.stub(redis, "get").rejects(new Error("handled failure"));
         try {
@@ -191,5 +211,4 @@ describe("Redis request boundaries", () => {
             assert.strictEqual(fetch.callCount, overloaded ? 1 : 2);
         });
     }
-
 });

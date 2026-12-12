@@ -139,8 +139,9 @@ export function getActiveSpeedUpInfo(): { segments: SponsorTime[]; start: number
 export function getSpeedUpNoticeEnd(segments: SponsorTime[]): number | undefined {
     if (isRuleEngineEnabled()) return getRuleRuntime().deadline(segments);
     const context = session ?? pausedSession;
-    return context && context.segments.some(member => segments.some(segment => segment.UUID === member.UUID))
-        ? Math.max(...segments.map(segment => segment.segment[1])) : undefined;
+    return context && context.segments.some((member) => segments.some((segment) => segment.UUID === member.UUID))
+        ? Math.max(...segments.map((segment) => segment.segment[1]))
+        : undefined;
 }
 
 /** 是否已进入“距结尾不足 epsilon”的近尾区：startSpeedUp 据此拒绝启动，skipToTime 据此回退瞬时跳过。 */
@@ -159,7 +160,8 @@ export function shouldUseSpeedUp(segment: SponsorTime, ignoreManualCancel = fals
     if (!Config.config.enableSpeedUp) return false;
     if (contentState.channelWhitelisted) return false;
     if (segment.actionType !== ActionType.Skip) return false;
-    if (segment.source === 3) { // SponsorSourceType.Danmaku
+    if (segment.source === 3) {
+        // SponsorSourceType.Danmaku
         if (!Config.config.enableAutoSkipDanmakuSkip) return false;
     }
     // If user manually cancelled this UUID, don't speed up again while still inside segment
@@ -196,9 +198,10 @@ function scheduleCompletionCheck(): void {
         clearTimeout(active.completionTimeout);
         active.completionTimeout = null;
     }
-    const nextBoundary = Math.min(active.end - COMPLETION_EPSILON, ...active.segments
-        .flatMap(segment => segment.segment)
-        .filter(time => time > active.video.currentTime));
+    const nextBoundary = Math.min(
+        active.end - COMPLETION_EPSILON,
+        ...active.segments.flatMap((segment) => segment.segment).filter((time) => time > active.video.currentTime),
+    );
     const remainingVideoTime = nextBoundary - active.video.currentTime;
     // 最小 8ms：防 0ms 定时器链空转，同时把高倍速下越过结尾的过冲压到最低
     const delay = Math.max(8, (remainingVideoTime * 1000) / active.rate);
@@ -215,7 +218,7 @@ function findNestedMuteSegments(start: number, end: number): SponsorTime[] {
             s.actionType === ActionType.Mute &&
             (s.hidden === undefined || s.hidden === SponsorHideType.Visible) &&
             s.segment[0] < end &&
-            s.segment[1] > start
+            s.segment[1] > start,
     );
 }
 
@@ -272,12 +275,22 @@ function scheduleMuteTimers(): void {
         exitAt: now + msUntil(m.segment[1]),
     }));
     for (const w of muteState.windows) {
-        muteState.timers.push(setTimeout(() => {
-            if (session) applySpeedUpMute(session.video);
-        }, Math.max(0, w.entryAt - performance.now())));
-        muteState.timers.push(setTimeout(() => {
-            if (session && !isMuteWindowActive()) clearSpeedUpMute(session.video);
-        }, Math.max(0, w.exitAt - performance.now())));
+        muteState.timers.push(
+            setTimeout(
+                () => {
+                    if (session) applySpeedUpMute(session.video);
+                },
+                Math.max(0, w.entryAt - performance.now()),
+            ),
+        );
+        muteState.timers.push(
+            setTimeout(
+                () => {
+                    if (session && !isMuteWindowActive()) clearSpeedUpMute(session.video);
+                },
+                Math.max(0, w.exitAt - performance.now()),
+            ),
+        );
     }
 }
 
@@ -289,10 +302,21 @@ function updateSegmentNotices(active: SpeedUpSession, completed = false): void {
         const done = completed || active.video.currentTime >= segment.segment[1];
         if (active.noticeStates.get(segment.UUID) === done) continue;
         active.noticeStates.set(segment.UUID, done);
-        safeCommand(() => getContentApp().bus.emit(CONTENT_EVENTS.SKIP_NOTICE_REQUESTED, {
-            noticeKind: "skip", skippingSegments: [segment], autoSkip: done,
-            startReskip: false, updateOnly: done,
-        }, { source: "speedUpManager.segmentNotice" }), "segment notice");
+        safeCommand(
+            () =>
+                getContentApp().bus.emit(
+                    CONTENT_EVENTS.SKIP_NOTICE_REQUESTED,
+                    {
+                        noticeKind: "skip",
+                        skippingSegments: [segment],
+                        autoSkip: done,
+                        startReskip: false,
+                        updateOnly: done,
+                    },
+                    { source: "speedUpManager.segmentNotice" },
+                ),
+            "segment notice",
+        );
     }
 }
 
@@ -322,38 +346,56 @@ async function checkCompletion(): Promise<void> {
         // 先停机恢复再触发副作用，避免重入
         deactivate(true);
 
-        safeCommand(() => getContentApp().commands.execute("skip/recordSkipped", {
-            segments: completedSegments,
-            rate: completedRate,
-        }), "recordSkipped");
+        safeCommand(
+            () =>
+                getContentApp().commands.execute("skip/recordSkipped", {
+                    segments: completedSegments,
+                    rate: completedRate,
+                }),
+            "recordSkipped",
+        );
 
         // Emit completion events for UI (reuse skip executed semantics but as speedUp)
-        safeCommand(() => getContentApp().bus.emit(CONTENT_EVENTS.SKIP_EXECUTED, {
-            skipTime: [completedSegments[0].segment[0], completedEnd] as [number, number],
-            skippingSegments: completedSegments,
-            autoSkip: true,
-            openNotice: false,
-        }, { source: "speedUpManager.checkCompletion" }), "emit SKIP_EXECUTED");
+        safeCommand(
+            () =>
+                getContentApp().bus.emit(
+                    CONTENT_EVENTS.SKIP_EXECUTED,
+                    {
+                        skipTime: [completedSegments[0].segment[0], completedEnd] as [number, number],
+                        skippingSegments: completedSegments,
+                        autoSkip: true,
+                        openNotice: false,
+                    },
+                    { source: "speedUpManager.checkCompletion" },
+                ),
+            "emit SKIP_EXECUTED",
+        );
 
         // 已完成区间在此刻才标记：委托时过早标记会让手动取消后的同段 notice 被抑制。
         // 标记须先于重排，防止完成触发的调度对同一合并体重复弹 notice。
-        safeCommand(() => getContentApp().commands.execute("skip/markRangeExecuted", {
-            start: completedSegments[0].segment[0],
-            end: completedEnd,
-        }), "markRangeExecuted");
+        safeCommand(
+            () =>
+                getContentApp().commands.execute("skip/markRangeExecuted", {
+                    start: completedSegments[0].segment[0],
+                    end: completedEnd,
+                }),
+            "markRangeExecuted",
+        );
 
         // 以 completedEnd 为调度基准：高倍速下完成判定触发时实时 currentTime 可能已越过结尾
         // 零点几秒，用实时时间会把起点落在过冲点之前的紧邻下一段过滤掉（整段漏倍速）；
         // completedEnd 略滞后于实时时间，调度链会自然向前收敛。
-        safeCommand(() => getContentApp().commands.execute("skip/startSchedule", { currentTime: completedEnd }), "startSchedule");
+        safeCommand(
+            () => getContentApp().commands.execute("skip/startSchedule", { currentTime: completedEnd }),
+            "startSchedule",
+        );
         return;
     }
 
     // 回退到起点前 0.3s 以外、越过结尾 1s 以上、或循环回片头：均视为用户已离开区间。
     // 容差内的抖动（高倍速下的 timeupdate 粒度）不算。
-    const leftSegment = current < active.start - 0.3
-        || current > active.end + 1
-        || (video.loop && current < 0.2 && active.start > 1);
+    const leftSegment =
+        current < active.start - 0.3 || current > active.end + 1 || (video.loop && current < 0.2 && active.start > 1);
     if (leftSegment) {
         logDebug(`[SB SpeedUp] cancel - current ${current} outside ${active.start} -> ${active.end}`);
         await cancelSpeedUp(true, true);
@@ -389,15 +431,28 @@ function deactivate(restoreRate: boolean, manualSegments?: SponsorTime[]): void 
 }
 /** 广播快进状态（激活/暂停上下文）给 UI（notice 按钮显隐订阅此事件刷新）。 */
 function notifySpeedUpStateChange(): void {
-    safeCommand(() => getContentApp().bus.emit(CONTENT_EVENTS.SPEEDUP_STATE_CHANGED, {
-        active: session !== null,
-        pausedContext: pausedSession !== null,
-    }, { source: "speedUpManager" }), "emit SPEEDUP_STATE_CHANGED");
+    safeCommand(
+        () =>
+            getContentApp().bus.emit(
+                CONTENT_EVENTS.SPEEDUP_STATE_CHANGED,
+                {
+                    active: session !== null,
+                    pausedContext: pausedSession !== null,
+                },
+                { source: "speedUpManager" },
+            ),
+        "emit SPEEDUP_STATE_CHANGED",
+    );
 }
 
-export async function startSpeedUp(skippingSegments: SponsorTime[], skipTime: number[], forcedOriginalRate?: number, showNotices = true): Promise<boolean> {
+export async function startSpeedUp(
+    skippingSegments: SponsorTime[],
+    skipTime: number[],
+    forcedOriginalRate?: number,
+    showNotices = true,
+): Promise<boolean> {
     if (isRuleEngineEnabled()) {
-        skippingSegments.forEach(segment => getRuleRuntime().action({ kind: "resume-speed", id: segment.UUID }));
+        skippingSegments.forEach((segment) => getRuleRuntime().action({ kind: "resume-speed", id: segment.UUID }));
         return !!getRuleRuntime().speedInfo();
     }
     if (!skippingSegments?.length || !skipTime?.length) return false;
@@ -411,9 +466,10 @@ export async function startSpeedUp(skippingSegments: SponsorTime[], skipTime: nu
     const configuredRate = parseSpeedUpRate();
     // 链式启动时 video.playbackRate 是上一段的快进倍速，须以会话记录的原速为基准，
     // 否则叠加规则会翻倍，且结束后把用户原速抬高
-    const currentRate = typeof forcedOriginalRate === "number" && isFinite(forcedOriginalRate) && forcedOriginalRate > 0
-        ? forcedOriginalRate
-        : session?.originalRate ?? video.playbackRate;
+    const currentRate =
+        typeof forcedOriginalRate === "number" && isFinite(forcedOriginalRate) && forcedOriginalRate > 0
+            ? forcedOriginalRate
+            : (session?.originalRate ?? video.playbackRate);
     const rate = computeSpeedUpRate(configuredRate, currentRate);
 
     // If already active for same primary UUID, just update end if needed
@@ -479,7 +535,9 @@ export async function startSpeedUp(skippingSegments: SponsorTime[], skipTime: nu
 
 export async function cancelSpeedUp(restoreRate = true, isManual = false, reschedule = true): Promise<void> {
     if (isRuleEngineEnabled()) {
-        getRuleRuntime().speedInfo()?.segments.forEach(segment => getRuleRuntime().action({ kind: "pause-speed", id: segment.UUID }));
+        getRuleRuntime()
+            .speedInfo()
+            ?.segments.forEach((segment) => getRuleRuntime().action({ kind: "pause-speed", id: segment.UUID }));
         return;
     }
     if (!session) return;
@@ -490,14 +548,25 @@ export async function cancelSpeedUp(restoreRate = true, isManual = false, resche
     if (reschedule) {
         if (isManual) {
             // 手动取消：排除当前段（让用户看完），但保留后续段调度
-            setTimeout(() => safeCommand(() => getContentApp().commands.execute("skip/startSchedule", {
-                includeIntersectingSegments: false,
-                currentTime: getVideo()?.currentTime,
-                includeNonIntersectingSegments: true,
-            }), "manual reschedule"), 200);
+            setTimeout(
+                () =>
+                    safeCommand(
+                        () =>
+                            getContentApp().commands.execute("skip/startSchedule", {
+                                includeIntersectingSegments: false,
+                                currentTime: getVideo()?.currentTime,
+                                includeNonIntersectingSegments: true,
+                            }),
+                        "manual reschedule",
+                    ),
+                200,
+            );
         } else {
             // 普通取消：等倍速恢复生效后再全量重排
-            setTimeout(() => safeCommand(() => getContentApp().commands.execute("skip/startSchedule", {}), "reschedule"), 150);
+            setTimeout(
+                () => safeCommand(() => getContentApp().commands.execute("skip/startSchedule", {}), "reschedule"),
+                150,
+            );
         }
     }
 }

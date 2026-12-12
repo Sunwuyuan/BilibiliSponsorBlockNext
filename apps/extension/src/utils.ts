@@ -60,7 +60,7 @@ export default class Utils {
                 }
 
                 callback(granted);
-            }
+            },
         );
     }
 

@@ -54,7 +54,7 @@ interface ServerRouterOptions {
         data: RequestData,
         headers: Record<string, string>,
         signal: AbortSignal,
-        clientOptions?: RequestClientOptions
+        clientOptions?: RequestClientOptions,
     ) => Promise<FetchResponse>;
     loadState: () => Promise<ServerRouterState | null>;
     saveState: (state: ServerRouterState) => Promise<void>;
@@ -103,18 +103,19 @@ export class ServerRouter {
         endpoint: string,
         data: RequestData = {},
         headers: Record<string, string> = {},
-        clientOptions: RequestClientOptions = {}
+        clientOptions: RequestClientOptions = {},
     ): Promise<FetchResponse> {
         const normalizedType = type.toUpperCase();
         const hashRequest = isMergeableHashRequest(normalizedType, endpoint);
         const mergeHashRequest = hashRequest && Object.keys(clientOptions).length === 0;
-        const retryMode: RetryMode = clientOptions.retry === false
-            ? "none"
-            : hashRequest
-              ? "all"
-              : clientOptions.retry === true || isRetryableReadRequest(normalizedType, endpoint)
-                ? "single"
-                : "none";
+        const retryMode: RetryMode =
+            clientOptions.retry === false
+                ? "none"
+                : hashRequest
+                  ? "all"
+                  : clientOptions.retry === true || isRetryableReadRequest(normalizedType, endpoint)
+                    ? "single"
+                    : "none";
 
         if (!mergeHashRequest) {
             return this.routeRequest(normalizedType, endpoint, data, headers, retryMode, clientOptions);
@@ -188,7 +189,7 @@ export class ServerRouter {
             normalizedAddress + SERVER_ROUTER_CONFIG.healthCheckEndpoint,
             {},
             {},
-            true
+            true,
         );
 
         return {
@@ -203,19 +204,31 @@ export class ServerRouter {
         data: RequestData,
         headers: Record<string, string>,
         retryMode: RetryMode,
-        clientOptions: RequestClientOptions = {}
+        clientOptions: RequestClientOptions = {},
     ): Promise<FetchResponse> {
         const configuredAddresses = await this.getAddresses();
-        const addresses = clientOptions.httpsOnly ? configuredAddresses.filter((address) => {
-            try { return new URL(address).protocol === "https:"; }
-            catch { return false; }
-        }) : configuredAddresses;
+        const addresses = clientOptions.httpsOnly
+            ? configuredAddresses.filter((address) => {
+                  try {
+                      return new URL(address).protocol === "https:";
+                  } catch {
+                      return false;
+                  }
+              })
+            : configuredAddresses;
         if (addresses.length === 0) return failedResponse();
 
         const retryRequest = retryMode !== "none";
         const validateHashResponse = isMergeableHashRequest(type, endpoint);
         const selection = await this.selectRequestNode(addresses, retryRequest);
-        const rawResponse = await this.execute(type, selection.address + endpoint, data, headers, validateHashResponse, clientOptions);
+        const rawResponse = await this.execute(
+            type,
+            selection.address + endpoint,
+            data,
+            headers,
+            validateHashResponse,
+            clientOptions,
+        );
         const validationPassed = this.passesValidation(rawResponse, clientOptions.validateResponse);
         const response = validationPassed === false ? { ...rawResponse, ok: false } : rawResponse;
 
@@ -246,7 +259,7 @@ export class ServerRouter {
                             new Set([selection.address]),
                             retryMode,
                             validateHashResponse,
-                            clientOptions
+                            clientOptions,
                         )) ?? response
                     );
                 } else if (this.isUsableResponse(response, validateHashResponse, validationPassed)) {
@@ -280,7 +293,7 @@ export class ServerRouter {
                 new Set([selection.address]),
                 retryMode,
                 validateHashResponse,
-                clientOptions
+                clientOptions,
             )) ?? response
         );
     }
@@ -294,7 +307,7 @@ export class ServerRouter {
         attemptedAddresses: Set<string>,
         retryMode: RetryMode,
         validateHashResponse: boolean,
-        clientOptions: RequestClientOptions = {}
+        clientOptions: RequestClientOptions = {},
     ): Promise<FetchResponse | null> {
         const retryLimit = retryMode === "all" ? addresses.length : 1;
         let retryCount = 0;
@@ -304,7 +317,14 @@ export class ServerRouter {
             attemptedAddresses.add(address);
             retryCount += 1;
 
-            const rawResponse = await this.execute(type, address + endpoint, data, headers, validateHashResponse, clientOptions);
+            const rawResponse = await this.execute(
+                type,
+                address + endpoint,
+                data,
+                headers,
+                validateHashResponse,
+                clientOptions,
+            );
             const validationPassed = this.passesValidation(rawResponse, clientOptions.validateResponse);
             const response = validationPassed === false ? { ...rawResponse, ok: false } : rawResponse;
             lastResponse = response;
@@ -332,12 +352,14 @@ export class ServerRouter {
         data: RequestData,
         headers: Record<string, string>,
         hashRequest: boolean,
-        clientOptions: RequestClientOptions = {}
+        clientOptions: RequestClientOptions = {},
     ): Promise<FetchResponse> {
         const controller = new AbortController();
-        const timeoutMs = clientOptions.timeoutMs ?? (hashRequest
-            ? (this.options.hashRequestTimeoutMs ?? SERVER_ROUTER_CONFIG.hashRequestTimeoutMs)
-            : (this.options.otherRequestTimeoutMs ?? SERVER_ROUTER_CONFIG.otherRequestTimeoutMs));
+        const timeoutMs =
+            clientOptions.timeoutMs ??
+            (hashRequest
+                ? (this.options.hashRequestTimeoutMs ?? SERVER_ROUTER_CONFIG.hashRequestTimeoutMs)
+                : (this.options.otherRequestTimeoutMs ?? SERVER_ROUTER_CONFIG.otherRequestTimeoutMs));
         const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
         try {
@@ -496,7 +518,11 @@ export class ServerRouter {
         }
     }
 
-    private isRetryableResponse(response: FetchResponse, validateHashResponse: boolean, validationPassed?: boolean): boolean {
+    private isRetryableResponse(
+        response: FetchResponse,
+        validateHashResponse: boolean,
+        validationPassed?: boolean,
+    ): boolean {
         if (validationPassed === false) return true;
         return validateHashResponse ? this.isRetryableHashFailure(response) : this.isNodeFailure(response);
     }
@@ -506,22 +532,31 @@ export class ServerRouter {
     }
 
     private isNodeFailure(response: FetchResponse): boolean {
-        return response.status === -1 || response.status === 408 || response.status >= 500 ||
-            (response.status >= 200 && response.status < 300 && !response.ok);
+        return (
+            response.status === -1 ||
+            response.status === 408 ||
+            response.status >= 500 ||
+            (response.status >= 200 && response.status < 300 && !response.ok)
+        );
     }
 
     private isUsableHashResponse(response: FetchResponse): boolean {
         return response.status === 404 || (response.status === 200 && !this.isRetryableHashFailure(response));
     }
 
-    private isUsableResponse(response: FetchResponse, validateHashResponse: boolean, validationPassed?: boolean): boolean {
+    private isUsableResponse(
+        response: FetchResponse,
+        validateHashResponse: boolean,
+        validationPassed?: boolean,
+    ): boolean {
         if (validationPassed !== undefined) return validationPassed;
-        return validateHashResponse
-            ? this.isUsableHashResponse(response)
-            : response.ok || response.status === 404;
+        return validateHashResponse ? this.isUsableHashResponse(response) : response.ok || response.status === 404;
     }
 
-    private passesValidation(response: FetchResponse, validate?: RequestClientOptions["validateResponse"]): boolean | undefined {
+    private passesValidation(
+        response: FetchResponse,
+        validate?: RequestClientOptions["validateResponse"],
+    ): boolean | undefined {
         if (!validate) return undefined;
         try {
             return validate(response);
@@ -534,7 +569,7 @@ export class ServerRouter {
         type: string,
         endpoint: string,
         data: RequestData,
-        headers: Record<string, string>
+        headers: Record<string, string>,
     ): string {
         const sortedHeaders = Object.keys(headers)
             .sort()
@@ -553,7 +588,7 @@ export class ServerRouter {
             const health = Object.fromEntries(
                 addresses
                     .filter((address) => this.state.health[address])
-                    .map((address) => [address, this.state.health[address]])
+                    .map((address) => [address, this.state.health[address]]),
             );
             this.state = {
                 ...emptyState(),

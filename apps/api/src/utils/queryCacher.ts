@@ -3,12 +3,7 @@ import { Service, VideoID, VideoIDHash } from "../types/segments.model";
 import { Feature, HashedUserID } from "../types/user.model";
 import { Logger } from "../utils/logger";
 import redis, { TooManyActiveConnectionsError } from "../service/redis/redis";
-import {
-    portVideoByHashCacheKey,
-    portVideoCacheKey,
-    ratingHashKey,
-    userFeatureKey,
-} from "../service/redis/redisKeys";
+import { portVideoByHashCacheKey, portVideoCacheKey, ratingHashKey, userFeatureKey } from "../service/redis/redisKeys";
 import { getHash } from "./HashCacheUtil";
 
 async function get<T>(fetchFromDB: () => Promise<T>, key: string, ttl = 0): Promise<T> {
@@ -38,7 +33,7 @@ async function get<T>(fetchFromDB: () => Promise<T>, key: string, ttl = 0): Prom
 
 async function getTraced<T>(
     fetchFromDB: () => Promise<T>,
-    key: string
+    key: string,
 ): Promise<{
     data: T;
     startTime: number;
@@ -84,7 +79,7 @@ async function getAndSplit<T, U extends string>(
     fetchFromDB: (values: U[]) => Promise<Array<T>>,
     keyGenerator: (value: U) => string,
     splitKey: string,
-    values: U[]
+    values: U[],
 ): Promise<Array<T>> {
     const cachedValues = await Promise.all(
         values.map(async (value) => {
@@ -105,7 +100,7 @@ async function getAndSplit<T, U extends string>(
                 value,
                 result: null,
             };
-        })
+        }),
     );
 
     const valuesToBeFetched = cachedValues.filter((cachedValue) => cachedValue.result === null).map((cachedValue) => cachedValue.value);

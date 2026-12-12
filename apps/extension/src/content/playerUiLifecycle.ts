@@ -10,8 +10,14 @@ interface LifecycleOptions {
 }
 
 function sameHost(a: PlayerUIReadySnapshot | null, b: PlayerUIReadySnapshot): boolean {
-    return !!a && a.video === b.video && a.leftControls === b.leftControls &&
-        a.rightControls === b.rightControls && a.progressBar === b.progressBar && a.timeControl === b.timeControl;
+    return (
+        !!a &&
+        a.video === b.video &&
+        a.leftControls === b.leftControls &&
+        a.rightControls === b.rightControls &&
+        a.progressBar === b.progressBar &&
+        a.timeControl === b.timeControl
+    );
 }
 
 /** Owns one host stabilization timer and independent deadlines for every waiter. */
@@ -28,7 +34,10 @@ export class PlayerUiLifecycle {
 
     requestCheck = (): void => {
         if (this.disposed || this.timer !== null) return;
-        this.timer = setTimeout(() => { this.timer = null; this.check(); }, 50);
+        this.timer = setTimeout(() => {
+            this.timer = null;
+            this.check();
+        }, 50);
     };
 
     /** Route resets can clear extension UI while retaining all native player nodes. */
@@ -44,8 +53,13 @@ export class PlayerUiLifecycle {
         // controls. Only UI attachment requires all control hosts to be visible.
         const video = snapshot.video;
         const duration = this.options.duration(video);
-        if (snapshot.pageLoaded && video?.isConnected && video.readyState >= HTMLMediaElement.HAVE_METADATA &&
-            Number.isFinite(duration) && duration > 0) {
+        if (
+            snapshot.pageLoaded &&
+            video?.isConnected &&
+            video.readyState >= HTMLMediaElement.HAVE_METADATA &&
+            Number.isFinite(duration) &&
+            duration > 0
+        ) {
             if (this.timeline?.video !== video || this.timeline?.duration !== duration) {
                 this.timeline = { video, duration };
                 this.options.timelineChanged(video, duration);
@@ -95,10 +109,17 @@ export class PlayerUiLifecycle {
             const finish = (snapshot?: PlayerUIReadySnapshot, error?: Error) => {
                 clearTimeout(timer);
                 this.waiters.delete(waiter);
-                if (error) reject(error); else resolve(snapshot);
+                if (error) reject(error);
+                else resolve(snapshot);
             };
-            const waiter = { resolve: (snapshot: PlayerUIReadySnapshot) => finish(snapshot), reject: (error: Error) => finish(undefined, error) };
-            const timer = timeout === undefined ? undefined : setTimeout(() => waiter.reject(new Error("TIMEOUT waiting for stable player UI")), timeout);
+            const waiter = {
+                resolve: (snapshot: PlayerUIReadySnapshot) => finish(snapshot),
+                reject: (error: Error) => finish(undefined, error),
+            };
+            const timer =
+                timeout === undefined
+                    ? undefined
+                    : setTimeout(() => waiter.reject(new Error("TIMEOUT waiting for stable player UI")), timeout);
             this.waiters.add(waiter);
         });
     }

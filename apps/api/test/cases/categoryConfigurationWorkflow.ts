@@ -13,14 +13,18 @@ describe("configured category workflows", () => {
     const vipUserID = "category-registry-vip";
     const customCategory = "custom_warning";
 
-    const submit = (videoID: string, category: string, actionType = "mute", startTime = 10) => postSkipSegmentJSON({
-        videoID, cid: "1", userID: `category-registry-${videoID}`,
-        segments: [{ category, actionType, segment: [startTime, startTime + 5] }],
-    });
+    const submit = (videoID: string, category: string, actionType = "mute", startTime = 10) =>
+        postSkipSegmentJSON({
+            videoID,
+            cid: "1",
+            userID: `category-registry-${videoID}`,
+            segments: [{ category, actionType, segment: [startTime, startTime + 5] }],
+        });
     const query = (videoID: string) => client.get("/api/skipSegments", { params: { videoID } });
-    const stats = (videoID: string) => client.get("/api/userStats", {
-        params: { userID: `category-registry-${videoID}`, fetchCategoryStats: true, fetchActionTypeStats: true },
-    });
+    const stats = (videoID: string) =>
+        client.get("/api/userStats", {
+            params: { userID: `category-registry-${videoID}`, fetchCategoryStats: true, fetchActionTypeStats: true },
+        });
 
     before(async () => {
         await db.prepare("run", 'INSERT INTO "vipUsers" ("userID") VALUES (?)', [getHash(vipUserID)]);
@@ -64,7 +68,10 @@ describe("configured category workflows", () => {
         assert.strictEqual((await submit(videoID, customCategory)).status, 200);
         assert.strictEqual((await submit(videoID, "sponsor", "skip")).status, 200);
         config.categories[customCategory].enabled = false;
-        assert.deepStrictEqual((await query(videoID)).data.map((segment: { category: string }) => segment.category), ["sponsor"]);
+        assert.deepStrictEqual(
+            (await query(videoID)).data.map((segment: { category: string }) => segment.category),
+            ["sponsor"],
+        );
         assert.strictEqual((await submit(videoID, customCategory, "mute", 20)).status, 400);
         const explicit = await client.get("/api/skipSegments", { params: { videoID, categories: JSON.stringify([customCategory]) } });
         assert.strictEqual(explicit.status, 400);
@@ -99,7 +106,8 @@ describe("configured category workflows", () => {
         assert.strictEqual(submission.status, 200);
         const endpoint = `/api/videoLabels/${getHash(videoID, 1).slice(0, 4)}`;
         const before = await client.get(endpoint);
-        const findLabels = (data: { videoID: string; segments: { category: string }[] }[]) => data.find((entry) => entry.videoID === videoID).segments;
+        const findLabels = (data: { videoID: string; segments: { category: string }[] }[]) =>
+            data.find((entry) => entry.videoID === videoID).segments;
         assert.strictEqual(findLabels(before.data)[0].category, "sponsor");
         config.categories.selfpromo.fullVideoPriority = 0;
         config.categories.sponsor.fullVideoPriority = 1;
@@ -121,7 +129,10 @@ describe("configured category workflows", () => {
         assert.strictEqual(vote.status, 200);
         assert.strictEqual((await query(videoID)).data[0].category, customCategory);
         const lock = await client.post("/api/lockCategories", {
-            videoID, userID: vipUserID, categories: [customCategory], actionTypes: ["skip", "mute"],
+            videoID,
+            userID: vipUserID,
+            categories: [customCategory],
+            actionTypes: ["skip", "mute"],
         });
         assert.strictEqual(lock.status, 200);
         assert.deepStrictEqual(lock.data.submittedValues, [{ category: customCategory, actionType: "mute" }]);

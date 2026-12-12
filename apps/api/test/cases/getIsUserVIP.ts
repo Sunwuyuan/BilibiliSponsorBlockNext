@@ -7,16 +7,12 @@ import { insertVip } from "../utils/queryGen";
 const endpoint = "/api/isUserVIP";
 const vipUserRequest = (userID: string) => client.get(endpoint, { params: { userID } });
 const checkVipStatus = (user: User, expected: boolean) =>
-    vipUserRequest(user.privID)
-        .then(res => {
-            assert.strictEqual(res.status, 200);
-            assert.strictEqual(res.data.vip, expected);
-        });
+    vipUserRequest(user.privID).then((res) => {
+        assert.strictEqual(res.status, 200);
+        assert.strictEqual(res.data.vip, expected);
+    });
 
-const cases = [
-    "vip",
-    "normal",
-];
+const cases = ["vip", "normal"];
 const users = genUsers("endpoint", cases);
 
 describe("getIsUserVIP", () => {
@@ -25,16 +21,10 @@ describe("getIsUserVIP", () => {
     });
 
     // status checks
-    it("Should be able to get a 200", () =>
-        vipUserRequest(users["vip"].privID)
-            .then(res => assert.strictEqual(res.status, 200))
-    );
-
+    it("Should be able to get a 200", () => vipUserRequest(users["vip"].privID).then((res) => assert.strictEqual(res.status, 200)));
 
     it("Should get a 400 if no userID", () =>
-        client.get(endpoint)
-            .then(res => assert.strictEqual(res.status, 400, "response should be 400"))
-    );
+        client.get(endpoint).then((res) => assert.strictEqual(res.status, 400, "response should be 400")));
 
     // user checks
     it("Should say a VIP is a VIP", () => checkVipStatus(users["vip"], true));

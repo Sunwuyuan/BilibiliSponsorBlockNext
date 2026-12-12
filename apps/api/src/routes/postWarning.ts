@@ -44,7 +44,7 @@ export async function postWarning(req: Request, res: Response): Promise<Response
             const previousWarning = (await db.prepare(
                 "get",
                 'SELECT * FROM "warnings" WHERE "userID" = ? AND "issuerUserID" = ? AND "type" = ?',
-                [userID, issuerUserID, type]
+                [userID, issuerUserID, type],
             )) as warningEntry;
 
             if (!previousWarning) {
@@ -54,7 +54,7 @@ export async function postWarning(req: Request, res: Response): Promise<Response
                 await db.prepare(
                     "run",
                     'INSERT INTO "warnings" ("userID", "issueTime", "issuerUserID", "enabled", "reason", "type") VALUES (?, ?, ?, 1, ?, ?)',
-                    [userID, issueTime, issuerUserID, reason, type]
+                    [userID, issueTime, issuerUserID, reason, type],
                 );
                 resultStatus = "issued to";
                 // check if warning is still within issue time and warning is not enabled

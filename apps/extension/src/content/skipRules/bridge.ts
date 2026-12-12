@@ -1,7 +1,7 @@
-import type { SponsorTime } from '../../types';
-import type { RuleEvent } from './types';
+import type { SponsorTime } from "../../types";
+import type { RuleEvent } from "./types";
 
-export type EngineMode = 'legacy' | 'shadow' | 'rules';
+export type EngineMode = "legacy" | "shadow" | "rules";
 export interface RuleRuntime {
     mode: EngineMode;
     observe(): void;
@@ -16,6 +16,12 @@ export interface RuleRuntime {
     reset(): void;
 }
 let runtime: RuleRuntime | undefined;
-export function installRuleRuntime(value: RuleRuntime): void { runtime = value; }
-export function getRuleRuntime(): RuleRuntime | undefined { return runtime; }
-export function isRuleEngineEnabled(): boolean { return runtime?.mode === 'rules'; }
+export function installRuleRuntime(value: RuleRuntime): void {
+    runtime = value;
+}
+export function getRuleRuntime(): RuleRuntime | undefined {
+    return runtime;
+}
+export function isRuleEngineEnabled(): boolean {
+    return runtime?.mode === "rules";
+}

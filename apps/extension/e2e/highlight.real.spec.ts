@@ -9,8 +9,7 @@ import { waitForBilibiliContentScript } from "./support/submissionNotice";
 const highlightBvid = "BV1hUvpewEYD";
 const highlightCid = "500001630059892";
 const highlightTime = 34.8;
-const highlightVideoUrl =
-    "https://www.bilibili.com/video/BV1hUvpewEYD/?vd_source=ef7071b8c0d57f1fcef22eaecd6156e8";
+const highlightVideoUrl = "https://www.bilibili.com/video/BV1hUvpewEYD/?vd_source=ef7071b8c0d57f1fcef22eaecd6156e8";
 
 type SendContentMessage = <TResponse = unknown>(message: unknown) => Promise<TResponse>;
 
@@ -24,14 +23,13 @@ type SegmentInfoResponse = {
     }>;
 };
 
-const highlightMarkerSelector =
-    '#previewbar > .previewbar[sponsorblock-category="poi_highlight"]';
+const highlightMarkerSelector = '#previewbar > .previewbar[sponsorblock-category="poi_highlight"]';
 const highlightButtonSelector = ".skipButtonControlBarContainer";
 
 async function waitForSegmentState(
     sendContentMessage: SendContentMessage,
     expectedBvid: string,
-    expectedSegmentCount: number
+    expectedSegmentCount: number,
 ): Promise<void> {
     await expect
         .poll(async () => {
@@ -56,10 +54,7 @@ async function waitForSegmentState(
         });
 }
 
-async function expectHighlightVisible(
-    page: Page,
-    sendContentMessage: SendContentMessage
-): Promise<void> {
+async function expectHighlightVisible(page: Page, sendContentMessage: SendContentMessage): Promise<void> {
     await waitForSegmentState(sendContentMessage, highlightBvid, 1);
 
     const marker = page.locator(highlightMarkerSelector);
@@ -78,14 +73,14 @@ async function expectHighlightVisible(
 }
 
 async function seekVideo(page: Page, time: number): Promise<void> {
-    await page.locator("#bilibili-player video").first().evaluate(
-        (video: HTMLVideoElement, nextTime: number) => {
+    await page
+        .locator("#bilibili-player video")
+        .first()
+        .evaluate((video: HTMLVideoElement, nextTime: number) => {
             video.pause();
             video.currentTime = nextTime;
             video.dispatchEvent(new Event("seeking"));
-        },
-        time
-    );
+        }, time);
 }
 
 async function findDifferentVisibleVideoLink(page: Page): Promise<Locator> {
@@ -114,11 +109,7 @@ async function findDifferentVisibleVideoLink(page: Page): Promise<Locator> {
 }
 
 test.describe("@real highlight rendering on Bilibili", () => {
-    test.beforeEach(async ({
-        extensionContext,
-        extensionPage,
-        extensionServiceWorker,
-    }, testInfo) => {
+    test.beforeEach(async ({ extensionContext, extensionPage, extensionServiceWorker }, testInfo) => {
         testInfo.setTimeout(180_000);
         await writeSyncStorage(extensionServiceWorker, {
             autoHideInfoButton: false,
@@ -154,10 +145,7 @@ test.describe("@real highlight rendering on Bilibili", () => {
         await expectHighlightVisible(extensionPage, sendContentMessage);
     });
 
-    test("keeps the highlight button stable after the time control", async ({
-        extensionPage,
-        sendContentMessage,
-    }) => {
+    test("keeps the highlight button stable after the time control", async ({ extensionPage, sendContentMessage }) => {
         await waitForBilibiliContentScript(extensionPage, sendContentMessage);
         await expectHighlightVisible(extensionPage, sendContentMessage);
 
@@ -169,8 +157,8 @@ test.describe("@real highlight rendering on Bilibili", () => {
         await expect
             .poll(() =>
                 highlightButton.evaluate((element) =>
-                    element.previousElementSibling?.classList.contains("bpx-player-ctrl-time")
-                )
+                    element.previousElementSibling?.classList.contains("bpx-player-ctrl-time"),
+                ),
             )
             .toBe(true);
 
@@ -198,7 +186,7 @@ test.describe("@real highlight rendering on Bilibili", () => {
                 extensionPage
                     .locator("#bilibili-player video")
                     .first()
-                    .evaluate((video: HTMLVideoElement) => video.currentTime)
+                    .evaluate((video: HTMLVideoElement) => video.currentTime),
             )
             .toBeGreaterThanOrEqual(highlightTime);
         await expect(highlightButton).toHaveClass(/sbhidden/);
@@ -214,9 +202,7 @@ test.describe("@real highlight rendering on Bilibili", () => {
         const routeLink = await findDifferentVisibleVideoLink(extensionPage);
         const destinationBvid = await routeLink.evaluate(
             (element: HTMLAnchorElement) =>
-                new URL(element.href, window.location.href).pathname.match(
-                    /\/video\/(BV1[a-zA-Z0-9]{9})/
-                )?.[1] ?? null
+                new URL(element.href, window.location.href).pathname.match(/\/video\/(BV1[a-zA-Z0-9]{9})/)?.[1] ?? null,
         );
         expect(destinationBvid).not.toBeNull();
 
@@ -227,17 +213,11 @@ test.describe("@real highlight rendering on Bilibili", () => {
         await routeLink.evaluate((element: HTMLAnchorElement) => element.removeAttribute("target"));
 
         await Promise.all([
-            extensionPage.waitForURL(
-                (url) => url.pathname.includes(`/video/${destinationBvid}`),
-                { timeout: 60_000 }
-            ),
+            extensionPage.waitForURL((url) => url.pathname.includes(`/video/${destinationBvid}`), { timeout: 60_000 }),
             routeLink.click(),
         ]);
         expect(
-            await extensionPage.evaluate(
-                (token) => window["__BSB_HIGHLIGHT_E2E_DOCUMENT__"] === token,
-                documentToken
-            )
+            await extensionPage.evaluate((token) => window["__BSB_HIGHLIGHT_E2E_DOCUMENT__"] === token, documentToken),
         ).toBe(true);
 
         await waitForSegmentState(sendContentMessage, destinationBvid, 0);
@@ -245,17 +225,11 @@ test.describe("@real highlight rendering on Bilibili", () => {
         await expect(extensionPage.locator(highlightButtonSelector)).toHaveClass(/sbhidden/);
 
         await Promise.all([
-            extensionPage.waitForURL(
-                (url) => url.pathname.includes(`/video/${highlightBvid}`),
-                { timeout: 60_000 }
-            ),
+            extensionPage.waitForURL((url) => url.pathname.includes(`/video/${highlightBvid}`), { timeout: 60_000 }),
             extensionPage.goBack(),
         ]);
         expect(
-            await extensionPage.evaluate(
-                (token) => window["__BSB_HIGHLIGHT_E2E_DOCUMENT__"] === token,
-                documentToken
-            )
+            await extensionPage.evaluate((token) => window["__BSB_HIGHLIGHT_E2E_DOCUMENT__"] === token, documentToken),
         ).toBe(true);
 
         await expectHighlightVisible(extensionPage, sendContentMessage);

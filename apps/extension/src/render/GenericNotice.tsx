@@ -87,7 +87,7 @@ export default class GenericNotice {
                         </tr>
                     </>
                 ) : null}
-            </NoticeComponent>
+            </NoticeComponent>,
         );
     }
 
@@ -101,7 +101,7 @@ export default class GenericNotice {
                         key={i}
                         icon={textBoxes[i].icon}
                         text={textBoxes[i].text}
-                    />
+                    />,
                 );
             }
 
@@ -123,7 +123,7 @@ export default class GenericNotice {
                         onClick={(e) => button.listener(e)}
                     >
                         {button.name}
-                    </button>
+                    </button>,
                 );
             }
 

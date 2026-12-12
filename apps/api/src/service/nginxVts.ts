@@ -40,11 +40,17 @@ export async function readVtsCounters(options: NginxVtsConfig): Promise<VtsCount
     const api = data?.filterZones?.bsb_api_total?.api;
     const requests = api?.requestCounter ?? 0;
     const outBytes = api === undefined ? 0 : api.outBytes;
-    if (!Number.isSafeInteger(requests) || requests < 0
-            || !Number.isSafeInteger(outBytes) || outBytes < 0
-            || !Number.isSafeInteger(data?.loadMsec) || data.loadMsec <= 0
-            || !Number.isSafeInteger(data?.nowMsec) || data.nowMsec <= 0
-            || typeof data?.moduleVersion !== "string") {
+    if (
+        !Number.isSafeInteger(requests) ||
+        requests < 0 ||
+        !Number.isSafeInteger(outBytes) ||
+        outBytes < 0 ||
+        !Number.isSafeInteger(data?.loadMsec) ||
+        data.loadMsec <= 0 ||
+        !Number.isSafeInteger(data?.nowMsec) ||
+        data.nowMsec <= 0 ||
+        typeof data?.moduleVersion !== "string"
+    ) {
         throw new Error("Invalid Nginx VTS counters");
     }
     return { requests, outBytes, loadedAt: data.loadMsec, sampledAt: data.nowMsec };
@@ -83,11 +89,17 @@ export class NginxQpsSampler {
             const requestCount = current.requests - previous.requests;
             const outBytes = current.outBytes - previous.outBytes;
             const wallElapsed = (current.sampledAt - previous.sampledAt) / 1000;
-            if (elapsed < MIN_QPS_WINDOW_SECONDS || elapsed > MAX_QPS_WINDOW_SECONDS
-                    || requestCount < 0 || outBytes < 0 || Math.abs(wallElapsed - elapsed) > 2) return null;
+            if (
+                elapsed < MIN_QPS_WINDOW_SECONDS ||
+                elapsed > MAX_QPS_WINDOW_SECONDS ||
+                requestCount < 0 ||
+                outBytes < 0 ||
+                Math.abs(wallElapsed - elapsed) > 2
+            )
+                return null;
             const windowSeconds = Math.round(elapsed * 1000) / 1000;
             return {
-                qps1m: Math.round(requestCount / windowSeconds * 1000) / 1000,
+                qps1m: Math.round((requestCount / windowSeconds) * 1000) / 1000,
                 requestCount,
                 outBytes,
                 egressMbps1m: calculateEgressMbps(outBytes, windowSeconds),
@@ -104,6 +116,6 @@ export class NginxQpsSampler {
 }
 
 export function calculateEgressMbps(outBytes: number, windowSeconds: number): number {
-    const mbps = outBytes / windowSeconds * 8 / 1000000;
+    const mbps = ((outBytes / windowSeconds) * 8) / 1000000;
     return Math.round(mbps * 1000000) / 1000000;
 }

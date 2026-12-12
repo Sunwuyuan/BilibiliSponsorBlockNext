@@ -6,11 +6,7 @@ import { CONTENT_EVENTS } from "./content/app/events";
 import { registerPopupManager } from "./content/popupManager";
 import { registerPlayerUiLifecycle } from "./content/playerUi";
 import { setupPageLoadingListener } from "./content/pageReadiness";
-import {
-    getPreviewBar,
-    registerPreviewBarManager,
-    removeDurationAfterSkip,
-} from "./content/previewBarManager";
+import { getPreviewBar, registerPreviewBarManager, removeDurationAfterSkip } from "./content/previewBarManager";
 import {
     registerSegmentSubmission,
     resetSubmissionState,
@@ -18,16 +14,8 @@ import {
     getSkipButtonControlBar,
 } from "./content/segmentSubmission";
 import { registerSkipUIManager } from "./content/skipUIManager";
-import {
-    contentState,
-    getPageLoaded,
-    syncContentStateStore,
-} from "./content/state";
-import {
-    registerSkipScheduler,
-    resetSchedulerState,
-    resetSponsorSkipped,
-} from "./content/skipScheduler";
+import { contentState, getPageLoaded, syncContentStateStore } from "./content/state";
+import { registerSkipScheduler, resetSchedulerState, resetSponsorSkipped } from "./content/skipScheduler";
 import { registerSpeedUpManager, resetSpeedUpState } from "./content/speedUpManager";
 import { setupMessageListener } from "./content/messageHandler";
 import { addHotkeyListener } from "./content/hotkeyHandler";
@@ -35,23 +23,14 @@ import { registerVideoListeners } from "./content/videoListeners";
 import { DynamicListener, CommentListener } from "./render/DynamicAndCommentSponsorBlock";
 import { setMessageNotice } from "./render/MessageNotice";
 import { checkPageForNewThumbnails, setupThumbnailListener } from "./thumbnail-utils/thumbnailManagement";
-import {
-    ChannelIDInfo,
-    ChannelIDStatus,
-    PageType,
-} from "./types";
+import { ChannelIDInfo, ChannelIDStatus, PageType } from "./types";
 import { addCleanupListener, cleanPage } from "./utils/cleanup";
 import { getPlayerSurfaces, observePlayerSurfaces } from "./player/PlayerSurface";
 import * as contentStyles from "../public/content.css";
 import * as sharedStyles from "../public/shared.css";
 import { GenericUtils } from "./utils/genericUtils";
 import { logDebug, logUiLifecycle } from "./utils/logger";
-import {
-    detectPageType,
-    getPageType,
-    getVideoID,
-    setupVideoModule,
-} from "./utils/video";
+import { detectPageType, getPageType, getVideoID, setupVideoModule } from "./utils/video";
 
 const app = createContentApp();
 let lifecycleRegistered = false;
@@ -64,14 +43,12 @@ syncContentStateStore("content.bootstrap");
 if (getPageType() === PageType.Unsupported || getPageType() === PageType.Live) {
     logDebug(`Skipping content initialization on unsupported page: ${window.location.href}`);
 } else {
-    void Config.ready.then(init).catch(error => console.error("[SponsorBlock] Content initialization failed", error));
+    void Config.ready.then(init).catch((error) => console.error("[SponsorBlock] Content initialization failed", error));
 }
-
-
 
 function init(): void {
     cleanPage();
-    addCleanupListener(observePlayerSurfaces(surface => surface.mountStyles(contentStyles + "\n" + sharedStyles)));
+    addCleanupListener(observePlayerSurfaces((surface) => surface.mountStyles(contentStyles + "\n" + sharedStyles)));
     logUiLifecycle("content", "state", {
         action: "init",
         pageType: getPageType(),
@@ -104,11 +81,15 @@ function init(): void {
                 return;
             }
 
-            if (reason === "channelResolved" && whitelisted && Config.config.forceChannelCheck && contentState.sponsorTimes?.length > 0) {
+            if (
+                reason === "channelResolved" &&
+                whitelisted &&
+                Config.config.forceChannelCheck &&
+                contentState.sponsorTimes?.length > 0
+            ) {
                 void app.commands.execute("skip/checkStartSponsors", undefined);
             }
         });
-
     }
 
     registerPreviewBarManager();
@@ -116,8 +97,13 @@ function init(): void {
     registerPopupManager();
     registerSkipUIManager();
     registerSkipRules({
-        stopLegacy: () => { resetSchedulerState(true); resetSpeedUpState(); },
-        startLegacy: () => { void app.commands.execute("skip/startSchedule", { includeIntersectingSegments: true }); },
+        stopLegacy: () => {
+            resetSchedulerState(true);
+            resetSpeedUpState();
+        },
+        startLegacy: () => {
+            void app.commands.execute("skip/startSchedule", { includeIntersectingSegments: true });
+        },
         record: (segments, saved) => recordSkippedSegments(segments, () => saved, true),
     });
     registerSkipScheduler();
@@ -128,14 +114,18 @@ function init(): void {
 
     if (
         [PageType.Dynamic, PageType.Channel].includes(detectPageType()) &&
-        (Config.config.dynamicAndCommentSponsorBlocker && Config.config.dynamicSponsorBlock)
+        Config.config.dynamicAndCommentSponsorBlocker &&
+        Config.config.dynamicSponsorBlock
     ) {
         DynamicListener();
     }
 
     if (
-        [PageType.Video, PageType.List, PageType.Dynamic, PageType.Channel, PageType.Opus, PageType.Festival].includes(getPageType()) &&
-        (Config.config.dynamicAndCommentSponsorBlocker && Config.config.commentSponsorBlock)
+        [PageType.Video, PageType.List, PageType.Dynamic, PageType.Channel, PageType.Opus, PageType.Festival].includes(
+            getPageType(),
+        ) &&
+        Config.config.dynamicAndCommentSponsorBlocker &&
+        Config.config.commentSponsorBlock
     ) {
         CommentListener();
     }
@@ -219,8 +209,11 @@ async function videoIDChange(): Promise<void> {
     void app.commands.execute("segments/updateSubmitting", { getFromConfig: true });
 
     if (
-        [PageType.Video, PageType.List, PageType.Dynamic, PageType.Channel, PageType.Opus, PageType.Festival].includes(getPageType()) &&
-        (Config.config.dynamicAndCommentSponsorBlocker && Config.config.commentSponsorBlock)
+        [PageType.Video, PageType.List, PageType.Dynamic, PageType.Channel, PageType.Opus, PageType.Festival].includes(
+            getPageType(),
+        ) &&
+        Config.config.dynamicAndCommentSponsorBlocker &&
+        Config.config.commentSponsorBlock
     ) {
         CommentListener();
     }
@@ -243,14 +236,16 @@ async function channelIDChange(channelIDInfo: ChannelIDInfo) {
                 whitelisted: true,
                 reason: "channelResolved",
             },
-            { source: "content.channelIDChange" }
+            { source: "content.channelIDChange" },
         );
     }
 }
 
 function setCategoryColorCSSVariables() {
     let css = ":root {";
-    for (const [category, config] of Object.entries(Config.config.barTypes).concat(Object.entries(Config.config.dynamicSponsorTypes))) {
+    for (const [category, config] of Object.entries(Config.config.barTypes).concat(
+        Object.entries(Config.config.dynamicSponsorTypes),
+    )) {
         css += `--sb-category-${category}: ${config.color};`;
         css += `--darkreader-bg--sb-category-${category}: ${config.color};`;
 

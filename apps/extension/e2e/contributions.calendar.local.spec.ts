@@ -4,7 +4,9 @@ import type { ContributionStats } from "../src/contributions/model";
 import path from "path";
 
 test("@local-server calendar shows floating date details without reserving space", async ({
-    extensionPage: page, extensionId, extensionServiceWorker: worker,
+    extensionPage: page,
+    extensionId,
+    extensionServiceWorker: worker,
 }) => {
     await writeSyncStorage(worker, { testingServer: true, darkMode: true });
     await page.setViewportSize({ width: 1440, height: 1100 });
@@ -22,8 +24,12 @@ test("@local-server calendar shows floating date details without reserving space
             const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(user));
             user = Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
         }
-        const response = await chrome.runtime.sendMessage({ message: "sendRequest", type: "GET",
-            endpoint: "/api/contributionStats", data: { publicUserID: user, year } });
+        const response = await chrome.runtime.sendMessage({
+            message: "sendRequest",
+            type: "GET",
+            endpoint: "/api/contributionStats",
+            data: { publicUserID: user, year },
+        });
         if (response.status !== 200) throw new Error("Local contribution backend unavailable");
         return JSON.parse(response.responseText);
     }, year);
@@ -73,7 +79,12 @@ test("@local-server calendar shows floating date details without reserving space
         const box = await tooltip.boundingBox();
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(width);
-        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-        if (width >= 768) expect(await page.locator(".calendar-scroll").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+        await expect
+            .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+            .toBe(true);
+        if (width >= 768)
+            expect(await page.locator(".calendar-scroll").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(
+                true,
+            );
     }
 });

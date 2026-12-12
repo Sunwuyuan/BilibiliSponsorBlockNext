@@ -7,12 +7,12 @@ import { CustomPostgresReadOnlyConfig, CustomWritePostgresConfig } from "../type
 import { timeoutPomise, PromiseWithState, savePromiseState, nextFulfilment } from "../utils/promise";
 
 // return numeric (pg_type oid=1700) as float
-types.setTypeParser(1700, function(val) {
+types.setTypeParser(1700, function (val) {
     return parseFloat(val);
 });
 
 // return int8 (pg_type oid=20) as int
-types.setTypeParser(20, function(val) {
+types.setTypeParser(20, function (val) {
     return parseInt(val, 10);
 });
 
@@ -25,18 +25,18 @@ interface PostgresStats {
         total: number;
         idle: number;
         waiting: number;
-    }
+    };
 }
 
 export interface DatabaseConfig {
-    dbSchemaFileName: string,
-    dbSchemaFolder: string,
-    fileNamePrefix: string,
-    schema?: "public" | "private",
-    readOnly: boolean,
-    createDbIfNotExists: boolean,
-    postgres: CustomWritePostgresConfig,
-    postgresReadOnly: CustomPostgresReadOnlyConfig
+    dbSchemaFileName: string;
+    dbSchemaFolder: string;
+    fileNamePrefix: string;
+    schema?: "public" | "private";
+    readOnly: boolean;
+    createDbIfNotExists: boolean;
+    postgres: CustomWritePostgresConfig;
+    postgresReadOnly: CustomPostgresReadOnlyConfig;
 }
 
 export class Postgres implements IDatabase {
@@ -59,7 +59,7 @@ export class Postgres implements IDatabase {
     async init(allowNewPrivateSchema = false): Promise<void> {
         this.pool = new Pool({
             ...this.config.postgres,
-            options: this.connectionOptions(this.config.postgres.options)
+            options: this.connectionOptions(this.config.postgres.options),
         });
         this.pool.on("error", (err, client) => {
             Logger.error(err.stack);
@@ -76,7 +76,7 @@ export class Postgres implements IDatabase {
             try {
                 this.poolRead = new Pool({
                     ...this.config.postgresReadOnly,
-                    options: this.connectionOptions(this.config.postgresReadOnly.options)
+                    options: this.connectionOptions(this.config.postgresReadOnly.options),
                 });
                 this.poolRead.on("error", (err, client) => {
                     Logger.error(err.stack);
@@ -101,20 +101,27 @@ export class Postgres implements IDatabase {
             if (this.config.schema === "private") {
                 const exists = (await this.pool.query("SELECT 1 FROM pg_namespace WHERE nspname = 'private'")).rowCount > 0;
                 if (!exists && (!this.config.createDbIfNotExists || !allowNewPrivateSchema)) {
-                    throw new Error("Missing private schema in an existing database. Run the database cutover before starting the application.");
+                    throw new Error(
+                        "Missing private schema in an existing database. Run the database cutover before starting the application.",
+                    );
                 }
                 if (!exists) await this.pool.query("CREATE SCHEMA private");
                 if (!allowNewPrivateSchema) {
                     const versionTable = (await this.pool.query("SELECT to_regclass('private.config') AS name")).rows[0].name;
-                    const version = versionTable && (await this.pool.query("SELECT value FROM private.config WHERE key = 'version'")).rows[0];
-                    if (!version) throw new Error("Incomplete private schema. Finish the database cutover before starting the application.");
+                    const version =
+                        versionTable && (await this.pool.query("SELECT value FROM private.config WHERE key = 'version'")).rows[0];
+                    if (!version)
+                        throw new Error("Incomplete private schema. Finish the database cutover before starting the application.");
                 }
             }
 
             this.initializedNewSchema = !(await this.pool.query("SELECT to_regclass('config') AS table_name")).rows[0].table_name;
 
-            if (this.config.createDbIfNotExists && (this.config.schema !== "private" || allowNewPrivateSchema)
-                    && fs.existsSync(this.config.dbSchemaFileName)) {
+            if (
+                this.config.createDbIfNotExists &&
+                (this.config.schema !== "private" || allowNewPrivateSchema) &&
+                fs.existsSync(this.config.dbSchemaFileName)
+            ) {
                 await this.pool.query(this.processUpgradeQuery(fs.readFileSync(this.config.dbSchemaFileName).toString()));
             }
 
@@ -124,20 +131,30 @@ export class Postgres implements IDatabase {
             try {
                 await this.applyIndexes(this.config.fileNamePrefix, this.config.dbSchemaFolder);
             } catch (e) {
-                Logger.warn("Applying indexes failed. See https://github.com/ajayyy/SponsorBlockServer/wiki/Postgres-Extensions for more information.");
+                Logger.warn(
+                    "Applying indexes failed. See https://github.com/ajayyy/SponsorBlockServer/wiki/Postgres-Extensions for more information.",
+                );
                 Logger.warn(e as string);
             }
         }
         for (const pool of [this.pool, this.poolRead].filter(Boolean)) {
             const version = await pool.query("SELECT value FROM config WHERE key = 'version'");
-            if (!version.rows[0]) throw new Error(`Missing ${this.config.schema ?? "public"}.config version; finish schema initialization or replication first`);
+            if (!version.rows[0])
+                throw new Error(
+                    `Missing ${this.config.schema ?? "public"}.config version; finish schema initialization or replication first`,
+                );
         }
     }
 
     private connectionOptions(options?: string): string {
         // A private connection must never fall back to same-named public tables.
-        return [options, `-c search_path=${this.config.schema ?? "public"}`,
-            this.config.readOnly ? "-c default_transaction_read_only=on" : ""].filter(Boolean).join(" ");
+        return [
+            options,
+            `-c search_path=${this.config.schema ?? "public"}`,
+            this.config.readOnly ? "-c default_transaction_read_only=on" : "",
+        ]
+            .filter(Boolean)
+            .join(" ");
     }
 
     /** Run work on one primary connection; use qualified table names for cross-schema writes. */
@@ -190,8 +207,11 @@ export class Postgres implements IDatabase {
 
         Logger.debug(`prepare (postgres): type: ${type}, query: ${query}, params: ${params}`);
 
-        if (this.config.postgres.maxActiveRequests && this.isReadQuery(type)
-                && this.activePostgresRequests > this.config.postgres.maxActiveRequests) {
+        if (
+            this.config.postgres.maxActiveRequests &&
+            this.isReadQuery(type) &&
+            this.activePostgresRequests > this.config.postgres.maxActiveRequests
+        ) {
             throw new Error("Too many active postgres requests");
         }
 
@@ -199,8 +219,7 @@ export class Postgres implements IDatabase {
         const pendingQueries: PromiseWithState<QueryResult<any>>[] = [];
         let tries = 0;
         let lastPool: Pool = null;
-        const maxTries = () => (lastPool === this.pool
-            ? this.config.postgres.maxTries : this.config.postgresReadOnly.maxTries);
+        const maxTries = () => (lastPool === this.pool ? this.config.postgres.maxTries : this.config.postgresReadOnly.maxTries);
         do {
             tries++;
 
@@ -210,7 +229,8 @@ export class Postgres implements IDatabase {
 
                 pendingQueries.push(savePromiseState(lastPool.query({ text: query, values: params })));
                 const currentPromises = [...pendingQueries];
-                if (options.useReplica && maxTries() - tries > 1) currentPromises.push(savePromiseState(timeoutPomise(this.config.postgresReadOnly.readTimeout)));
+                if (options.useReplica && maxTries() - tries > 1)
+                    currentPromises.push(savePromiseState(timeoutPomise(this.config.postgresReadOnly.readTimeout)));
                 else if (this.config.postgres.timeout) currentPromises.push(savePromiseState(timeoutPomise(this.config.postgres.timeout)));
                 const queryResult = await nextFulfilment(currentPromises);
 
@@ -248,20 +268,24 @@ export class Postgres implements IDatabase {
                 this.activePostgresRequests--;
                 Logger.error(`prepare (postgres) try ${tries}: ${err}`);
             }
-        } while (this.isReadQuery(type) && tries < maxTries()
-            && this.activePostgresRequests < this.config.postgresReadOnly.stopRetryThreshold);
+        } while (
+            this.isReadQuery(type) &&
+            tries < maxTries() &&
+            this.activePostgresRequests < this.config.postgresReadOnly.stopRetryThreshold
+        );
 
         throw new Error(`prepare (postgres): ${type} ${query} failed after ${tries} tries`);
     }
 
     private getPool(type: string, options: QueryOption): Pool {
         const readAvailable = this.poolRead && options.useReplica && this.isReadQuery(type);
-        const ignoreReadDueToFailure = this.config.postgresReadOnly.fallbackOnFail
-            && this.lastPoolReadFail > Date.now() - 1000 * 30;
-        const readDueToFailure = this.config.postgresReadOnly.fallbackOnFail
-            && this.lastPoolFail > Date.now() - 1000 * 30;
-        if (readAvailable && !ignoreReadDueToFailure && (options.forceReplica || readDueToFailure ||
-                Math.random() > 1 / (this.config.postgresReadOnly.weight + 1))) {
+        const ignoreReadDueToFailure = this.config.postgresReadOnly.fallbackOnFail && this.lastPoolReadFail > Date.now() - 1000 * 30;
+        const readDueToFailure = this.config.postgresReadOnly.fallbackOnFail && this.lastPoolFail > Date.now() - 1000 * 30;
+        if (
+            readAvailable &&
+            !ignoreReadDueToFailure &&
+            (options.forceReplica || readDueToFailure || Math.random() > 1 / (this.config.postgresReadOnly.weight + 1))
+        ) {
             return this.poolRead;
         } else {
             return this.pool;
@@ -275,7 +299,7 @@ export class Postgres implements IDatabase {
     private async createDB() {
         const client = new Client({
             ...this.config.postgres,
-            database: "postgres"
+            database: "postgres",
         });
 
         await client.connect();
@@ -284,25 +308,24 @@ export class Postgres implements IDatabase {
             await client.query(`CREATE DATABASE "${this.config.postgres.database}"
                                 WITH 
                                 OWNER = ${this.config.postgres.user}
-                                CONNECTION LIMIT = -1;`
-            );
+                                CONNECTION LIMIT = -1;`);
         }
 
-        client.end().catch(err => Logger.error(`closing db (postgres): ${err}`));
+        client.end().catch((err) => Logger.error(`closing db (postgres): ${err}`));
     }
 
     private async upgradeDB(fileNamePrefix: string, schemaFolder: string) {
         const versionCodeInfo = await this.pool.query("SELECT value FROM config WHERE key = 'version'");
         let versionCode = versionCodeInfo.rows[0] ? versionCodeInfo.rows[0].value : 0;
 
-        let path = `${schemaFolder}/_upgrade_${fileNamePrefix}_${(parseInt(versionCode) + 1)}.sql`;
+        let path = `${schemaFolder}/_upgrade_${fileNamePrefix}_${parseInt(versionCode) + 1}.sql`;
         Logger.debug(`db update: trying ${path}`);
         while (fs.existsSync(path)) {
             Logger.debug(`db update: updating ${path}`);
             await this.pool.query(this.processUpgradeQuery(fs.readFileSync(path).toString()));
 
             versionCode = (await this.pool.query("SELECT value FROM config WHERE key = 'version'"))?.rows[0]?.value;
-            path = `${schemaFolder}/_upgrade_${fileNamePrefix}_${(parseInt(versionCode) + 1)}.sql`;
+            path = `${schemaFolder}/_upgrade_${fileNamePrefix}_${parseInt(versionCode) + 1}.sql`;
             Logger.debug(`db update: trying ${path}`);
         }
         Logger.debug(`db update: no file ${path}`);
@@ -320,7 +343,7 @@ export class Postgres implements IDatabase {
     private processUpgradeQuery(query: string): string {
         let result = query;
         result = result.replace(/sha256\((.*?)\)/gm, "encode(digest($1, 'sha256'), 'hex')");
-        result = result.replace(/integer/gmi, "NUMERIC");
+        result = result.replace(/integer/gim, "NUMERIC");
 
         return result;
     }
@@ -328,8 +351,7 @@ export class Postgres implements IDatabase {
     private updateResponseTime(type: string, start: number, customArray?: number[]): void {
         const responseTime = Date.now() - start;
 
-        const array = customArray ?? (this.isReadQuery(type) ?
-            this.readResponseTime : this.writeResponseTime);
+        const array = customArray ?? (this.isReadQuery(type) ? this.readResponseTime : this.writeResponseTime);
 
         array.push(responseTime);
         if (array.length > this.maxStoredTimes) array.shift();
@@ -338,14 +360,19 @@ export class Postgres implements IDatabase {
     getStats(): PostgresStats {
         return {
             activeRequests: this.activePostgresRequests,
-            avgReadTime: this.readResponseTime.length > 0 ? this.readResponseTime.reduce((a, b) => a + b, 0) / this.readResponseTime.length : 0,
-            avgWriteTime: this.writeResponseTime.length > 0 ? this.writeResponseTime.reduce((a, b) => a + b, 0) / this.writeResponseTime.length : 0,
-            avgFailedTime: this.failedResponseTime.length > 0 ? this.failedResponseTime.reduce((a, b) => a + b, 0) / this.failedResponseTime.length : 0,
+            avgReadTime:
+                this.readResponseTime.length > 0 ? this.readResponseTime.reduce((a, b) => a + b, 0) / this.readResponseTime.length : 0,
+            avgWriteTime:
+                this.writeResponseTime.length > 0 ? this.writeResponseTime.reduce((a, b) => a + b, 0) / this.writeResponseTime.length : 0,
+            avgFailedTime:
+                this.failedResponseTime.length > 0
+                    ? this.failedResponseTime.reduce((a, b) => a + b, 0) / this.failedResponseTime.length
+                    : 0,
             pool: {
                 total: this.pool.totalCount,
                 idle: this.pool.idleCount,
-                waiting: this.pool.waitingCount
-            }
+                waiting: this.pool.waitingCount,
+            },
         };
     }
 

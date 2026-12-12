@@ -56,7 +56,7 @@ async function voteForCategory(
     isOwnSubmission: boolean,
     category: Category,
     hashedIP: HashedIP,
-    connection?: QueryExecutor
+    connection?: QueryExecutor,
 ): Promise<VoteOutcome> {
     const previousVote = await findUserCategoryVote(UUID, userID, connection);
     if (previousVote?.category === category) return { status: 200 };
@@ -65,7 +65,7 @@ async function voteForCategory(
         return { status: 400, message: `Not allowed to change to ${category} when for segment of type ${segment.actionType}` };
     }
     if (!isCategoryEnabled(category)) return { status: 400, message: "Category doesn't exist." };
-    if (!isVIP && (Boolean(segment.locked) || await isCategoryLocked(segment.videoID, segment.service, category, connection))) {
+    if (!isVIP && (Boolean(segment.locked) || (await isCategoryLocked(segment.videoID, segment.service, category, connection)))) {
         return { status: 200 };
     }
 
@@ -79,20 +79,14 @@ async function voteForCategory(
 
     const currentCategoryInfo = await findCategoryVote(UUID, segment.category, connection);
     const submissionInfo = await findSubmissionVoteInfo(UUID, connection);
-    const isSubmissionVIP = submissionInfo && await isUserVIP(submissionInfo.userID, connection);
+    const isSubmissionVIP = submissionInfo && (await isUserVIP(submissionInfo.userID, connection));
     const currentCategoryCount = currentCategoryInfo?.votes ?? (isSubmissionVIP ? 10000 : 1);
     if (!currentCategoryInfo && submissionInfo) {
         await addSubmissionCategoryBaseline(UUID, segment.category, currentCategoryCount, submissionInfo, connection);
     }
 
     const nextCategoryCount = (nextCategoryInfo?.votes || 0) + voteAmount;
-    if (shouldChangeCategory(
-        isVIP || isTempVIP,
-        isOwnSubmission,
-        nextCategoryCount,
-        currentCategoryCount,
-        submissionInfo?.votes ?? 0
-    )) {
+    if (shouldChangeCategory(isVIP || isTempVIP, isOwnSubmission, nextCategoryCount, currentCategoryCount, submissionInfo?.votes ?? 0)) {
         await updateSegmentCategory(UUID, category, connection);
     }
 
@@ -105,7 +99,7 @@ export async function voteSegment(
     paramUserID: UserID,
     type: number,
     category?: Category,
-    verifiedUserID?: HashedUserID
+    verifiedUserID?: HashedUserID,
 ): Promise<VoteResult> {
     if (!UUID || !paramUserID || !(type !== undefined || category) || (type !== undefined && category !== undefined)) {
         return { status: 400 };
@@ -113,8 +107,10 @@ export async function voteSegment(
     if (paramUserID.length < config.minUserIDLength) return { status: 200 };
 
     const originalType = type;
-    const nonAnonUserID = verifiedUserID || (await getHashCache(paramUserID)) as HashedUserID;
-    let voteUserID = (await getHashCache(verifiedUserID ? `bsb-signed-vote:${verifiedUserID}:${UUID}` : paramUserID + UUID)) as HashedUserID;
+    const nonAnonUserID = verifiedUserID || ((await getHashCache(paramUserID)) as HashedUserID);
+    let voteUserID = (await getHashCache(
+        verifiedUserID ? `bsb-signed-vote:${verifiedUserID}:${UUID}` : paramUserID + UUID,
+    )) as HashedUserID;
     const hashedIP = (await getHashCache(ip + config.globalSalt)) as HashedIP;
     const lock = await acquireLock(`voteOnSponsorTime:${UUID}.${nonAnonUserID}`);
     if (!lock.status) return { status: 429, message: "Vote already in progress" };
@@ -129,10 +125,7 @@ export async function voteSegment(
         const isOwnSubmission = nonAnonUserID === segment.userID;
         if (type === 10 || type === 11) return { status: 400 };
 
-        const warnings = await findActiveVoteWarnings(
-            nonAnonUserID,
-            Date.now() - config.hoursAfterWarningExpires * 3600000
-        );
+        const warnings = await findActiveVoteWarnings(nonAnonUserID, Date.now() - config.hoursAfterWarningExpires * 3600000);
         if (warnings.length >= config.maxNumberOfActiveWarnings) {
             const warningReason = warnings[0]?.reason;
             return {
@@ -152,16 +145,32 @@ export async function voteSegment(
             if (!segment) return { status: 404 };
 
             if (type === undefined && category) {
-                return await voteForCategory(UUID, segment, nonAnonUserID, isVIP, isTempVIP, isOwnSubmission, category, hashedIP, connection);
+                return await voteForCategory(
+                    UUID,
+                    segment,
+                    nonAnonUserID,
+                    isVIP,
+                    isTempVIP,
+                    isOwnSubmission,
+                    category,
+                    hashedIP,
+                    connection,
+                );
             }
 
             let blockVote = false;
             if (!isVIP && (type !== 1 || segment.votes <= -2)) {
-                blockVote = Boolean(segment.locked) || await isSegmentCategoryLocked(segment, connection);
+                blockVote = Boolean(segment.locked) || (await isSegmentCategoryLocked(segment, connection));
             }
 
-            if (!Number.isNaN(type) && segment.votes <= -2 && segment.actionType !== ActionType.Full && !(isVIP || isTempVIP || isOwnSubmission)) {
-                if (type === 1) return { status: 403, message: "Not allowed to upvote segment with too many downvotes unless you are VIP." };
+            if (
+                !Number.isNaN(type) &&
+                segment.votes <= -2 &&
+                segment.actionType !== ActionType.Full &&
+                !(isVIP || isTempVIP || isOwnSubmission)
+            ) {
+                if (type === 1)
+                    return { status: 403, message: "Not allowed to upvote segment with too many downvotes unless you are VIP." };
                 if (type === 0) return { status: 200 };
             }
 
@@ -175,16 +184,17 @@ export async function voteSegment(
                 requestedIncrement,
                 segment.votes,
                 previousIncrement,
-                isVIP || isTempVIP || isOwnSubmission
+                isVIP || isTempVIP || isOwnSubmission,
             );
             if (increment !== requestedIncrement) type = increment;
 
-            const ableToVote = isVIP
-                || isTempVIP
-                || (!(isOwnSubmission && increment > 0 && previousIncrement >= 0)
-                    && !blockVote
-                    && await hasEligibleSubmission(nonAnonUserID, segment.category, connection)
-                    && !await hasVoteFromSameIP(UUID, hashedIP, voteUserID, connection));
+            const ableToVote =
+                isVIP ||
+                isTempVIP ||
+                (!(isOwnSubmission && increment > 0 && previousIncrement >= 0) &&
+                    !blockVote &&
+                    (await hasEligibleSubmission(nonAnonUserID, segment.category, connection)) &&
+                    !(await hasVoteFromSameIP(UUID, hashedIP, voteUserID, connection)));
 
             if (ableToVote) {
                 await savePrivateVote(Boolean(previousVote), UUID, voteUserID, hashedIP, type, nonAnonUserID, originalType, connection);
@@ -207,8 +217,9 @@ export async function voteSegment(
 
         const { changed, checkDuration, ...result } = outcome;
         if (changed) {
-            await invalidateSegmentCaches({ ...segment, reputationUserID: segment.userID })
-                .catch((error) => Logger.error(`Vote cache invalidation failed: ${error}`));
+            await invalidateSegmentCaches({ ...segment, reputationUserID: segment.userID }).catch((error) =>
+                Logger.error(`Vote cache invalidation failed: ${error}`),
+            );
         }
         if (checkDuration) {
             hideStaleSegmentsAfterVote(UUID).catch((error) => Logger.error(`checkVideoDuration: ${error}`));

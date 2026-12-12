@@ -12,9 +12,7 @@ import { invalidateSegmentCaches } from "./segmentCache";
 async function updateOldSubmissions(categories: Category[], userID: UserID, visibility: number): Promise<void> {
     await updateSubmissionShadowVisibility(categories, userID, visibility);
     const videos = await findVideosSubmittedByUser(userID);
-    await Promise.all(
-        videos.map((video) => invalidateSegmentCaches({ ...video, reputationUserID: video.userID }))
-    );
+    await Promise.all(videos.map((video) => invalidateSegmentCaches({ ...video, reputationUserID: video.userID })));
 }
 
 export async function setUserShadowBan(
@@ -22,7 +20,7 @@ export async function setUserShadowBan(
     enabled: boolean,
     updateOldSubmissionsEnabled: boolean,
     visibility: number,
-    categories: Category[]
+    categories: Category[],
 ): Promise<number> {
     const { userCount } = await countShadowBans(userID);
     if (enabled && userCount === 0) {

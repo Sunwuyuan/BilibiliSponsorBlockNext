@@ -4,14 +4,14 @@ import { QueryCacher } from "../utils/queryCacher";
 import { reputationKey } from "./redis/redisKeys";
 
 interface ReputationDBResult {
-    totalSubmissions: number,
-    downvotedSubmissions: number,
-    nonSelfDownvotedSubmissions: number,
-    votedSum: number,
-    lockedSum: number,
-    semiOldUpvotedSubmissions: number,
-    oldUpvotedSubmissions: number,
-    mostUpvotedInLockedVideoSum: number
+    totalSubmissions: number;
+    downvotedSubmissions: number;
+    nonSelfDownvotedSubmissions: number;
+    votedSum: number;
+    lockedSum: number;
+    semiOldUpvotedSubmissions: number;
+    oldUpvotedSubmissions: number;
+    mostUpvotedInLockedVideoSum: number;
 }
 
 const activeReputationRequests: Record<UserID, Promise<ReputationDBResult>> = {};
@@ -20,8 +20,10 @@ export async function getReputation(userID: UserID): Promise<number> {
     const weekAgo = Date.now() - 1000 * 60 * 60 * 24 * 7; // 45 days ago
     const pastDate = Date.now() - 1000 * 60 * 60 * 24 * 45; // 45 days ago
     // 1596240000000 is August 1st 2020, a little after auto upvote was disabled
-    const fetchFromDB = () => db.prepare("get",
-        `SELECT COUNT(*) AS "totalSubmissions",
+    const fetchFromDB = () =>
+        db.prepare(
+            "get",
+            `SELECT COUNT(*) AS "totalSubmissions",
             SUM(CASE WHEN "votes" < 0 AND "views" > 5 THEN 1 ELSE 0 END) AS "downvotedSubmissions",
             SUM(CASE WHEN "votes" < 0 AND "views" > 5 AND "videoID" NOT IN
                 (SELECT b."videoID" FROM "sponsorTimes" as b
@@ -42,7 +44,10 @@ export async function getReputation(userID: UserID): Promise<number> {
                         c."videoID" = "a"."videoID" AND
                         c."category" = "a"."category" LIMIT 1) )
                 THEN 1 ELSE 0 END) AS "mostUpvotedInLockedVideoSum"
-        FROM "sponsorTimes" as "a" WHERE "userID" = ? AND "actionType" != 'full'`, [userID, weekAgo, pastDate, userID], { useReplica: true }) as Promise<ReputationDBResult>;
+        FROM "sponsorTimes" as "a" WHERE "userID" = ? AND "actionType" != 'full'`,
+            [userID, weekAgo, pastDate, userID],
+            { useReplica: true },
+        ) as Promise<ReputationDBResult>;
 
     const promise = activeReputationRequests[userID] ?? QueryCacher.get(fetchFromDB, reputationKey(userID));
     activeReputationRequests[userID] = promise;
@@ -88,13 +93,17 @@ export function calculateReputationFromMetrics(metrics: ReputationDBResult): num
 
     if (metrics.oldUpvotedSubmissions < 3) {
         if (metrics.semiOldUpvotedSubmissions > 3) {
-            return convertRange(Math.min(metrics.votedSum, 150), 5, 150, 0, 2) +
-            convertRange(Math.min((metrics.lockedSum ?? 0) + (metrics.mostUpvotedInLockedVideoSum ?? 0), 50), 0, 50, 0, 5);
+            return (
+                convertRange(Math.min(metrics.votedSum, 150), 5, 150, 0, 2) +
+                convertRange(Math.min((metrics.lockedSum ?? 0) + (metrics.mostUpvotedInLockedVideoSum ?? 0), 50), 0, 50, 0, 5)
+            );
         } else {
             return 0;
         }
     }
 
-    return convertRange(Math.min(metrics.votedSum, 150), 5, 150, 0, 7) +
-        convertRange(Math.min((metrics.lockedSum ?? 0) + (metrics.mostUpvotedInLockedVideoSum ?? 0), 50), 0, 50, 0, 20);
+    return (
+        convertRange(Math.min(metrics.votedSum, 150), 5, 150, 0, 7) +
+        convertRange(Math.min((metrics.lockedSum ?? 0) + (metrics.mostUpvotedInLockedVideoSum ?? 0), 50), 0, 50, 0, 20)
+    );
 }

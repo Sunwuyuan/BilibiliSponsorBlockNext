@@ -78,10 +78,12 @@ describe("category configuration", () => {
     }
 
     it("uses the same enabled categories for default queries, explicit queries and lock filtering", () => {
-        sandbox.stub(config, "categories").value(resolveCategories({
-            categoryList: ["sponsor"],
-            categories: { custom_warning: { enabled: true, actions: ["mute"] } },
-        }));
+        sandbox.stub(config, "categories").value(
+            resolveCategories({
+                categoryList: ["sponsor"],
+                categories: { custom_warning: { enabled: true, actions: ["mute"] } },
+            }),
+        );
         const request = { query: {}, body: {} } as Request;
         const parsed = parseSkipSegments(request);
         assert.deepStrictEqual(parsed.errors, []);
@@ -92,15 +94,19 @@ describe("category configuration", () => {
         assert.strictEqual(isCategoryEnabled("__proto__"), false);
         assert.strictEqual(supportsCategoryAction("custom_warning", ActionType.Skip), false);
         assert.strictEqual(supportsCategoryAction("custom_warning", ActionType.Mute), true);
-        assert.deepStrictEqual(filterInvalidCategoryActionType(["custom_warning", "jumpscare"] as Category[], [ActionType.Mute]), ["custom_warning"]);
+        assert.deepStrictEqual(filterInvalidCategoryActionType(["custom_warning", "jumpscare"] as Category[], [ActionType.Mute]), [
+            "custom_warning",
+        ]);
         request.query.categories = '["jumpscare"]';
         assert.deepStrictEqual(parseSkipSegments(request).errors, ["Unknown category provided."]);
     });
 
     it("applies configured duration rules while preserving the VIP exception", () => {
-        sandbox.stub(config, "categories").value(resolveCategories({
-            categories: { custom_warning: { actions: ["skip"], minimumSkipDuration: 2 } },
-        }));
+        sandbox.stub(config, "categories").value(
+            resolveCategories({
+                categories: { custom_warning: { actions: ["skip"], minimumSkipDuration: 2 } },
+            }),
+        );
         const segment = { category: "custom_warning" as Category, actionType: ActionType.Skip, segment: ["1", "2"] };
         assert.strictEqual(validateSegmentRules(segment, 100, false, false).errorCode, 400);
         assert.strictEqual(validateSegmentRules(segment, 100, true, false).pass, true);

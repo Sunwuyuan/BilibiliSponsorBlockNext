@@ -13,7 +13,7 @@ const records = [
     ["dsajVideo0", 0, 0, 2, 0, "dsaj01", "dsajUser", dec2021, 0, 0, 0],
     ["dsajVideo0", 0, 0, 2, 0, "dsaj02", "dsajUser", dec2021, 0, 0, 0],
     ["dsajVideo0", 0, 0, 2, 0, "dsaj03", "dsajUser", dec2021, 0, 0, 0],
-    ["dsajVideo0", 0, 0, 2, 0, "dsaj04", "dsajUser", dec2021, 0, 0, 0,],
+    ["dsajVideo0", 0, 0, 2, 0, "dsaj04", "dsajUser", dec2021, 0, 0, 0],
 
     ["dsajVideo1", 0, 0, 2, 0, "dsaj10", "dsajUser", dec2021, 0, 0, 0],
     ["dsajVideo1", 0, 0, -3, 0, "dsaj11", "dsajUser", dec2021, 0, 0, 0],
@@ -29,12 +29,13 @@ const records = [
     ["dsajVideo5", 0, 0, 2, 0, "dsaj50", "dsajUser", dec2021, 0, 0, 0],
     ["dsajVideo5", 0, 0, -1, 0, "dsaj51", "dsajUser", dec2021, 0, 0, 0],
     ["dsajVideo5", 0, 0, -2, 0, "dsaj52", "dsajUser", nov2021, 0, 0, 0],
-    ["dsajVideo5", 0, 0, 2, 0, "dsaj53", "dsajUser", dec2021, 0, 0, 0]
+    ["dsajVideo5", 0, 0, 2, 0, "dsaj53", "dsajUser", dec2021, 0, 0, 0],
 ];
 
 describe("downvoteSegmentArchiveJob", () => {
     beforeEach(async () => {
-        const query = 'INSERT INTO "sponsorTimes" ("videoID", "startTime", "endTime", "votes", "locked", "UUID", "userID", "timeSubmitted", "views", "hidden", "shadowHidden") VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+        const query =
+            'INSERT INTO "sponsorTimes" ("videoID", "startTime", "endTime", "votes", "locked", "UUID", "userID", "timeSubmitted", "views", "hidden", "shadowHidden") VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
 
         for (const record of records) {
             await db.prepare("run", query, record);
@@ -56,21 +57,14 @@ describe("downvoteSegmentArchiveJob", () => {
     const getArchivedSegment = (): Promise<DBSegment[]> => db.prepare("all", 'SELECT * FROM "archivedSponsorTimes"');
 
     const getSegmentsInMainTable = (dayLimit: number, voteLimit: number, now: number): Promise<DBSegment[]> =>
-        db.prepare(
-            "all",
-            'SELECT * FROM "sponsorTimes" WHERE "votes" < ? AND (? - "timeSubmitted") > ?',
-            [
-                voteLimit,
-                now,
-                dayLimit * 86400000,
-            ]
-        );
+        db.prepare("all", 'SELECT * FROM "sponsorTimes" WHERE "votes" < ? AND (? - "timeSubmitted") > ?', [
+            voteLimit,
+            now,
+            dayLimit * 86400000,
+        ]);
 
     const countSegmentInMainTable = (): Promise<number> =>
-        db.prepare(
-            "get",
-            'SELECT COUNT(*) as count FROM "sponsorTimes"'
-        ).then(res => res.count);
+        db.prepare("get", 'SELECT COUNT(*) as count FROM "sponsorTimes"').then((res) => res.count);
 
     it("Should archive all records match", async () => {
         const dayLimit = 20;
@@ -88,7 +82,7 @@ describe("downvoteSegmentArchiveJob", () => {
         strictEqual(segments.length, 0, `Incorrect segment in main table: ${segments.length} instead of 0`);
 
         // check number segments remain in main table
-        strictEqual(await countSegmentInMainTable(), records.length - archivedSegment.length ,"Incorrect segment remain in main table");
+        strictEqual(await countSegmentInMainTable(), records.length - archivedSegment.length, "Incorrect segment remain in main table");
     });
 
     it("Should archive records with vote < -1 match", async () => {
@@ -107,7 +101,7 @@ describe("downvoteSegmentArchiveJob", () => {
         strictEqual(segments.length, 0, `Incorrect segment in main table: ${segments.length} instead of 0`);
 
         // check number segments remain in main table
-        strictEqual(await countSegmentInMainTable(), records.length - archivedSegment.length ,"Incorrect segment remain in main table");
+        strictEqual(await countSegmentInMainTable(), records.length - archivedSegment.length, "Incorrect segment remain in main table");
     });
 
     it("Should archive records with vote < -2 and day < 30 match", async () => {
@@ -128,7 +122,7 @@ describe("downvoteSegmentArchiveJob", () => {
         strictEqual(segments.length, 0, `Incorrect segment in main table: ${segments.length} instead of 0`);
 
         // check number segments remain in main table
-        strictEqual(await countSegmentInMainTable(), records.length - archivedSegment.length ,"Incorrect segment remain in main table");
+        strictEqual(await countSegmentInMainTable(), records.length - archivedSegment.length, "Incorrect segment remain in main table");
     });
 
     it("Should archive records with vote < -2 and day < 300 match", async () => {
@@ -147,7 +141,7 @@ describe("downvoteSegmentArchiveJob", () => {
         strictEqual(segments.length, 0, `Incorrect segment in main table: ${segments.length} instead of 0`);
 
         // check number segments remain in main table
-        strictEqual(await countSegmentInMainTable(), records.length - archivedSegment.length ,"Incorrect segment remain in main table");
+        strictEqual(await countSegmentInMainTable(), records.length - archivedSegment.length, "Incorrect segment remain in main table");
     });
 
     it("Should not archive any", async () => {
@@ -166,6 +160,6 @@ describe("downvoteSegmentArchiveJob", () => {
         strictEqual(segments.length, 0, `Incorrect segment in main table: ${segments.length} instead of 0`);
 
         // check number segments remain in main table
-        strictEqual(await countSegmentInMainTable(), records.length - archivedSegment.length ,"Incorrect segment remain in main table");
+        strictEqual(await countSegmentInMainTable(), records.length - archivedSegment.length, "Incorrect segment remain in main table");
     });
 });

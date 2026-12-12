@@ -13,12 +13,12 @@ function logUserNameChange(userID: string, newUserName: string, oldUserName: str
     return privateDB.prepare(
         "run",
         `INSERT INTO "userNameLogs"("userID", "newUserName", "oldUserName", "updatedByAdmin", "updatedAt") VALUES(?, ?, ?, ?, ?)`,
-        [userID, newUserName, oldUserName, +updatedByAdmin, new Date().getTime()]
+        [userID, newUserName, oldUserName, +updatedByAdmin, new Date().getTime()],
     );
 }
 
 export async function setUsername(req: Request, res: Response): Promise<Response> {
-    const userIDInput = res.locals.federationUser || req.query.userID as string;
+    const userIDInput = res.locals.federationUser || (req.query.userID as string);
     const adminUserIDInput = req.query.adminUserID as string;
     let userName = req.query.username as string;
     let hashedUserID: HashedUserID;
@@ -52,7 +52,7 @@ export async function setUsername(req: Request, res: Response): Promise<Response
                 return res.sendStatus(400);
             }
             //hash the userID
-            hashedUserID = res.locals.federationUser || (await getHashCache(userIDInput)) as HashedUserID;
+            hashedUserID = res.locals.federationUser || ((await getHashCache(userIDInput)) as HashedUserID);
 
             timings.push(Date.now());
 

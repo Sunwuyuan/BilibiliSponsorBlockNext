@@ -1,33 +1,33 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
-import { mdiArrowRight, mdiDownload } from '@mdi/js'
-const { p } = defineProps({ p: Object })
-const emit = defineEmits(['navigate'])
-const repo = 'https://github.com/Sunwuyuan/BilibiliSponsorBlockNext'
-const store = 'https://chromewebstore.google.com/detail/kafcjihdjkahachlchkgnmpiompjnoid'
-const release = repo + '/releases/latest/download/'
+import { computed, onMounted, ref } from "vue";
+import { mdiArrowRight, mdiDownload } from "@mdi/js";
+const { p } = defineProps({ p: Object });
+const emit = defineEmits(["navigate"]);
+const repo = "https://github.com/Sunwuyuan/BilibiliSponsorBlockNext";
+const store = "https://chromewebstore.google.com/detail/kafcjihdjkahachlchkgnmpiompjnoid";
+const release = repo + "/releases/latest/download/";
 const metrics = [
-    ['贡献用户', 'contributorCount'],
-    ['有效片段', 'totalSubmissions'],
-    ['累计跳过', 'skipCount'],
-    ['节省时间（分钟）', 'minutesSaved'],
-]
-const fmt = (n) => (n == null ? '—' : Number(n).toLocaleString('zh-CN', { maximumFractionDigits: 0 }))
+    ["贡献用户", "contributorCount"],
+    ["有效片段", "totalSubmissions"],
+    ["累计跳过", "skipCount"],
+    ["节省时间（分钟）", "minutesSaved"],
+];
+const fmt = (n) => (n == null ? "—" : Number(n).toLocaleString("zh-CN", { maximumFractionDigits: 0 }));
 const installers = {
-    chrome: ['Chrome', 'chrome://extensions', '加载已解压的扩展程序', 'chrome.zip'],
-    edge: ['Edge', 'edge://extensions', '加载解压缩的扩展', 'chrome.zip'],
-    firefox: ['Firefox', 'about:debugging#/runtime/this-firefox', '临时载入附加组件', 'firefox.zip'],
-}
-const tab = ref('chrome')
+    chrome: ["Chrome", "chrome://extensions", "加载已解压的扩展程序", "chrome.zip"],
+    edge: ["Edge", "edge://extensions", "加载解压缩的扩展", "chrome.zip"],
+    firefox: ["Firefox", "about:debugging#/runtime/this-firefox", "临时载入附加组件", "firefox.zip"],
+};
+const tab = ref("chrome");
 function syncTab() {
-    const key = location.hash.slice(1)
-    if (Object.hasOwn(installers, key)) tab.value = key
+    const key = location.hash.slice(1);
+    if (Object.hasOwn(installers, key)) tab.value = key;
 }
-onMounted(syncTab)
-const active = computed(() => installers[tab.value])
+onMounted(syncTab);
+const active = computed(() => installers[tab.value]);
 function choose(key) {
-    tab.value = key
-    history.replaceState(null, '', '#' + key)
+    tab.value = key;
+    history.replaceState(null, "", "#" + key);
 }
 </script>
 <template>
@@ -38,7 +38,11 @@ function choose(key) {
                 <p class="lede">社区一起标记 B 站视频中的赞助、片头和互动提醒。空降助手在播放时自动跳过。</p>
                 <v-btn color="primary" size="large" :href="store" :append-icon="mdiArrowRight">从 Chrome 应用商店安装</v-btn>
                 <v-btn size="large" variant="text" href="/browser/" :append-icon="mdiArrowRight">浏览片段</v-btn>
-                <div class="mt-3"><v-btn variant="text" size="small" href="/install/#downloads" :prepend-icon="mdiDownload">下载 Chrome、Edge 或 Firefox 扩展包</v-btn></div>
+                <div class="mt-3">
+                    <v-btn variant="text" size="small" href="/install/#downloads" :prepend-icon="mdiDownload"
+                        >下载 Chrome、Edge 或 Firefox 扩展包</v-btn
+                    >
+                </div>
             </section>
             <v-divider /><v-row class="metrics"
                 ><v-col v-for="[label, key] in metrics" :key="key" cols="6" md="3"
@@ -99,7 +103,12 @@ function choose(key) {
                 </tbody></v-table
             ></template
         >
-        <v-pagination v-if="p.pages > 1" :length="p.pages" :model-value="p.number" @update:model-value="n => emit('navigate', '?page='+n)" />
+        <v-pagination
+            v-if="p.pages > 1"
+            :length="p.pages"
+            :model-value="p.number"
+            @update:model-value="(n) => emit('navigate', '?page=' + n)"
+        />
         <template v-if="p.kind === 'install'"
             ><h1>安装空降助手</h1>
             <v-btn color="primary" class="my-4" :href="store" :append-icon="mdiArrowRight">从 Chrome 应用商店安装</v-btn>
@@ -113,14 +122,13 @@ function choose(key) {
                     <ol class="steps">
                         <li>下载并解压扩展包。</li>
                         <li>
-                            在地址栏打开 <code>{{ active[1] }}</code
-                            >。{{ tab === 'firefox' ? '' : '启用开发者模式。' }}
+                            在地址栏打开 <code>{{ active[1] }}</code>。{{ tab === "firefox" ? "" : "启用开发者模式。" }}
                         </li>
                         <li>
                             选择「{{ active[2] }}」，{{
-                                tab === 'firefox'
-                                    ? '打开解压目录中的 manifest.json。此包未签名，重启后需重新载入。'
-                                    : '加载含 manifest.json 的解压目录。'
+                                tab === "firefox"
+                                    ? "打开解压目录中的 manifest.json。此包未签名，重启后需重新载入。"
+                                    : "加载含 manifest.json 的解压目录。"
                             }}
                         </li>
                     </ol>

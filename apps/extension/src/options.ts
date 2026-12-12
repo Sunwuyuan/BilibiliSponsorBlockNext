@@ -3,16 +3,22 @@ import { createRoot } from "react-dom/client";
 
 import * as CompileConfig from "../config.json";
 import Config from "./config";
-import { accountServer, exportCredentials, restoreCredentials, verifyStoredAccount } from "./requests/accountCredentials";
-import { legacySeed } from "./requests/accountKey";
 import {
-    normalizeServerAddress,
-    SERVER_ROUTER_STORAGE_KEY,
-} from "./config/serverConfig";
+    accountServer,
+    exportCredentials,
+    restoreCredentials,
+    verifyStoredAccount,
+} from "./requests/accountCredentials";
+import { legacySeed } from "./requests/accountKey";
+import { normalizeServerAddress, SERVER_ROUTER_STORAGE_KEY } from "./config/serverConfig";
 
 import {
-    getEffectiveServers, getOfficialServers, setPrimaryServer, addServer as addConfiguredServer,
-    removeServer, resetServerList,
+    getEffectiveServers,
+    getOfficialServers,
+    setPrimaryServer,
+    addServer as addConfiguredServer,
+    removeServer,
+    resetServerList,
 } from "./config/serverPreferences";
 
 import { getServerKind, SERVER_KIND_MESSAGE } from "./config/officialServers";
@@ -210,7 +216,8 @@ async function init() {
 
                 const textChangeSetButton = <HTMLButtonElement>optionsElements[i].querySelector(".text-change-set");
 
-                textChangeInput.value = option === "serverAddress" ? getEffectiveServers().primary : Config.config[option];
+                textChangeInput.value =
+                    option === "serverAddress" ? getEffectiveServers().primary : Config.config[option];
 
                 textChangeSetButton.addEventListener("click", async () => {
                     // See if anything extra must be done
@@ -245,7 +252,8 @@ async function init() {
                     if (option === "serverAddress") setPrimaryServer(null);
                     else Config.config[option] = Config.syncDefaults[option];
 
-                    textChangeInput.value = option === "serverAddress" ? getEffectiveServers().primary : Config.config[option];
+                    textChangeInput.value =
+                        option === "serverAddress" ? getEffectiveServers().primary : Config.config[option];
                     if (option === "serverAddress") {
                         updatePrimaryServerSaveButton(textChangeInput, textChangeSetButton);
                     }
@@ -465,17 +473,25 @@ async function updateDependentOptions(container: Element, key: string): Promise<
     for (const dependent of container.querySelectorAll(`[data-dependent-on='${key}']`)) {
         const forceHide = await shouldHideOption(dependent);
         const source = container.querySelector(`[data-sync='${key}']`);
-        const reverse = source?.getAttribute("data-toggle-type") === "reverse" || dependent.getAttribute("data-dependent-on-inverted") === "true";
+        const reverse =
+            source?.getAttribute("data-toggle-type") === "reverse" ||
+            dependent.getAttribute("data-dependent-on-inverted") === "true";
         // Read the current setting after the async check, including any intervening clicks.
         const hidden = forceHide || (reverse ? !!Config.config[key] : !Config.config[key]);
         clearTimeout(dependentOptionTimers.get(dependent));
         if (hidden) dependent.classList.add("hiding");
         else dependent.classList.remove("hidden");
-        dependentOptionTimers.set(dependent, setTimeout(() => {
-            if (hidden) dependent.classList.add("hidden");
-            else dependent.classList.remove("hiding");
-            dependentOptionTimers.delete(dependent);
-        }, hidden ? 400 : 1));
+        dependentOptionTimers.set(
+            dependent,
+            setTimeout(
+                () => {
+                    if (hidden) dependent.classList.add("hidden");
+                    else dependent.classList.remove("hiding");
+                    dependentOptionTimers.delete(dependent);
+                },
+                hidden ? 400 : 1,
+            ),
+        );
     }
 }
 
@@ -493,7 +509,11 @@ function optionsConfigUpdateListener(changes: StorageChangesObject) {
             const type = element.getAttribute("data-type");
             if (type === "toggle") {
                 const input = element.querySelector("input") as HTMLInputElement;
-                if (input) input.checked = element.getAttribute("data-toggle-type") === "reverse" ? !Config.config[key] : !!Config.config[key];
+                if (input)
+                    input.checked =
+                        element.getAttribute("data-toggle-type") === "reverse"
+                            ? !Config.config[key]
+                            : !!Config.config[key];
             } else if (type === "selector") {
                 const select = element.querySelector("select") as HTMLSelectElement;
                 if (select) select.value = String(Config.config[key]);
@@ -663,13 +683,13 @@ function downloadConfig(element: Element) {
 
     const file = document.createElement("a");
     const jsonData = JSON.parse(
-        JSON.stringify(optionType === "local" ? Config.cachedLocalStorage : Config.cachedSyncConfig)
+        JSON.stringify(optionType === "local" ? Config.cachedLocalStorage : Config.cachedSyncConfig),
     );
     const dateTimeString = new Date().toJSON().replace("T", "_").replace(/:/g, ".").replace(/.\d+Z/g, "");
     file.setAttribute("href", `data:text/json;charset=utf-8,${encodeURIComponent(JSON.stringify(jsonData))}`);
     file.setAttribute(
         "download",
-        `BilibiliSponsorBlock${optionType === "local" ? "OtherData" : "Config"}_${dateTimeString}.json`
+        `BilibiliSponsorBlock${optionType === "local" ? "OtherData" : "Config"}_${dateTimeString}.json`,
     );
     document.body.append(file);
     file.click();
@@ -738,10 +758,15 @@ function refreshAccountKey(): void {
     const server = accountServer();
     const account = Config.local.signingAccount;
     const status = document.getElementById("account-key-status");
-    const label = !account ? "accountLegacyActive" : account.server === server ? "accountVerified" : "accountVerifyServer";
+    const label = !account
+        ? "accountLegacyActive"
+        : account.server === server
+          ? "accountVerified"
+          : "accountVerifyServer";
     status.textContent = [chrome.i18n.getMessage(label), server, account?.key].filter(Boolean).join(" · ");
     (document.getElementById("use-legacy-account") as HTMLButtonElement).disabled = !account || !Config.config.userID;
-    (document.getElementById("account-profile") as HTMLAnchorElement).href = server + (account ? "/pubkey/" + account.key + "/" : "/federation/");
+    (document.getElementById("account-profile") as HTMLAnchorElement).href =
+        server + (account ? "/pubkey/" + account.key + "/" : "/federation/");
 }
 
 function setupAccountKey(): void {
@@ -754,18 +779,21 @@ function setupAccountKey(): void {
         const previous = Config.local.signingAccount;
         verify.disabled = true;
         try {
-            if (!await requestServerPermissions([server])) throw Error(chrome.i18n.getMessage("accountPermission"));
+            if (!(await requestServerPermissions([server]))) throw Error(chrome.i18n.getMessage("accountPermission"));
             if (input.value.trim() || !previous) {
                 const seed = input.value.trim().toLowerCase();
                 const id = Config.config.userID;
-                await restoreCredentials(seed, id && await legacySeed(id) === seed ? id : "");
+                await restoreCredentials(seed, id && (await legacySeed(id)) === seed ? id : "");
             } else {
                 await verifyStoredAccount();
             }
             input.value = "";
             refreshAccountKey();
-        } catch (error) { status.textContent = chrome.i18n.getMessage("accountVerifyFailed") + " · " + error.message; }
-        finally { verify.disabled = false; }
+        } catch (error) {
+            status.textContent = chrome.i18n.getMessage("accountVerifyFailed") + " · " + error.message;
+        } finally {
+            verify.disabled = false;
+        }
     };
     document.getElementById("use-legacy-account").onclick = () => {
         Config.local.legacyAccountSelected = true;
@@ -783,25 +811,38 @@ function setupCredentialBackup(): void {
     const save = document.getElementById("credential-save") as HTMLButtonElement;
     const status = document.getElementById("credential-status");
     let revision = 0;
-    panel.addEventListener("input", () => { revision++; });
+    panel.addEventListener("input", () => {
+        revision++;
+    });
     panel.ontoggle = async () => {
         const opening = ++revision;
         seed.value = id.value = status.textContent = "";
         if (!panel.open) return;
         try {
             const current = await exportCredentials();
-            if (panel.open && opening === revision) { seed.value = current.privateKey; id.value = current.userID; }
-        } catch (e) { if (opening === revision) status.textContent = e.message; }
+            if (panel.open && opening === revision) {
+                seed.value = current.privateKey;
+                id.value = current.userID;
+            }
+        } catch (e) {
+            if (opening === revision) status.textContent = e.message;
+        }
     };
     document.getElementById("credential-export").onclick = async () => {
         try {
             const credentials = await exportCredentials();
             if (!credentials.privateKey) throw Error(chrome.i18n.getMessage("accountSeedMissing"));
-            const url = URL.createObjectURL(new Blob([JSON.stringify(credentials, null, 2)], {type:"application/json"}));
+            const url = URL.createObjectURL(
+                new Blob([JSON.stringify(credentials, null, 2)], { type: "application/json" }),
+            );
             const link = document.createElement("a");
-            link.href = url; link.download = "BSB-account.json"; link.click();
+            link.href = url;
+            link.download = "BSB-account.json";
+            link.click();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
-        } catch (e) { status.textContent = e.message; }
+        } catch (e) {
+            status.textContent = e.message;
+        }
     };
     file.onchange = async () => {
         try {
@@ -810,20 +851,29 @@ function setupCredentialBackup(): void {
             if (typeof data.privateKey !== "string" || (data.userID != null && typeof data.userID !== "string")) {
                 throw Error(chrome.i18n.getMessage("incorrectlyFormattedOptions"));
             }
-            seed.value = data.privateKey; id.value = data.userID || ""; status.textContent = "";
-        } catch (e) { status.textContent = e.message; }
-        finally { file.value = ""; }
+            seed.value = data.privateKey;
+            id.value = data.userID || "";
+            status.textContent = "";
+        } catch (e) {
+            status.textContent = e.message;
+        } finally {
+            file.value = "";
+        }
     };
     save.onclick = async () => {
         save.disabled = true;
         try {
-            if (!await requestServerPermissions([accountServer()])) throw Error(chrome.i18n.getMessage("accountPermission"));
+            if (!(await requestServerPermissions([accountServer()])))
+                throw Error(chrome.i18n.getMessage("accountPermission"));
             await restoreCredentials(seed.value, id.value);
             status.textContent = chrome.i18n.getMessage("accountVerified");
             seed.value = (await exportCredentials()).privateKey;
             refreshAccountKey();
-        } catch (e) { status.textContent = e.message; }
-        finally { save.disabled = false; }
+        } catch (e) {
+            status.textContent = e.message;
+        } finally {
+            save.disabled = false;
+        }
     };
 }
 
@@ -862,7 +912,7 @@ function setupServerList(element: HTMLElement): void {
         toggleButton.setAttribute("aria-expanded", String(!expanded));
         toggleButton.setAttribute(
             "aria-label",
-            chrome.i18n.getMessage(expanded ? "expandMirrorServers" : "collapseMirrorServers")
+            chrome.i18n.getMessage(expanded ? "expandMirrorServers" : "collapseMirrorServers"),
         );
         toggleCaret.textContent = expanded ? "▶" : "▼";
         mirrorContent.hidden = expanded;
@@ -903,11 +953,7 @@ function setupServerList(element: HTMLElement): void {
     refreshServerStatus();
 }
 
-function checkPrimaryServerAddress(
-    address: string,
-    input: HTMLInputElement,
-    button: HTMLButtonElement
-): void {
+function checkPrimaryServerAddress(address: string, input: HTMLInputElement, button: HTMLButtonElement): void {
     button.disabled = true;
     setPrimaryServerDisplayState("checking", false);
 
@@ -946,7 +992,7 @@ function setServerNodeChecking(address: string): void {
     }
 
     const row = [...document.querySelectorAll<HTMLElement>(".server-node-row")].find(
-        (element) => element.dataset.serverAddress === address
+        (element) => element.dataset.serverAddress === address,
     );
     if (!row) return;
 
@@ -982,12 +1028,16 @@ function renderServerStatus(status: ServerRouterStatus): void {
     primaryRow.dataset.serverKind = primaryKind;
     if (primaryRole) primaryRole.textContent = chrome.i18n.getMessage(SERVER_KIND_MESSAGE[primaryKind]);
     const primarySource = document.getElementById("primaryServerSource");
-    if (primarySource) primarySource.textContent = chrome.i18n.getMessage(
-        Config.config.serverPreferences.primary === null ? "serverSourceOfficial" : "serverSourceManual"
-    );
-    if (primaryInput && primaryInput.dataset.resolvedAddress !== primaryAddress &&
+    if (primarySource)
+        primarySource.textContent = chrome.i18n.getMessage(
+            Config.config.serverPreferences.primary === null ? "serverSourceOfficial" : "serverSourceManual",
+        );
+    if (
+        primaryInput &&
+        primaryInput.dataset.resolvedAddress !== primaryAddress &&
         document.activeElement !== primaryInput &&
-        (!primaryInput.dataset.resolvedAddress || primaryInput.value === primaryInput.dataset.resolvedAddress)) {
+        (!primaryInput.dataset.resolvedAddress || primaryInput.value === primaryInput.dataset.resolvedAddress)
+    ) {
         primaryInput.value = primaryAddress;
         const save = primaryRow.querySelector<HTMLButtonElement>(".text-change-set");
         if (save) updatePrimaryServerSaveButton(primaryInput, save);
@@ -1047,8 +1097,11 @@ function renderServerStatus(status: ServerRouterStatus): void {
         meta.append(badge);
         const source = document.createElement("span");
         source.className = "server-node-badge";
-        source.textContent = chrome.i18n.getMessage(Config.config.serverPreferences.added.includes(node.address)
-            ? "serverSourceManual" : "serverSourceOfficial");
+        source.textContent = chrome.i18n.getMessage(
+            Config.config.serverPreferences.added.includes(node.address)
+                ? "serverSourceManual"
+                : "serverSourceOfficial",
+        );
         meta.append(source);
 
         copy.append(address, meta);
@@ -1074,7 +1127,7 @@ function renderServerStatus(status: ServerRouterStatus): void {
         actions.className = "server-node-actions";
         actions.append(
             createServerNodeAction("checkServerStatus", "check"),
-            createServerNodeAction("removeServer", "remove")
+            createServerNodeAction("removeServer", "remove"),
         );
 
         row.append(copy, statusBlock, actions);
@@ -1092,7 +1145,7 @@ function setServerNodeState(element: HTMLElement, state: ServerNodeDisplayState)
             open: "serverNodeOpen",
             recovering: "serverNodeRecovering",
             checking: "serverNodeChecking",
-        }[state]
+        }[state],
     );
 }
 
@@ -1125,7 +1178,7 @@ function setPrimaryServerDisplayState(state: ServerNodeDisplayState | null, acti
 }
 
 function getMirrorSummaryState(
-    mirrors: ServerRouterStatus["nodes"]
+    mirrors: ServerRouterStatus["nodes"],
 ): ServerRouterStatus["nodes"][number]["healthState"] | null {
     if (mirrors.length === 0) return null;
     if (mirrors.some((node) => node.healthState === "available")) return "available";
@@ -1215,7 +1268,7 @@ function setupSkipSoundVolume(element: HTMLElement) {
         Config.config.skipSoundVolume = Number(slider.value) / 100;
         updateDisplay();
     });
-    Config.configSyncListeners.push(changes => {
+    Config.configSyncListeners.push((changes) => {
         if (!changes.skipSoundVolume) return;
         slider.value = String(Math.round(getSkipSoundVolume() * 100));
         updateDisplay();
@@ -1237,7 +1290,7 @@ function setupSkipSoundFade(element: HTMLElement) {
         Config.config.skipSoundFadeStart = Number(slider.value) / 100;
         updateDisplay();
     });
-    Config.configSyncListeners.push(changes => {
+    Config.configSyncListeners.push((changes) => {
         if (!changes.skipSoundFadeStart) return;
         slider.value = String(Math.round(getSkipSoundFadeStart() * 100));
         updateDisplay();
@@ -1351,7 +1404,7 @@ function setupCustomSkipSound(element: HTMLElement) {
                 alert(
                     error instanceof SoundTooLongError
                         ? chrome.i18n.getMessage("customSkipSoundTooLong", [String(MAX_CUSTOM_SKIP_SOUND_DURATION)])
-                        : chrome.i18n.getMessage("customSkipSoundInvalid")
+                        : chrome.i18n.getMessage("customSkipSoundInvalid"),
                 );
             }
         }
@@ -1368,12 +1421,12 @@ function setupCustomSkipSound(element: HTMLElement) {
         Config.local.customSkipSound = null;
         updateStatus();
     });
-    Config.configLocalListeners.push(changes => {
+    Config.configLocalListeners.push((changes) => {
         if (!changes.customSkipSound) return;
         stopPreview();
         updateStatus();
     });
-    Config.configSyncListeners.push(changes => {
+    Config.configSyncListeners.push((changes) => {
         if (changes.audioNotificationOnSkip && !Config.config.audioNotificationOnSkip) stopPreview();
     });
 
@@ -1448,10 +1501,7 @@ function clearAllCache() {
             refreshCacheStats(); // Refresh display after clearing
         } else {
             const detail = error?.message || response?.error;
-            showMessage(
-                `${chrome.i18n.getMessage("clearAllCacheFailed")}${detail ? `: ${detail}` : ""}`,
-                "error"
-            );
+            showMessage(`${chrome.i18n.getMessage("clearAllCacheFailed")}${detail ? `: ${detail}` : ""}`, "error");
         }
     });
 }
@@ -1507,7 +1557,7 @@ function updateCacheStatsDisplay(stats: { segments: CacheStats; videoLabels: Cac
 
     if (videoLabelDataRetrievedElement) {
         videoLabelDataRetrievedElement.textContent = Math.round(
-            stats.videoLabels.dailyStats?.sizeBytes / 1024
+            stats.videoLabels.dailyStats?.sizeBytes / 1024,
         ).toString();
     }
 
@@ -1532,7 +1582,7 @@ function updateCacheStatsDisplay(stats: { segments: CacheStats; videoLabels: Cac
 
     if (totalDataRetrievedElement) {
         totalDataRetrievedElement.textContent = Math.round(
-            (stats.segments.dailyStats?.sizeBytes + stats.videoLabels.dailyStats?.sizeBytes) / 1024
+            (stats.segments.dailyStats?.sizeBytes + stats.videoLabels.dailyStats?.sizeBytes) / 1024,
         ).toString();
     }
 }

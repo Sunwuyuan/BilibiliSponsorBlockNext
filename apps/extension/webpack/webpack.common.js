@@ -1,62 +1,46 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const webpack = require("webpack");
-const path = require('path');
-const CopyPlugin = require('copy-webpack-plugin');
-const BuildManifest = require('./webpack.manifest');
-const srcDir = '../src/';
+const path = require("path");
+const CopyPlugin = require("copy-webpack-plugin");
+const BuildManifest = require("./webpack.manifest");
+const srcDir = "../src/";
 const fs = require("fs");
-const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin');
-const configDiffPlugin = require('./configDiffPlugin');
+const ForkTsCheckerWebpackPlugin = require("fork-ts-checker-webpack-plugin");
+const configDiffPlugin = require("./configDiffPlugin");
 
-const edgeLanguages = [
-    "de",
-    "en",
-    "es",
-    "fr",
-    "pl",
-    "pt_BR",
-    "ro",
-    "ru",
-    "sk",
-    "sv",
-    "tr",
-    "uk",
-    "zh_CN"
-];
+const edgeLanguages = ["de", "en", "es", "fr", "pl", "pt_BR", "ro", "ru", "sk", "sv", "tr", "uk", "zh_CN"];
 
-
-
-module.exports = env => {
+module.exports = (env) => {
     const documentScriptBuild = webpack({
         entry: {
-            document: path.join(__dirname, srcDir + 'document/document.ts')
+            document: path.join(__dirname, srcDir + "document/document.ts"),
         },
         output: {
-            path: path.join(__dirname, '../dist/js'),
+            path: path.join(__dirname, "../dist/js"),
         },
         module: {
             rules: [
                 {
                     test: /\.tsx?$/,
-                    loader: 'ts-loader',
+                    loader: "ts-loader",
                     exclude: /node_modules/,
                     resourceQuery: { not: [/raw/] },
                     options: {
                         // disable type checker for user in fork plugin
                         transpileOnly: true,
-                        configFile: env.mode === "production" ? "tsconfig-production.json" : "tsconfig.json"
-                    }
+                        configFile: env.mode === "production" ? "tsconfig-production.json" : "tsconfig.json",
+                    },
                 },
-            ]
+            ],
         },
         resolve: {
-            extensions: ['.ts', '.tsx', '.js']
+            extensions: [".ts", ".tsx", ".js"],
         },
         plugins: [
             // Don't fork TS checker for document script to speed up
             // new ForkTsCheckerWebpackPlugin()
-        ]
+        ],
     });
 
     class DocumentScriptCompiler {
@@ -67,7 +51,7 @@ module.exports = env => {
          * @param {webpack.Compiler} compiler
          */
         apply(compiler) {
-            compiler.hooks.beforeCompile.tapAsync({ name: 'DocumentScriptCompiler' }, (compiler, callback) => {
+            compiler.hooks.beforeCompile.tapAsync({ name: "DocumentScriptCompiler" }, (compiler, callback) => {
                 if (env.WEBPACK_WATCH) {
                     let first = true;
                     if (!this.currentWatching) {
@@ -93,46 +77,46 @@ module.exports = env => {
 
     return {
         // All supported browsers provide ResizeObserver natively.
-        externals: { 'resize-observer-polyfill': 'var globalThis.ResizeObserver' },
+        externals: { "resize-observer-polyfill": "var globalThis.ResizeObserver" },
         entry: {
             contributions: path.join(__dirname, srcDir + "contributions/index.tsx"),
-            popup: path.join(__dirname, srcDir + 'popup/popupRender.tsx'),
-            background: path.join(__dirname, srcDir + 'background.ts'),
-            content: path.join(__dirname, srcDir + 'content.ts'),
-            options: path.join(__dirname, srcDir + 'options.ts'),
-            help: path.join(__dirname, srcDir + 'help.ts'),
-            permissions: path.join(__dirname, srcDir + 'permissions.ts'),
+            popup: path.join(__dirname, srcDir + "popup/popupRender.tsx"),
+            background: path.join(__dirname, srcDir + "background.ts"),
+            content: path.join(__dirname, srcDir + "content.ts"),
+            options: path.join(__dirname, srcDir + "options.ts"),
+            help: path.join(__dirname, srcDir + "help.ts"),
+            permissions: path.join(__dirname, srcDir + "permissions.ts"),
         },
         output: {
-            path: path.join(__dirname, '../dist/js'),
+            path: path.join(__dirname, "../dist/js"),
         },
         module: {
             rules: [
                 {
                     test: /\.tsx?$/,
-                    loader: 'ts-loader',
+                    loader: "ts-loader",
                     exclude: /node_modules/,
                     resourceQuery: { not: [/raw/] },
                     options: {
                         // disable type checker for user in fork plugin
                         transpileOnly: true,
-                        configFile: env.mode === "production" ? "tsconfig-production.json" : "tsconfig.json"
-                    }
+                        configFile: env.mode === "production" ? "tsconfig-production.json" : "tsconfig.json",
+                    },
                 },
                 {
                     test: /\.css$/,
-                    type: 'asset/source'
-                }
-            ]
+                    type: "asset/source",
+                },
+            ],
         },
         resolve: {
-            extensions: ['.ts', '.tsx', '.js'],
-            symlinks: false
+            extensions: [".ts", ".tsx", ".js"],
+            symlinks: false,
         },
         plugins: [
             // Prehook to start building document script before normal build
             new DocumentScriptCompiler(),
-            new webpack.DefinePlugin({ global: 'globalThis' }),
+            new webpack.DefinePlugin({ global: "globalThis" }),
             // fork TS checker
             new ForkTsCheckerWebpackPlugin(),
             // exclude locale files in moment
@@ -140,16 +124,18 @@ module.exports = env => {
                 patterns: [
                     { from: "PrivacyPolicy.html", to: "../PrivacyPolicy.html" },
                     {
-                        from: '.',
-                        to: '../',
+                        from: ".",
+                        to: "../",
                         globOptions: {
-                            ignore: ['manifest.json', '**/.git/**', '**/crowdin.yml'],
+                            ignore: ["manifest.json", "**/.git/**", "**/crowdin.yml"],
                         },
-                        context: './public',
+                        context: "./public",
                         filter: async (path) => {
                             if (path.match(/(\/|\\)_locales(\/|\\).+/)) {
-                                if (env.browser.toLowerCase() === "edge"
-                                    && !edgeLanguages.includes(path.match(/(?<=\/_locales\/)[^/]+(?=\/[^/]+$)/)[0])) {
+                                if (
+                                    env.browser.toLowerCase() === "edge" &&
+                                    !edgeLanguages.includes(path.match(/(?<=\/_locales\/)[^/]+(?=\/[^/]+$)/)[0])
+                                ) {
                                     return false;
                                 }
 
@@ -165,19 +151,24 @@ module.exports = env => {
                             if (path.match(/(\/|\\)_locales(\/|\\).+/)) {
                                 const parsed = JSON.parse(content.toString());
                                 if (env.browser.toLowerCase() === "safari") {
-                                    parsed.fullName.message = parsed.fullName.message.match(/^.+(?= [-–])/)?.[0] || parsed.fullName.message;
+                                    parsed.fullName.message =
+                                        parsed.fullName.message.match(/^.+(?= [-–])/)?.[0] || parsed.fullName.message;
                                     if (parsed.fullName.message.length > 50) {
                                         parsed.fullName.message = parsed.fullName.message.slice(0, 47) + "...";
                                     }
 
-                                    parsed.Description.message = parsed.Description.message.match(/^.+(?=\. )/)?.[0] || parsed.Description.message;
+                                    parsed.Description.message =
+                                        parsed.Description.message.match(/^.+(?=\. )/)?.[0] ||
+                                        parsed.Description.message;
                                     if (parsed.Description.message.length > 80) {
                                         parsed.Description.message = parsed.Description.message.slice(0, 77) + "...";
                                     }
                                 }
 
                                 if (env.browser.toLowerCase() === "edge") {
-                                    parsed.Description.message = parsed.Description.message.match(/^.+(?=\. )/)?.[0] || parsed.Description.message;
+                                    parsed.Description.message =
+                                        parsed.Description.message.match(/^.+(?=\. )/)?.[0] ||
+                                        parsed.Description.message;
                                     if (parsed.Description.message.length > 132) {
                                         parsed.Description.message = parsed.Description.message.slice(0, 129) + "...";
                                     }
@@ -187,16 +178,16 @@ module.exports = env => {
                             }
 
                             return content;
-                        }
-                    }
-                ]
+                        },
+                    },
+                ],
             }),
             new BuildManifest({
                 browser: env.browser,
                 pretty: env.mode === "production",
-                stream: env.stream
+                stream: env.stream,
             }),
-            new configDiffPlugin()
-        ]
+            new configDiffPlugin(),
+        ],
     };
 };

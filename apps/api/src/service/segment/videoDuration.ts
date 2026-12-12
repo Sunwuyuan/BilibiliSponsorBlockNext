@@ -19,26 +19,26 @@ export interface SubmissionVideoContext {
     lockedCategories: CategoryLock[];
 }
 
-function differsFromEveryPreviousDuration(
-    previous: { videoDuration: VideoDuration }[],
-    officialDuration: VideoDuration
-): boolean {
-    return officialDuration > 0
-        && previous.length > 0
-        && !previous.some((submission) => Math.abs(officialDuration - submission.videoDuration) < 2);
+function differsFromEveryPreviousDuration(previous: { videoDuration: VideoDuration }[], officialDuration: VideoDuration): boolean {
+    return (
+        officialDuration > 0 &&
+        previous.length > 0 &&
+        !previous.some((submission) => Math.abs(officialDuration - submission.videoDuration) < 2)
+    );
 }
 
 export async function syncVideoDurationForSubmission(
     videoID: VideoID,
     cid: string,
     service: Service,
-    submittedDuration: VideoDuration
+    submittedDuration: VideoDuration,
 ): Promise<SubmissionVideoContext | null> {
     let lockedCategories = await findCategoryLocks(videoID, service);
     const previousSubmissions = await findPreviousVisibleSubmissions(videoID, cid, service);
-    const clientSuggestsChange = submittedDuration > 0
-        && previousSubmissions.length > 0
-        && !previousSubmissions.some((submission) => Math.abs(submittedDuration - submission.videoDuration) < 2);
+    const clientSuggestsChange =
+        submittedDuration > 0 &&
+        previousSubmissions.length > 0 &&
+        !previousSubmissions.some((submission) => Math.abs(submittedDuration - submission.videoDuration) < 2);
     const videoDetails = await getVideoDetails(videoID, !submittedDuration || previousSubmissions.length === 0 || clientSuggestsChange);
     if (!videoDetails) return null;
     const page = videoDetails.page.find((entry) => entry.cid == cid);

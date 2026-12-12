@@ -10,7 +10,7 @@ export async function findShadowSegmentIPs(
     videoID: VideoID,
     cid: string,
     timeSubmitted: number,
-    service: Service
+    service: Service,
 ): Promise<{ hashedIP: HashedIP }[] | null> {
     if (db.highLoad() || privateDB.highLoad()) {
         Logger.error("High load, not handling shadowhide");
@@ -23,7 +23,7 @@ export async function findShadowSegmentIPs(
             "all",
             `SELECT "hashedIP" FROM "sponsorTimes" WHERE "videoID" = ? AND ("cid" = ? OR "cid" IS NULL OR "cid" = '') AND "timeSubmitted" = ? AND "service" = ?`,
             [videoID, cid, timeSubmitted, service],
-            { useReplica: true }
+            { useReplica: true },
         ) as Promise<{ hashedIP: HashedIP }[]>;
 
     try {

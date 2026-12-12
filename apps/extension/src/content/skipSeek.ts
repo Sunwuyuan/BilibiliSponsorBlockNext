@@ -9,9 +9,13 @@ export function seekForSkip(video: HTMLVideoElement, time: number): void {
 
     const seek = { time: video.currentTime };
     skipSeeks.set(video, seek);
-    video.addEventListener("seeked", () => {
-        if (skipSeeks.get(video) === seek) skipSeeks.delete(video);
-    }, { once: true });
+    video.addEventListener(
+        "seeked",
+        () => {
+            if (skipSeeks.get(video) === seek) skipSeeks.delete(video);
+        },
+        { once: true },
+    );
 }
 
 export function isSkipSeek(video: HTMLVideoElement): boolean {

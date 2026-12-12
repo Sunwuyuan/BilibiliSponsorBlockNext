@@ -19,12 +19,20 @@ export interface SubmissionInput {
 }
 
 export type SubmissionInputResult =
-    | { input: SubmissionInput; status?: never; message?: never }
-    | { input?: never; status: number; message: string };
+    { input: SubmissionInput; status?: never; message?: never } | { input?: never; status: number; message: string };
 
 const allowedQueryFields = [
-    "videoID", "cid", "userID", "service", "videoDuration", "userAgent",
-    "startTime", "endTime", "category", "actionType", "description",
+    "videoID",
+    "cid",
+    "userID",
+    "service",
+    "videoDuration",
+    "userAgent",
+    "startTime",
+    "endTime",
+    "category",
+    "actionType",
+    "description",
 ] as const;
 const allowedBodyFields = ["videoID", "cid", "userID", "service", "videoDuration", "userAgent", "segments"] as const;
 const sharedFields = ["videoID", "cid", "userID", "videoDuration", "userAgent"] as const;
@@ -34,26 +42,27 @@ export function parseSubmissionInput(req: Request, verifiedUserID?: import("../.
         return { status: 400, message: "Unknown parameter." };
     }
 
-    const conflictingField = sharedFields.find((field) =>
-        req.query[field] !== undefined
-        && req.body?.[field] !== undefined
-        && String(req.query[field]) !== String(req.body[field])
+    const conflictingField = sharedFields.find(
+        (field) =>
+            req.query[field] !== undefined && req.body?.[field] !== undefined && String(req.query[field]) !== String(req.body[field]),
     );
     if (conflictingField) return { status: 400, message: `Conflicting ${conflictingField} values in query and body.` };
 
     const bodySegments = req.body?.segments;
-    if (bodySegments !== undefined && (
-        !Array.isArray(bodySegments)
-        || bodySegments.length === 0
-        || bodySegments.some((segment) =>
-            !segment
-            || typeof segment !== "object"
-            || !Array.isArray(segment.segment)
-            || segment.segment.length !== 2
-            || typeof segment.category !== "string"
-            || !segment.segment.every(isStrictFiniteNumber)
-        )
-    )) {
+    if (
+        bodySegments !== undefined &&
+        (!Array.isArray(bodySegments) ||
+            bodySegments.length === 0 ||
+            bodySegments.some(
+                (segment) =>
+                    !segment ||
+                    typeof segment !== "object" ||
+                    !Array.isArray(segment.segment) ||
+                    segment.segment.length !== 2 ||
+                    typeof segment.category !== "string" ||
+                    !segment.segment.every(isStrictFiniteNumber),
+            ))
+    ) {
         return { status: 400, message: "No valid segments." };
     }
 
@@ -70,12 +79,14 @@ export function parseSubmissionInput(req: Request, verifiedUserID?: import("../.
     const userID = (verifiedUserID || req.query.userID || req.body?.userID) as UserID;
     if (!userID) return { status: 400, message: "No userID provided" };
 
-    const rawSegments = bodySegments ?? [{
-        segment: [req.query.startTime as string, req.query.endTime as string],
-        category: req.query.category as Category,
-        actionType: (req.query.actionType as ActionType) ?? ActionType.Skip,
-        description: (req.query.description as string) || "",
-    }];
+    const rawSegments = bodySegments ?? [
+        {
+            segment: [req.query.startTime as string, req.query.endTime as string],
+            category: req.query.category as Category,
+            actionType: (req.query.actionType as ActionType) ?? ActionType.Skip,
+            description: (req.query.description as string) || "",
+        },
+    ];
     const segments = (rawSegments as IncomingSegment[]).map((segment) => ({
         ...segment,
         actionType: segment.actionType ?? ActionType.Skip,

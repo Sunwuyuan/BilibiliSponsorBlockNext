@@ -73,9 +73,7 @@ beforeEach(async () => {
         dynamicAndCommentSponsorRegexPatternKeywordNumber: KEYWORD_THRESHOLD,
         dynamicAndCommentSponsorRegexUserRules: [],
         dynamicSponsorBlockerDebug: false,
-        dynamicSponsorSelections: [
-            { name: "dynamicSponsor_suspicion_sponsor", option: DynamicSponsorOption.Hide },
-        ],
+        dynamicSponsorSelections: [{ name: "dynamicSponsor_suspicion_sponsor", option: DynamicSponsorOption.Hide }],
         dynamicAndCommentSponsorWhitelistedChannels: false,
         whitelistedChannels: [],
         dynamicSpaceSponsorBlocker: false,

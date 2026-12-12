@@ -7,18 +7,18 @@ import { ActionType, Category, VideoID, VideoIDHash } from "../types/segments.mo
 import { parseActionTypes } from "../utils/parseParams";
 
 interface LockResultByHash {
-    videoID: VideoID,
-    hash: VideoIDHash,
-    reason: string,
-    categories: Category[]
+    videoID: VideoID;
+    hash: VideoIDHash;
+    reason: string;
+    categories: Category[];
 }
 
 interface DBLock {
-    videoID: VideoID,
-    hash: VideoIDHash,
-    category: Category,
-    reason: string,
-    actionType: ActionType,
+    videoID: VideoID;
+    hash: VideoIDHash;
+    category: Category;
+    reason: string;
+    actionType: ActionType;
 }
 
 const mergeLocks = (source: DBLock[], actionTypes: ActionType[]): LockResultByHash[] => {
@@ -37,7 +37,7 @@ const mergeLocks = (source: DBLock[], actionTypes: ActionType[]): LockResultByHa
                 videoID: obj.videoID,
                 hash: obj.hash,
                 reason: obj.reason,
-                categories: [obj.category]
+                categories: [obj.category],
             };
         }
     }
@@ -59,7 +59,11 @@ export async function getLockCategoriesByHash(req: Request, res: Response): Prom
 
     try {
         // Get existing lock categories markers
-        const lockedRows = await db.prepare("all", 'SELECT "videoID", "hashedVideoID" as "hash", "category", "reason", "actionType" from "lockCategories" where "hashedVideoID" LIKE ?', [`${hashPrefix}%`]) as DBLock[];
+        const lockedRows = (await db.prepare(
+            "all",
+            'SELECT "videoID", "hashedVideoID" as "hash", "category", "reason", "actionType" from "lockCategories" where "hashedVideoID" LIKE ?',
+            [`${hashPrefix}%`],
+        )) as DBLock[];
         if (lockedRows.length === 0 || !lockedRows[0]) return sendList(req, res, []);
         // merge all locks
         return sendList(req, res, mergeLocks(lockedRows, actionTypes));

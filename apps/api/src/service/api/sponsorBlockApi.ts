@@ -16,7 +16,10 @@ export async function getYoutubeSegments(ytbID: string, requiredSegments: Segmen
     try {
         const res = await axios.get(`https://sponsor.ajay.app/api/skipSegments`, { params: params, timeout: timeout });
         return Array.isArray(res?.data)
-            ? res.data.filter((segment: Segment) => categories.includes(segment.category) && supportsCategoryAction(segment.category, segment.actionType))
+            ? res.data.filter(
+                  (segment: Segment) =>
+                      categories.includes(segment.category) && supportsCategoryAction(segment.category, segment.actionType),
+              )
             : res?.data;
     } catch (error) {
         const axiosError = error as AxiosError;

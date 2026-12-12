@@ -10,16 +10,16 @@ interface BaseMessage {
 
 interface DefaultMessage {
     message:
-    | "update"
-    | "sponsorStart"
-    | "getVideoID"
-    | "getChannelID"
-    | "getChannelInfo"
-    | "isChannelWhitelisted"
-    | "submitTimes"
-    | "refreshSegments"
-    | "getLogs"
-    | "closePopup";
+        | "update"
+        | "sponsorStart"
+        | "getVideoID"
+        | "getChannelID"
+        | "getChannelInfo"
+        | "isChannelWhitelisted"
+        | "submitTimes"
+        | "refreshSegments"
+        | "getLogs"
+        | "closePopup";
 }
 
 interface BoolValueMessage {

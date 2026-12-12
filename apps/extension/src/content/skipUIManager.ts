@@ -37,13 +37,19 @@ function setupSkipButtonControlBar(snapshot?: PlayerUIReadySnapshot): void {
 }
 
 function selectNoticeTarget(preferred?: SkipNotice): void {
-    const actionable = contentState.skipNotices.filter(notice => notice.actionable);
-    const target = actionable.find(notice => notice.focused) ?? actionable.find(notice => notice.hovered) ?? preferred ?? actionable[actionable.length - 1]
-        ?? (getSkipButtonControlBar()?.isEnabled() ? getSkipButtonControlBar() : null);
+    const actionable = contentState.skipNotices.filter((notice) => notice.actionable);
+    const target =
+        actionable.find((notice) => notice.focused) ??
+        actionable.find((notice) => notice.hovered) ??
+        preferred ??
+        actionable[actionable.length - 1] ??
+        (getSkipButtonControlBar()?.isEnabled() ? getSkipButtonControlBar() : null);
     if (target === contentState.activeSkipKeybindElement) return;
     contentState.activeSkipKeybindElement?.setShowKeybindHint(false);
     contentState.activeSkipKeybindElement = target;
-    target?.setShowKeybindHint(target instanceof SkipNotice ? Config.config.skipKeybind != null : Config.config.skipToHighlightKeybind != null);
+    target?.setShowKeybindHint(
+        target instanceof SkipNotice ? Config.config.skipKeybind != null : Config.config.skipToHighlightKeybind != null,
+    );
 }
 
 function removeSkipNotice(notice: SkipNotice): void {
@@ -86,10 +92,21 @@ function showNotice(update: SkipNoticeUpdate, updateOnly = false): void {
         }
         return;
     }
-    const existing = contentState.skipNotices.find(notice => !notice.closed && notice.isCurrentVideo() &&
-        (notice.sameNotice(skippingSegments) || (!upcoming && notice.upcoming && notice.contains(skippingSegments))));
+    const existing = contentState.skipNotices.find(
+        (notice) =>
+            !notice.closed &&
+            notice.isCurrentVideo() &&
+            (notice.sameNotice(skippingSegments) ||
+                (!upcoming && notice.upcoming && notice.contains(skippingSegments))),
+    );
     if (updateOnly && !existing) return;
-    if (existing && existing.upcoming === upcoming && existing.props.autoSkip === autoSkip && JSON.stringify(existing.props.ruleCard) === JSON.stringify(ruleCard)) return;
+    if (
+        existing &&
+        existing.upcoming === upcoming &&
+        existing.props.autoSkip === autoSkip &&
+        JSON.stringify(existing.props.ruleCard) === JSON.stringify(ruleCard)
+    )
+        return;
     if (existing) {
         existing.update(update);
         selectNoticeTarget(existing);
@@ -134,30 +151,55 @@ export function registerSkipUIManager(): void {
         if (isRuleEngineEnabled() || isSkipSeek(video)) return;
         // Small corrections around a segment keep its controls; unrelated old
         // notices (including manually paused ones) do not follow a user seek.
-        const nearby = (segments: SponsorTime[], lead = 5) => segments.some(({ segment }) =>
-            video.currentTime >= segment[0] - lead && video.currentTime <= (segment[1] ?? segment[0]) + 5);
+        const nearby = (segments: SponsorTime[], lead = 5) =>
+            segments.some(
+                ({ segment }) =>
+                    video.currentTime >= segment[0] - lead && video.currentTime <= (segment[1] ?? segment[0]) + 5,
+            );
         for (const notice of [...contentState.skipNotices]) {
-            const pastPreview = notice.upcoming && notice.segments.every(segment => video.currentTime >= segment.segment[1]);
-            if (pastPreview || !nearby(notice.segments, notice.upcoming ? Math.max(5, Number(Config.config.skipNoticeDurationBefore)) : 5)) notice.close();
+            const pastPreview =
+                notice.upcoming && notice.segments.every((segment) => video.currentTime >= segment.segment[1]);
+            if (
+                pastPreview ||
+                !nearby(
+                    notice.segments,
+                    notice.upcoming ? Math.max(5, Number(Config.config.skipNoticeDurationBefore)) : 5,
+                )
+            )
+                notice.close();
         }
     });
 
-    app.commands.register("skip/closeNotices", ({ includeAdvance, dismiss }) => closeSkipNotices(includeAdvance, dismiss));
+    app.commands.register("skip/closeNotices", ({ includeAdvance, dismiss }) =>
+        closeSkipNotices(includeAdvance, dismiss),
+    );
     app.commands.register("skip/closeNoticesForSegments", ({ segments }) => closeSkipNoticesForSegments(segments));
     app.commands.register("skip/dontShowNoticeAgain", () => dontShowNoticeAgain());
 
-    app.bus.on(CONTENT_EVENTS.SKIP_NOTICE_REQUESTED, ({ noticeKind, skippingSegments, autoSkip, unskipTime, startReskip, updateOnly, ruleCard, noticeClock }) => {
-        const upcoming = noticeKind === "advance";
-        if (Config.config.dontShowNotice || (upcoming && (!Config.config.advanceSkipNotice || Config.config.skipNoticeDurationBefore <= 0))) return;
-        showNotice({ segments: skippingSegments, autoSkip, unskipTime, startReskip, upcoming, ruleCard, noticeClock }, !upcoming && updateOnly);
-    });
+    app.bus.on(
+        CONTENT_EVENTS.SKIP_NOTICE_REQUESTED,
+        ({ noticeKind, skippingSegments, autoSkip, unskipTime, startReskip, updateOnly, ruleCard, noticeClock }) => {
+            const upcoming = noticeKind === "advance";
+            if (
+                Config.config.dontShowNotice ||
+                (upcoming && (!Config.config.advanceSkipNotice || Config.config.skipNoticeDurationBefore <= 0))
+            )
+                return;
+            showNotice(
+                { segments: skippingSegments, autoSkip, unskipTime, startReskip, upcoming, ruleCard, noticeClock },
+                !upcoming && updateOnly,
+            );
+        },
+    );
 
     app.bus.on(CONTENT_EVENTS.CONFIG_CHANGED, ({ changes }) => {
         if ("dontShowNotice" in changes && Config.config.dontShowNotice) {
             closeSkipNotices(true);
-        } else if (("advanceSkipNotice" in changes || "skipNoticeDurationBefore" in changes) &&
-            (!Config.config.advanceSkipNotice || Config.config.skipNoticeDurationBefore <= 0) ||
-            ("disableSkipping" in changes && Config.config.disableSkipping)) {
+        } else if (
+            (("advanceSkipNotice" in changes || "skipNoticeDurationBefore" in changes) &&
+                (!Config.config.advanceSkipNotice || Config.config.skipNoticeDurationBefore <= 0)) ||
+            ("disableSkipping" in changes && Config.config.disableSkipping)
+        ) {
             closeAdvanceSkipNotice();
         }
     });

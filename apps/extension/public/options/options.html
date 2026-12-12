@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <!-- Link to specific tabs by using their ID in the URL like: options.html#keybinds -->
 
 <head>
@@ -26,7 +26,6 @@
 			<div id="navigation">
 				<div class="tab-heading" data-for="behavior">__MSG_optionsTabBehavior__</div>
 
-
 				<div class="tab-heading" data-for="interface">__MSG_optionsTabInterface__</div>
 
 				<div class="tab-heading" data-for="keybinds">__MSG_optionsTabKeyBinds__</div>
@@ -42,11 +41,12 @@
 				<nav class="page-links" aria-label="__MSG_pageNavigation__">
 					<a href="../contributions/index.html">__MSG_myContributions__</a>
 					<a href="../PrivacyPolicy.html" target="_blank" rel="noopener noreferrer">隐私政策</a>
-					<a href="https://bsb.wuyuan.dev/" target="_blank" rel="noopener noreferrer">__MSG_website__ <span aria-hidden="true">↗</span></a>
+					<a href="https://bsb.wuyuan.dev/" target="_blank" rel="noopener noreferrer"
+						>__MSG_website__ <span aria-hidden="true">↗</span></a
+					>
 				</nav>
 				<div>
-					<img src="../icons/creator.png" height="30" class="profilepiccircle"
-						alt="profile picture of creator" />
+					<img src="../icons/creator.png" height="30" class="profilepiccircle" alt="profile picture of creator" />
 					__MSG_createdBy__
 					<a href="https://github.com/hanydd">hanyd</a>
 				</div>
@@ -56,314 +56,309 @@
 
 		<div id="options">
 			<div id="behavior" class="option-group hidden">
-                <div id="classic-behavior">
-                <div id="category-home"><div id="category-type" data-type="react-CategoryChooserComponent"></div></div>
+				<div id="classic-behavior">
+					<div id="category-home"><div id="category-type" data-type="react-CategoryChooserComponent"></div></div>
 
-				<div data-type="toggle" data-sync="dynamicAndCommentSponsorBlocker">
-					<div class="switch-container">
-						<label class="switch">
-							<input id="dynamicAndCommentSponsorBlocker" type="checkbox" checked />
-							<span class="slider round"></span>
-						</label>
-						<label class="switch-label" for="dynamicAndCommentSponsorBlocker">
-							__MSG_dynamicAndCommentSponsorBlocker__
-						</label>
-					</div>
-					<div class="small-description">__MSG_dynamicAndCommentSponsorBlockerDescription__</div>
-
-					<div data-type="toggle" data-dependent-on="dynamicAndCommentSponsorBlocker">
-						<div data-type="toggle" data-sync="dynamicSponsorBlock">
-							<br />
-							<div class="switch-container">
-								<label class="switch">
-									<input id="dynamicSponsorBlock" type="checkbox" checked />
-									<span class="slider round"></span>
-								</label>
-								<label class="switch-label" for="dynamicSponsorBlock"> __MSG_dynamicSponsorBlock__
-								</label>
-							</div>
-
-							<div class="small-description">__MSG_dynamicSponsorBlockDescription__</div>
+					<div data-type="toggle" data-sync="dynamicAndCommentSponsorBlocker">
+						<div class="switch-container">
+							<label class="switch">
+								<input id="dynamicAndCommentSponsorBlocker" type="checkbox" checked />
+								<span class="slider round"></span>
+							</label>
+							<label class="switch-label" for="dynamicAndCommentSponsorBlocker">
+								__MSG_dynamicAndCommentSponsorBlocker__
+							</label>
 						</div>
+						<div class="small-description">__MSG_dynamicAndCommentSponsorBlockerDescription__</div>
 
-						<div data-type="toggle" data-sync="commentSponsorBlock">
-							<br />
-							<div class="switch-container">
-								<label class="switch">
-									<input id="commentSponsorBlock" type="checkbox" checked />
-									<span class="slider round"></span>
-								</label>
-								<label class="switch-label" for="commentSponsorBlock"> __MSG_commentSponsorBlock__
-								</label>
-							</div>
-
-							<div class="small-description">__MSG_commentSponsorBlockDescription__</div>
-						</div>
-
-						<div id="DynamicSponsor" data-type="react-DynamicSponsorChooserComponent"></div>
-
-						<div id="DynamicSponsorRegex" data-type="react-DynamicSponsorRegexManagerComponent"></div>
-
-                        <div data-type="number-change" data-sync="dynamicAndCommentSponsorRegexPatternKeywordNumber">
-                            <br />
-                            <label class="number-container">
-                                <span class="optionLabel">__MSG_dynamicAndCommentSponsorRegexPatternKeywordNumber__</span>
-                                <input type="number" step="1" min="1" />
-                            </label>
-
-                            <div class="small-description">__MSG_dynamicAndCommentSponsorRegexPatternKeywordNumberDescription__</div>
-                        </div>
-
-						<div data-type="toggle" data-sync="dynamicAndCommentSponsorWhitelistedChannels">
-							<br />
-							<div class="switch-container">
-								<label class="switch">
-									<input id="dynamicAndCommentSponsorWhitelistedChannels" type="checkbox" checked />
-									<span class="slider round"></span>
-								</label>
-								<label class="switch-label" for="dynamicAndCommentSponsorWhitelistedChannels">
-									__MSG_dynamicAndCommentSponsorWhitelistedChannels__
-								</label>
-							</div>
-							<div class="small-description">
-								__MSG_dynamicAndCommentSponsorWhitelistedChannelsDescription__</div>
-						</div>
-
-						<div data-type="toggle" data-dependent-on="dynamicSponsorBlock">
-							<div data-type="toggle" data-sync="dynamicSpaceSponsorBlocker">
+						<div data-type="toggle" data-dependent-on="dynamicAndCommentSponsorBlocker">
+							<div data-type="toggle" data-sync="dynamicSponsorBlock">
 								<br />
 								<div class="switch-container">
 									<label class="switch">
-										<input id="dynamicSpaceSponsorBlocker" type="checkbox" checked />
+										<input id="dynamicSponsorBlock" type="checkbox" checked />
 										<span class="slider round"></span>
 									</label>
-									<label class="switch-label" for="dynamicSpaceSponsorBlocker">
-										__MSG_dynamicSpaceSponsorBlocker__
-									</label>
+									<label class="switch-label" for="dynamicSponsorBlock"> __MSG_dynamicSponsorBlock__ </label>
 								</div>
-								<div class="small-description">__MSG_dynamicSpaceSponsorBlockerDescription__</div>
+
+								<div class="small-description">__MSG_dynamicSponsorBlockDescription__</div>
 							</div>
 
-							<div data-type="toggle" data-sync="dynamicSponsorBlockerDebug">
+							<div data-type="toggle" data-sync="commentSponsorBlock">
 								<br />
 								<div class="switch-container">
 									<label class="switch">
-										<input id="dynamicSponsorBlockerDebug" type="checkbox" checked />
+										<input id="commentSponsorBlock" type="checkbox" checked />
 										<span class="slider round"></span>
 									</label>
-									<label class="switch-label" for="dynamicSponsorBlockerDebug">
-										__MSG_dynamicSponsorBlockerDebug__
-									</label>
+									<label class="switch-label" for="commentSponsorBlock"> __MSG_commentSponsorBlock__ </label>
 								</div>
-								<div class="small-description">__MSG_dynamicSponsorBlockerDebugDescription__</div>
-							</div>
-						</div>
 
-						<div data-type="toggle" data-dependent-on="commentSponsorBlock">
-							<div data-type="toggle" data-sync="commentSponsorReplyBlock">
+								<div class="small-description">__MSG_commentSponsorBlockDescription__</div>
+							</div>
+
+							<div id="DynamicSponsor" data-type="react-DynamicSponsorChooserComponent"></div>
+
+							<div id="DynamicSponsorRegex" data-type="react-DynamicSponsorRegexManagerComponent"></div>
+
+							<div data-type="number-change" data-sync="dynamicAndCommentSponsorRegexPatternKeywordNumber">
+								<br />
+								<label class="number-container">
+									<span class="optionLabel">__MSG_dynamicAndCommentSponsorRegexPatternKeywordNumber__</span>
+									<input type="number" step="1" min="1" />
+								</label>
+
+								<div class="small-description">
+									__MSG_dynamicAndCommentSponsorRegexPatternKeywordNumberDescription__
+								</div>
+							</div>
+
+							<div data-type="toggle" data-sync="dynamicAndCommentSponsorWhitelistedChannels">
 								<br />
 								<div class="switch-container">
 									<label class="switch">
-										<input id="commentSponsorReplyBlock" type="checkbox" checked />
+										<input id="dynamicAndCommentSponsorWhitelistedChannels" type="checkbox" checked />
 										<span class="slider round"></span>
 									</label>
-									<label class="switch-label" for="commentSponsorReplyBlock">
-										__MSG_commentSponsorReplyBlock__ </label>
+									<label class="switch-label" for="dynamicAndCommentSponsorWhitelistedChannels">
+										__MSG_dynamicAndCommentSponsorWhitelistedChannels__
+									</label>
 								</div>
-								<div class="small-description">__MSG_commentSponsorReplyBlockDescription__</div>
+								<div class="small-description">__MSG_dynamicAndCommentSponsorWhitelistedChannelsDescription__</div>
+							</div>
+
+							<div data-type="toggle" data-dependent-on="dynamicSponsorBlock">
+								<div data-type="toggle" data-sync="dynamicSpaceSponsorBlocker">
+									<br />
+									<div class="switch-container">
+										<label class="switch">
+											<input id="dynamicSpaceSponsorBlocker" type="checkbox" checked />
+											<span class="slider round"></span>
+										</label>
+										<label class="switch-label" for="dynamicSpaceSponsorBlocker">
+											__MSG_dynamicSpaceSponsorBlocker__
+										</label>
+									</div>
+									<div class="small-description">__MSG_dynamicSpaceSponsorBlockerDescription__</div>
+								</div>
+
+								<div data-type="toggle" data-sync="dynamicSponsorBlockerDebug">
+									<br />
+									<div class="switch-container">
+										<label class="switch">
+											<input id="dynamicSponsorBlockerDebug" type="checkbox" checked />
+											<span class="slider round"></span>
+										</label>
+										<label class="switch-label" for="dynamicSponsorBlockerDebug">
+											__MSG_dynamicSponsorBlockerDebug__
+										</label>
+									</div>
+									<div class="small-description">__MSG_dynamicSponsorBlockerDebugDescription__</div>
+								</div>
+							</div>
+
+							<div data-type="toggle" data-dependent-on="commentSponsorBlock">
+								<div data-type="toggle" data-sync="commentSponsorReplyBlock">
+									<br />
+									<div class="switch-container">
+										<label class="switch">
+											<input id="commentSponsorReplyBlock" type="checkbox" checked />
+											<span class="slider round"></span>
+										</label>
+										<label class="switch-label" for="commentSponsorReplyBlock">
+											__MSG_commentSponsorReplyBlock__
+										</label>
+									</div>
+									<div class="small-description">__MSG_commentSponsorReplyBlockDescription__</div>
+								</div>
 							</div>
 						</div>
 					</div>
-				</div>
 
-				<div data-type="toggle" data-sync="muteSegments">
-					<div class="switch-container">
-						<label class="switch">
-							<input id="muteSegments" type="checkbox" checked />
-							<span class="slider round"></span>
-						</label>
-						<label class="switch-label" for="muteSegments"> __MSG_muteSegments__ </label>
-					</div>
-				</div>
-
-				<div data-type="toggle" data-sync="audioNotificationOnSkip">
-					<div class="switch-container">
-						<label class="switch">
-							<input id="audioNotificationOnSkip" type="checkbox" checked />
-							<span class="slider round"></span>
-						</label>
-						<label class="switch-label" for="audioNotificationOnSkip"> __MSG_audioNotification__ </label>
+					<div data-type="toggle" data-sync="muteSegments">
+						<div class="switch-container">
+							<label class="switch">
+								<input id="muteSegments" type="checkbox" checked />
+								<span class="slider round"></span>
+							</label>
+							<label class="switch-label" for="muteSegments"> __MSG_muteSegments__ </label>
+						</div>
 					</div>
 
-					<div class="small-description">__MSG_audioNotificationDescription__</div>
-
-					<div data-type="custom-skip-sound" data-dependent-on="audioNotificationOnSkip">
-						<br />
-
-						<label class="optionLabel">__MSG_customSkipSound__</label>
-
-						<div class="small-description">__MSG_customSkipSoundDescription__</div>
-
-						<div class="custom-sound-buttons">
-							<div class="option-button trigger-button custom-sound-choose">__MSG_customSkipSoundChoose__</div>
-							<div class="option-button trigger-button custom-sound-play">__MSG_customSkipSoundPlay__</div>
-							<div class="option-button trigger-button custom-sound-reset">__MSG_customSkipSoundReset__</div>
-							<span class="custom-sound-status"></span>
+					<div data-type="toggle" data-sync="audioNotificationOnSkip">
+						<div class="switch-container">
+							<label class="switch">
+								<input id="audioNotificationOnSkip" type="checkbox" checked />
+								<span class="slider round"></span>
+							</label>
+							<label class="switch-label" for="audioNotificationOnSkip"> __MSG_audioNotification__ </label>
 						</div>
 
-						<input class="custom-sound-file-input hidden" type="file" accept="audio/*" />
-					</div>
+						<div class="small-description">__MSG_audioNotificationDescription__</div>
 
-					<div data-type="skip-sound-volume" data-sync="skipSoundVolume"
-						data-dependent-on="audioNotificationOnSkip">
-						<br />
+						<div data-type="custom-skip-sound" data-dependent-on="audioNotificationOnSkip">
+							<br />
 
-						<label class="optionLabel">__MSG_skipSoundVolume__</label>
+							<label class="optionLabel">__MSG_customSkipSound__</label>
 
-						<div class="volume-control">
-							<input class="volume-slider" type="range" min="0" max="100" step="1" />
-							<span class="volume-value"></span>
+							<div class="small-description">__MSG_customSkipSoundDescription__</div>
+
+							<div class="custom-sound-buttons">
+								<div class="option-button trigger-button custom-sound-choose">__MSG_customSkipSoundChoose__</div>
+								<div class="option-button trigger-button custom-sound-play">__MSG_customSkipSoundPlay__</div>
+								<div class="option-button trigger-button custom-sound-reset">__MSG_customSkipSoundReset__</div>
+								<span class="custom-sound-status"></span>
+							</div>
+
+							<input class="custom-sound-file-input hidden" type="file" accept="audio/*" />
 						</div>
 
-						<div class="small-description">__MSG_skipSoundVolumeDescription__</div>
-					</div>
+						<div data-type="skip-sound-volume" data-sync="skipSoundVolume" data-dependent-on="audioNotificationOnSkip">
+							<br />
 
-					<div data-type="skip-sound-fade" data-sync="skipSoundFadeStart"
-						data-dependent-on="audioNotificationOnSkip">
-						<br />
+							<label class="optionLabel">__MSG_skipSoundVolume__</label>
 
-						<label class="optionLabel">__MSG_skipSoundFade__</label>
+							<div class="volume-control">
+								<input class="volume-slider" type="range" min="0" max="100" step="1" />
+								<span class="volume-value"></span>
+							</div>
 
-						<div class="volume-control">
-							<input class="fade-slider" type="range" min="0" max="100" step="1" />
-							<span class="fade-value"></span>
+							<div class="small-description">__MSG_skipSoundVolumeDescription__</div>
 						</div>
 
-						<div class="small-description">__MSG_skipSoundFadeDescription__</div>
+						<div data-type="skip-sound-fade" data-sync="skipSoundFadeStart" data-dependent-on="audioNotificationOnSkip">
+							<br />
+
+							<label class="optionLabel">__MSG_skipSoundFade__</label>
+
+							<div class="volume-control">
+								<input class="fade-slider" type="range" min="0" max="100" step="1" />
+								<span class="fade-value"></span>
+							</div>
+
+							<div class="small-description">__MSG_skipSoundFadeDescription__</div>
+						</div>
+					</div>
+
+					<div data-type="toggle" data-sync="fullVideoSegments">
+						<div class="switch-container">
+							<label class="switch">
+								<input id="fullVideoSegments" type="checkbox" checked />
+								<span class="slider round"></span>
+							</label>
+							<label class="switch-label" for="fullVideoSegments"> __MSG_fullVideoSegments__ </label>
+						</div>
+
+						<div data-type="selector" data-sync="fullVideoLabelsOnThumbnailsMode" data-dependent-on="fullVideoSegments">
+							<br />
+
+							<label class="optionLabel" for="fullVideoLabelsOnThumbnailsMode">
+								__MSG_fullVideoLabelsOnThumbnailsMode__:
+							</label>
+
+							<select id="fullVideoLabelsOnThumbnailsMode" class="selector-element optionsSelector">
+								<option value="0">__MSG_fullVideoLabelsOnThumbnailsMode0__</option>
+								<option value="1">__MSG_fullVideoLabelsOnThumbnailsMode1__</option>
+								<option value="3">__MSG_fullVideoLabelsOnThumbnailsMode3__</option>
+								<option value="4">__MSG_fullVideoLabelsOnThumbnailsMode4__</option>
+								<option value="5">__MSG_fullVideoLabelsOnThumbnailsMode5__</option>
+								<option value="2" data-confirm-message="fullVideoLabelsOnThumbnailsMode2_Warning">
+									__MSG_fullVideoLabelsOnThumbnailsMode2__
+								</option>
+							</select>
+						</div>
+					</div>
+
+					<div data-type="number-change" data-sync="minDuration">
+						<label class="number-container">
+							<span class="optionLabel">__MSG_minDuration__</span>
+							<input type="number" step="0.1" min="0" />
+						</label>
+
+						<div class="small-description">__MSG_minDurationDescription__</div>
+					</div>
+
+					<div data-type="toggle" data-sync="manualSkipOnFullVideo">
+						<div class="switch-container">
+							<label class="switch">
+								<input id="manualSkipOnFullVideo" type="checkbox" checked />
+								<span class="slider round"></span>
+							</label>
+							<label class="switch-label" for="manualSkipOnFullVideo"> __MSG_enableManualSkipOnFullVideo__ </label>
+						</div>
+
+						<div class="small-description">__MSG_whatManualSkipOnFullVideo__</div>
+					</div>
+
+					<div data-type="toggle" data-sync="skipOnSeekToSegment">
+						<div class="switch-container">
+							<label class="switch">
+								<input id="skipOnSeekToSegment" type="checkbox" />
+								<span class="slider round"></span>
+							</label>
+							<label class="switch-label" for="skipOnSeekToSegment"> __MSG_enableSkipOnSeekToSegment__ </label>
+						</div>
+
+						<div class="small-description">__MSG_whatSkipOnSeekToSegment__</div>
+					</div>
+
+					<div data-type="toggle" data-sync="forceChannelCheck">
+						<div class="switch-container">
+							<label class="switch">
+								<input id="forceChannelCheck" type="checkbox" checked />
+								<span class="slider round"></span>
+							</label>
+							<label class="switch-label" for="forceChannelCheck"> __MSG_forceChannelCheck__ </label>
+						</div>
+
+						<div class="small-description">__MSG_whatForceChannelCheck__</div>
+					</div>
+
+					<div data-type="toggle" data-sync="enableSpeedUp">
+						<div class="switch-container">
+							<label class="switch">
+								<input id="enableSpeedUp" type="checkbox" />
+								<span class="slider round"></span>
+							</label>
+							<label class="switch-label" for="enableSpeedUp"> __MSG_enableSpeedUp__ </label>
+						</div>
+
+						<div class="small-description">__MSG_whatEnableSpeedUp__</div>
+
+						<div data-type="selector" data-sync="speedUpPlaybackRate" data-dependent-on="enableSpeedUp">
+							<br />
+							<label class="optionLabel" for="speedUpPlaybackRate">__MSG_speedUpPlaybackRate__:</label>
+							<select id="speedUpPlaybackRate" class="selector-element optionsSelector">
+								<option value="2">2x</option>
+								<option value="3">3x</option>
+								<option value="4">4x</option>
+								<option value="6">6x</option>
+								<option value="8">8x</option>
+								<option value="16">16x</option>
+							</select>
+
+							<div class="small-description">__MSG_speedUpPlaybackRateDescription__</div>
+						</div>
+					</div>
+
+					<div data-type="toggle" data-sync="showCategoryWithoutPermission">
+						<div class="switch-container">
+							<label class="switch">
+								<input id="showCategoryWithoutPermission" type="checkbox" checked />
+								<span class="slider round"></span>
+							</label>
+							<label class="switch-label" for="showCategoryWithoutPermission">
+								__MSG_enableShowCategoryWithoutPermission__
+							</label>
+						</div>
+
+						<div class="small-description">__MSG_whatShowCategoryWithoutPermission__</div>
 					</div>
 				</div>
-
-				<div data-type="toggle" data-sync="fullVideoSegments">
-					<div class="switch-container">
-						<label class="switch">
-							<input id="fullVideoSegments" type="checkbox" checked />
-							<span class="slider round"></span>
-						</label>
-						<label class="switch-label" for="fullVideoSegments"> __MSG_fullVideoSegments__ </label>
-					</div>
-
-					<div data-type="selector" data-sync="fullVideoLabelsOnThumbnailsMode"
-						data-dependent-on="fullVideoSegments">
-						<br />
-
-						<label class="optionLabel" for="fullVideoLabelsOnThumbnailsMode">
-							__MSG_fullVideoLabelsOnThumbnailsMode__:
-						</label>
-
-						<select id="fullVideoLabelsOnThumbnailsMode" class="selector-element optionsSelector">
-							<option value="0">__MSG_fullVideoLabelsOnThumbnailsMode0__</option>
-							<option value="1">__MSG_fullVideoLabelsOnThumbnailsMode1__</option>
-							<option value="3">__MSG_fullVideoLabelsOnThumbnailsMode3__</option>
-							<option value="4">__MSG_fullVideoLabelsOnThumbnailsMode4__</option>
-							<option value="5">__MSG_fullVideoLabelsOnThumbnailsMode5__</option>
-							<option value="2" data-confirm-message="fullVideoLabelsOnThumbnailsMode2_Warning">
-								__MSG_fullVideoLabelsOnThumbnailsMode2__
-							</option>
-						</select>
-					</div>
+				<div id="skip-rules" class="hidden">
+					<div id="skip-rules-root"></div>
 				</div>
-
-				<div data-type="number-change" data-sync="minDuration">
-					<label class="number-container">
-						<span class="optionLabel">__MSG_minDuration__</span>
-						<input type="number" step="0.1" min="0" />
-					</label>
-
-					<div class="small-description">__MSG_minDurationDescription__</div>
-				</div>
-
-				<div data-type="toggle" data-sync="manualSkipOnFullVideo">
-					<div class="switch-container">
-						<label class="switch">
-							<input id="manualSkipOnFullVideo" type="checkbox" checked />
-							<span class="slider round"></span>
-						</label>
-						<label class="switch-label" for="manualSkipOnFullVideo"> __MSG_enableManualSkipOnFullVideo__
-						</label>
-					</div>
-
-					<div class="small-description">__MSG_whatManualSkipOnFullVideo__</div>
-				</div>
-
-				<div data-type="toggle" data-sync="skipOnSeekToSegment">
-					<div class="switch-container">
-						<label class="switch">
-							<input id="skipOnSeekToSegment" type="checkbox" />
-							<span class="slider round"></span>
-						</label>
-						<label class="switch-label" for="skipOnSeekToSegment"> __MSG_enableSkipOnSeekToSegment__
-						</label>
-					</div>
-
-					<div class="small-description">__MSG_whatSkipOnSeekToSegment__</div>
-				</div>
-
-				<div data-type="toggle" data-sync="forceChannelCheck">
-					<div class="switch-container">
-						<label class="switch">
-							<input id="forceChannelCheck" type="checkbox" checked />
-							<span class="slider round"></span>
-						</label>
-						<label class="switch-label" for="forceChannelCheck"> __MSG_forceChannelCheck__ </label>
-					</div>
-
-					<div class="small-description">__MSG_whatForceChannelCheck__</div>
-				</div>
-
-				<div data-type="toggle" data-sync="enableSpeedUp">
-					<div class="switch-container">
-						<label class="switch">
-							<input id="enableSpeedUp" type="checkbox" />
-							<span class="slider round"></span>
-						</label>
-						<label class="switch-label" for="enableSpeedUp"> __MSG_enableSpeedUp__ </label>
-					</div>
-
-					<div class="small-description">__MSG_whatEnableSpeedUp__</div>
-
-					<div data-type="selector" data-sync="speedUpPlaybackRate" data-dependent-on="enableSpeedUp">
-						<br />
-						<label class="optionLabel" for="speedUpPlaybackRate">__MSG_speedUpPlaybackRate__:</label>
-						<select id="speedUpPlaybackRate" class="selector-element optionsSelector">
-							<option value="2">2x</option>
-							<option value="3">3x</option>
-							<option value="4">4x</option>
-							<option value="6">6x</option>
-							<option value="8">8x</option>
-							<option value="16">16x</option>
-						</select>
-
-						<div class="small-description">__MSG_speedUpPlaybackRateDescription__</div>
-					</div>
-				</div>
-
-				<div data-type="toggle" data-sync="showCategoryWithoutPermission">
-					<div class="switch-container">
-						<label class="switch">
-							<input id="showCategoryWithoutPermission" type="checkbox" checked />
-							<span class="slider round"></span>
-						</label>
-						<label class="switch-label" for="showCategoryWithoutPermission">
-							__MSG_enableShowCategoryWithoutPermission__
-						</label>
-					</div>
-
-					<div class="small-description">__MSG_whatShowCategoryWithoutPermission__</div>
-				</div>
-                </div>
-                <div id="skip-rules" class="hidden">
-                    <div id="skip-rules-root"></div>
-                </div>
 			</div>
 
 			<div id="interface" class="option-group hidden">
@@ -388,8 +383,7 @@
 							<label class="switch-label" for="advanceSkipNotice"> __MSG_advanceSkipNotice__ </label>
 						</div>
 
-						<div data-type="number-change" data-sync="skipNoticeDurationBefore"
-							data-dependent-on="advanceSkipNotice">
+						<div data-type="number-change" data-sync="skipNoticeDurationBefore" data-dependent-on="advanceSkipNotice">
 							<br />
 
 							<label class="number-container">
@@ -411,24 +405,24 @@
 							<label class="switch-label" for="dontShowNotice"> __MSG_showSkipNotice__ </label>
 						</div>
 
-                        <div data-type="notice-appearance" data-sync="noticeVisibilityMode" data-dependent-on="dontShowNotice">
-                            <label class="notice-appearance-option" for="noticeCollapse">
-                                <span class="optionLabel">__MSG_noticeCollapseLabel__</span>
-                                <select id="noticeCollapse" data-notice-appearance="collapse" class="optionsSelector">
-                                    <option value="never">__MSG_noticeCollapseNever__</option>
-                                    <option value="handled">__MSG_noticeAppearanceHandled__</option>
-                                    <option value="all">__MSG_noticeAppearanceAll__</option>
-                                </select>
-                            </label>
-                            <label class="notice-appearance-option" for="noticeFade">
-                                <span class="optionLabel">__MSG_noticeFadeLabel__</span>
-                                <select id="noticeFade" data-notice-appearance="fade" class="optionsSelector">
-                                    <option value="never">__MSG_noticeFadeNever__</option>
-                                    <option value="handled">__MSG_noticeAppearanceHandled__</option>
-                                    <option value="all">__MSG_noticeAppearanceAll__</option>
-                                </select>
-                            </label>
-                        </div>
+						<div data-type="notice-appearance" data-sync="noticeVisibilityMode" data-dependent-on="dontShowNotice">
+							<label class="notice-appearance-option" for="noticeCollapse">
+								<span class="optionLabel">__MSG_noticeCollapseLabel__</span>
+								<select id="noticeCollapse" data-notice-appearance="collapse" class="optionsSelector">
+									<option value="never">__MSG_noticeCollapseNever__</option>
+									<option value="handled">__MSG_noticeAppearanceHandled__</option>
+									<option value="all">__MSG_noticeAppearanceAll__</option>
+								</select>
+							</label>
+							<label class="notice-appearance-option" for="noticeFade">
+								<span class="optionLabel">__MSG_noticeFadeLabel__</span>
+								<select id="noticeFade" data-notice-appearance="fade" class="optionsSelector">
+									<option value="never">__MSG_noticeFadeNever__</option>
+									<option value="handled">__MSG_noticeAppearanceHandled__</option>
+									<option value="all">__MSG_noticeAppearanceAll__</option>
+								</select>
+							</label>
+						</div>
 					</div>
 
 					<div data-type="toggle" data-sync="showCategoryGuidelines">
@@ -437,8 +431,7 @@
 								<input id="showCategoryGuidelines" type="checkbox" checked />
 								<span class="slider round"></span>
 							</label>
-							<label class="switch-label" for="showCategoryGuidelines"> __MSG_showCategoryGuidelines__
-							</label>
+							<label class="switch-label" for="showCategoryGuidelines"> __MSG_showCategoryGuidelines__ </label>
 						</div>
 					</div>
 				</div>
@@ -456,10 +449,13 @@
 							<div class="switch-label" data-dependent-on="showNewIcon" style="position: absolute">
 								<img class="playerButtonImage" src="../icons/PlayerStartIconSponsorBlocker.svg" />
 							</div>
-							<div class="switch-label" data-dependent-on="showNewIcon" data-dependent-on-inverted="true"
-								style="position: absolute">
-								<img class="playerButtonImage"
-									src="../icons/oldIcon/PlayerStartIconSponsorBlocker.svg" />
+							<div
+								class="switch-label"
+								data-dependent-on="showNewIcon"
+								data-dependent-on-inverted="true"
+								style="position: absolute"
+							>
+								<img class="playerButtonImage" src="../icons/oldIcon/PlayerStartIconSponsorBlocker.svg" />
 							</div>
 						</div>
 					</div>
@@ -474,52 +470,67 @@
 							<div class="switch-label" data-dependent-on="showNewIcon" style="position: absolute">
 								<img class="playerButtonImage" src="../icons/PlayerStartIconSponsorBlocker.svg" />
 							</div>
-							<div class="switch-label" data-dependent-on="showNewIcon" data-dependent-on-inverted="true"
-								style="position: absolute">
-								<img class="playerButtonImage"
-									src="../icons/oldIcon/PlayerStartIconSponsorBlocker.svg" />
+							<div
+								class="switch-label"
+								data-dependent-on="showNewIcon"
+								data-dependent-on-inverted="true"
+								style="position: absolute"
+							>
+								<img class="playerButtonImage" src="../icons/oldIcon/PlayerStartIconSponsorBlocker.svg" />
 							</div>
 						</div>
 
 						<div class="small-description">__MSG_hideButtonsDescription__</div>
 					</div>
 
-					<div data-type="toggle" data-toggle-type="reverse" data-sync="hideDeleteButtonPlayerControls"
-						data-dependent-on="hideVideoPlayerControls">
+					<div
+						data-type="toggle"
+						data-toggle-type="reverse"
+						data-sync="hideDeleteButtonPlayerControls"
+						data-dependent-on="hideVideoPlayerControls"
+					>
 						<div class="switch-container" style="position: relative">
 							<label class="switch">
 								<input id="hideDeleteButtonPlayerControls" type="checkbox" checked />
 								<span class="slider round"></span>
 							</label>
-							<label class="switch-label" for="hideDeleteButtonPlayerControls"> __MSG_showDeleteButton__
-							</label>
+							<label class="switch-label" for="hideDeleteButtonPlayerControls"> __MSG_showDeleteButton__ </label>
 							<div class="switch-label" data-dependent-on="showNewIcon" style="position: absolute">
 								<img class="playerButtonImage" src="../icons/PlayerDeleteIconSponsorBlocker.svg" />
 							</div>
-							<div class="switch-label" data-dependent-on="showNewIcon" data-dependent-on-inverted="true"
-								style="position: absolute">
-								<img class="playerButtonImage"
-									src="../icons/oldIcon/PlayerDeleteIconSponsorBlocker.svg" />
+							<div
+								class="switch-label"
+								data-dependent-on="showNewIcon"
+								data-dependent-on-inverted="true"
+								style="position: absolute"
+							>
+								<img class="playerButtonImage" src="../icons/oldIcon/PlayerDeleteIconSponsorBlocker.svg" />
 							</div>
 						</div>
 					</div>
 
-					<div data-type="toggle" data-toggle-type="reverse" data-sync="hideUploadButtonPlayerControls"
-						data-dependent-on="hideVideoPlayerControls">
+					<div
+						data-type="toggle"
+						data-toggle-type="reverse"
+						data-sync="hideUploadButtonPlayerControls"
+						data-dependent-on="hideVideoPlayerControls"
+					>
 						<div class="switch-container" style="position: relative">
 							<label class="switch">
 								<input id="hideUploadButtonPlayerControls" type="checkbox" checked />
 								<span class="slider round"></span>
 							</label>
-							<label class="switch-label" for="hideUploadButtonPlayerControls"> __MSG_showUploadButton__
-							</label>
+							<label class="switch-label" for="hideUploadButtonPlayerControls"> __MSG_showUploadButton__ </label>
 							<div class="switch-label" data-dependent-on="showNewIcon" style="position: absolute">
 								<img class="playerButtonImage" src="../icons/PlayerUploadIconSponsorBlocker.svg" />
 							</div>
-							<div class="switch-label" data-dependent-on="showNewIcon" data-dependent-on-inverted="true"
-								style="position: absolute">
-								<img class="playerButtonImage"
-									src="../icons/oldIcon/PlayerUploadIconSponsorBlocker.svg" />
+							<div
+								class="switch-label"
+								data-dependent-on="showNewIcon"
+								data-dependent-on-inverted="true"
+								style="position: absolute"
+							>
+								<img class="playerButtonImage" src="../icons/oldIcon/PlayerUploadIconSponsorBlocker.svg" />
 							</div>
 						</div>
 					</div>
@@ -530,13 +541,16 @@
 								<input id="hideSkipButtonPlayerControls" type="checkbox" checked />
 								<span class="slider round"></span>
 							</label>
-							<label class="switch-label" for="hideSkipButtonPlayerControls"> __MSG_showSkipButton__
-							</label>
+							<label class="switch-label" for="hideSkipButtonPlayerControls"> __MSG_showSkipButton__ </label>
 							<div class="switch-label" data-dependent-on="showNewIcon" style="position: absolute">
 								<img class="playerButtonImage" src="../icons/skip.svg" />
 							</div>
-							<div class="switch-label" data-dependent-on="showNewIcon" data-dependent-on-inverted="true"
-								style="position: absolute">
+							<div
+								class="switch-label"
+								data-dependent-on="showNewIcon"
+								data-dependent-on-inverted="true"
+								style="position: absolute"
+							>
 								<img class="playerButtonImage" src="../icons/oldIcon/skipIcon.svg" />
 							</div>
 						</div>
@@ -548,21 +562,22 @@
 								<input id="hideInfoButtonPlayerControls" type="checkbox" checked />
 								<span class="slider round"></span>
 							</label>
-							<label class="switch-label" for="hideInfoButtonPlayerControls"> __MSG_showInfoButton__
-							</label>
+							<label class="switch-label" for="hideInfoButtonPlayerControls"> __MSG_showInfoButton__ </label>
 							<div class="switch-label" data-dependent-on="showNewIcon" style="position: absolute">
 								<img class="playerButtonImage" src="../icons/PlayerInfoIconSponsorBlocker.svg" />
 							</div>
-							<div class="switch-label" data-dependent-on="showNewIcon" data-dependent-on-inverted="true"
-								style="position: absolute">
-								<img class="playerButtonImage"
-									src="../icons/oldIcon/PlayerInfoIconSponsorBlocker.svg" />
+							<div
+								class="switch-label"
+								data-dependent-on="showNewIcon"
+								data-dependent-on-inverted="true"
+								style="position: absolute"
+							>
+								<img class="playerButtonImage" src="../icons/oldIcon/PlayerInfoIconSponsorBlocker.svg" />
 							</div>
 						</div>
 					</div>
 
-					<div data-type="toggle" data-sync="autoHideInfoButton"
-						data-dependent-on="hideInfoButtonPlayerControls">
+					<div data-type="toggle" data-sync="autoHideInfoButton" data-dependent-on="hideInfoButtonPlayerControls">
 						<div class="switch-container">
 							<label class="switch">
 								<input id="autoHideInfoButton" type="checkbox" checked />
@@ -589,8 +604,7 @@
 								<input id="allowScrollingToEdit" type="checkbox" checked />
 								<span class="slider round"></span>
 							</label>
-							<label class="switch-label" for="allowScrollingToEdit"> __MSG_allowScrollingToEdit__
-							</label>
+							<label class="switch-label" for="allowScrollingToEdit"> __MSG_allowScrollingToEdit__ </label>
 						</div>
 					</div>
 				</div>
@@ -614,8 +628,7 @@
 								<input id="showPreviewYoutubeButton" type="checkbox" checked />
 								<span class="slider round"></span>
 							</label>
-							<label class="switch-label" for="showPreviewYoutubeButton"> __MSG_showPreviewYoutubeButton__
-							</label>
+							<label class="switch-label" for="showPreviewYoutubeButton"> __MSG_showPreviewYoutubeButton__ </label>
 						</div>
 					</div>
 				</div>
@@ -643,8 +656,7 @@
 						</div>
 					</div>
 
-					<div data-type="toggle" data-toggle-type="reverse" data-sync="showDonationLink"
-						data-no-safari="true">
+					<div data-type="toggle" data-toggle-type="reverse" data-sync="showDonationLink" data-no-safari="true">
 						<div class="switch-container">
 							<label class="switch">
 								<input id="showDonationLink" type="checkbox" checked />
@@ -716,23 +728,23 @@
 			</div>
 
 			<div id="import" class="option-group hidden">
-                <details id="account-credentials">
-                    <summary class="option-button">__MSG_accountCredentials__</summary>
-                    <div class="credential-fields spacing">
-                        <p>__MSG_accountBackupHelp__</p>
-                        <label for="credential-seed">__MSG_accountSeedLabel__</label>
-                        <textarea id="credential-seed" rows="2" wrap="soft" autocomplete="off" spellcheck="false"></textarea>
-                        <label for="credential-id">__MSG_accountOptionalID__</label>
-                        <textarea id="credential-id" rows="2" wrap="soft" autocomplete="off" spellcheck="false"></textarea>
-                        <div class="credential-actions">
-                        <button id="credential-export" type="button" class="option-button">__MSG_exportOptionsDownload__</button>
-                        <label class="option-button" for="credential-file">__MSG_exportOptionsUpload__</label>
-                        <input id="credential-file" class="upload-button hidden" type="file" accept="application/json,.json" />
-                        <button id="credential-save" type="button" class="option-button">__MSG_accountVerify__</button>
-                        </div>
-                        <p id="credential-status" role="status"></p>
-                    </div>
-                </details>
+				<details id="account-credentials">
+					<summary class="option-button">__MSG_accountCredentials__</summary>
+					<div class="credential-fields spacing">
+						<p>__MSG_accountBackupHelp__</p>
+						<label for="credential-seed">__MSG_accountSeedLabel__</label>
+						<textarea id="credential-seed" rows="2" wrap="soft" autocomplete="off" spellcheck="false"></textarea>
+						<label for="credential-id">__MSG_accountOptionalID__</label>
+						<textarea id="credential-id" rows="2" wrap="soft" autocomplete="off" spellcheck="false"></textarea>
+						<div class="credential-actions">
+							<button id="credential-export" type="button" class="option-button">__MSG_exportOptionsDownload__</button>
+							<label class="option-button" for="credential-file">__MSG_exportOptionsUpload__</label>
+							<input id="credential-file" class="upload-button hidden" type="file" accept="application/json,.json" />
+							<button id="credential-save" type="button" class="option-button">__MSG_accountVerify__</button>
+						</div>
+						<p id="credential-status" role="status"></p>
+					</div>
+				</details>
 
 				<div data-type="react-UnsubmittedVideosComponent"></div>
 
@@ -755,15 +767,18 @@
 					</div>
 				</div>
 
-				<div data-type="private-text-change" data-sync-type="local" data-sync="*"
-					data-confirm-message="exportOptionsWarning">
+				<div
+					data-type="private-text-change"
+					data-sync-type="local"
+					data-sync="*"
+					data-confirm-message="exportOptionsWarning"
+				>
 					<h2>__MSG_exportOtherData__</h2>
 
 					<div>
 						<div class="option-button trigger-button inline">__MSG_exportOptionsCopy__</div>
 						<div class="option-button download-button inline">__MSG_exportOptionsDownload__</div>
-						<label for="importLocalOptions" class="option-button inline"> __MSG_exportOptionsUpload__
-						</label>
+						<label for="importLocalOptions" class="option-button inline"> __MSG_exportOptionsUpload__ </label>
 						<input id="importLocalOptions" type="file" class="upload-button hidden" />
 					</div>
 
@@ -792,20 +807,27 @@
 					<div class="small-description">__MSG_whatViewTracking__</div>
 				</div>
 
-				<div data-type="toggle" data-sync="trackViewCountInPrivate" data-dependent-on="trackViewCount"
-					data-private-only="true">
+				<div
+					data-type="toggle"
+					data-sync="trackViewCountInPrivate"
+					data-dependent-on="trackViewCount"
+					data-private-only="true"
+				>
 					<div class="switch-container">
 						<label class="switch">
 							<input id="trackViewCountInPrivate" type="checkbox" checked />
 							<span class="slider round"></span>
 						</label>
-						<label class="switch-label" for="trackViewCountInPrivate"> __MSG_enableViewTrackingInPrivate__
-						</label>
+						<label class="switch-label" for="trackViewCountInPrivate"> __MSG_enableViewTrackingInPrivate__ </label>
 					</div>
 				</div>
 
-				<div data-type="toggle" data-sync="trackDownvotes" data-confirm-on="false"
-					data-confirm-message="trackDownvotesWarning">
+				<div
+					data-type="toggle"
+					data-sync="trackDownvotes"
+					data-confirm-on="false"
+					data-confirm-message="trackDownvotesWarning"
+				>
 					<div class="switch-container">
 						<label class="switch">
 							<input id="trackDownvotes" type="checkbox" checked />
@@ -823,20 +845,22 @@
 							<input id="trackDownvotesInPrivate" type="checkbox" checked />
 							<span class="slider round"></span>
 						</label>
-						<label class="switch-label" for="trackDownvotesInPrivate"> __MSG_enableTrackDownvotesInPrivate__
-						</label>
+						<label class="switch-label" for="trackDownvotesInPrivate"> __MSG_enableTrackDownvotesInPrivate__ </label>
 					</div>
 				</div>
 
-				<div data-type="button-press" data-sync="copyDebugInformation"
-					data-confirm-message="copyDebugInformation">
+				<div data-type="button-press" data-sync="copyDebugInformation" data-confirm-message="copyDebugInformation">
 					<div class="option-button trigger-button">__MSG_copyDebugInformation__</div>
 
 					<div class="small-description">__MSG_copyDebugInformationOptions__</div>
 				</div>
 
-				<div data-type="toggle" data-sync="testingServer" data-confirm-message="testingServerWarning"
-					data-no-safari="true">
+				<div
+					data-type="toggle"
+					data-sync="testingServer"
+					data-confirm-message="testingServerWarning"
+					data-no-safari="true"
+				>
 					<div class="switch-container">
 						<label class="switch">
 							<input id="testingServer" type="checkbox" />
@@ -849,17 +873,17 @@
 				</div>
 
 				<section class="credential-fields" aria-labelledby="account-key-heading">
-						<h3 id="account-key-heading">__MSG_accountKeyTitle__</h3>
-						<p class="small-description">__MSG_accountKeyHelp__</p>
-						<label for="account-seed">__MSG_accountSeedLabel__</label>
-						<input class="option-text-box" type="password" id="account-seed" autocomplete="off" spellcheck="false" />
-						<div class="credential-actions">
+					<h3 id="account-key-heading">__MSG_accountKeyTitle__</h3>
+					<p class="small-description">__MSG_accountKeyHelp__</p>
+					<label for="account-seed">__MSG_accountSeedLabel__</label>
+					<input class="option-text-box" type="password" id="account-seed" autocomplete="off" spellcheck="false" />
+					<div class="credential-actions">
 						<button type="button" class="option-button" id="verify-account-key">__MSG_accountVerify__</button>
 						<button type="button" class="server-node-action" id="use-legacy-account">__MSG_accountUseLegacy__</button>
 						<a id="account-profile" target="_blank" rel="noopener noreferrer">__MSG_accountProfile__</a>
-						</div>
-						<p id="account-key-status" role="status" style="overflow-wrap:anywhere"></p>
-					</section>
+					</div>
+					<p id="account-key-status" role="status" style="overflow-wrap: anywhere"></p>
+				</section>
 
 				<div class="server-settings section" data-dependent-on="testingServer" data-dependent-on-inverted="true">
 					<h3>__MSG_serverNodeStatus__</h3>
@@ -873,12 +897,15 @@
 							<div class="server-node-copy">
 								<div class="server-node-heading">
 									<span class="server-node-role">__MSG_serverNodePreferred__</span>
-                                    <span id="primaryServerSource" class="server-node-badge"></span>
+									<span id="primaryServerSource" class="server-node-badge"></span>
 								</div>
 							</div>
 
-							<input class="option-text-box server-address-input" type="text"
-								aria-label="__MSG_customServerAddress__" />
+							<input
+								class="option-text-box server-address-input"
+								type="text"
+								aria-label="__MSG_customServerAddress__"
+							/>
 						</div>
 
 						<span id="primaryServerHealth" class="server-node-state"></span>
@@ -896,9 +923,14 @@
 						<div class="server-mirror-heading">
 							<div class="server-node-copy">
 								<div class="server-node-heading">
-									<button class="server-mirror-title-toggle" id="serverMirrorToggle" type="button"
-										aria-expanded="false" aria-controls="serverMirrorContent"
-										aria-label="__MSG_expandMirrorServers__">
+									<button
+										class="server-mirror-title-toggle"
+										id="serverMirrorToggle"
+										type="button"
+										aria-expanded="false"
+										aria-controls="serverMirrorContent"
+										aria-label="__MSG_expandMirrorServers__"
+									>
 										<span class="server-mirror-caret" aria-hidden="true">▶</span>
 										<span>__MSG_mirrorServerAddresses__</span>
 									</button>
@@ -915,25 +947,29 @@
 							<div id="serverNodeList"></div>
 
 							<div class="server-add-row">
-								<input class="server-address-input server-new-address" type="text"
+								<input
+									class="server-address-input server-new-address"
+									type="text"
 									placeholder="__MSG_mirrorServerAddressPlaceholder__"
-									aria-label="__MSG_mirrorServerAddressPlaceholder__" />
+									aria-label="__MSG_mirrorServerAddressPlaceholder__"
+								/>
 								<button class="option-button server-add-button" type="button">__MSG_addAndCheckServer__</button>
 							</div>
 						</div>
 					</div>
 				</div>
-
 			</div>
 
 			<div id="experiment" class="option-group hidden">
 				<div id="rule-engine-entry">
-                    <div class="switch-container">
-                        <label class="switch"><input id="legacy-engine-enabled" type="checkbox" /><span class="slider round"></span></label>
-                        <label class="switch-label" for="legacy-engine-enabled">__MSG_rules_enableLegacy__</label>
-                    </div>
-                    <div class="small-description">__MSG_rules_enableLegacyDescription__</div>
-                </div>
+					<div class="switch-container">
+						<label class="switch"
+							><input id="legacy-engine-enabled" type="checkbox" /><span class="slider round"></span
+						></label>
+						<label class="switch-label" for="legacy-engine-enabled">__MSG_rules_enableLegacy__</label>
+					</div>
+					<div class="small-description">__MSG_rules_enableLegacyDescription__</div>
+				</div>
 
 				<div data-type="toggle" data-toggle-type="reverse" data-sync="showNewFeaturePopups">
 					<div class="switch-container">
@@ -1000,9 +1036,13 @@
 				<div data-type="text-change" data-sync="danmakuOffsetMatchingRegexPattern">
 					<div class="input-container">
 						<label for="danmakuOffsetMatchingRegexPattern">__MSG_danmakuOffsetMatchingRegexPattern__</label>
-						<input id="danmakuOffsetMatchingRegexPattern" class="option-text-box" type="text"
+						<input
+							id="danmakuOffsetMatchingRegexPattern"
+							class="option-text-box"
+							type="text"
 							placeholder="__MSG_danmakuOffsetMatchingRegexPatternPlaceholder__"
-							title="__MSG_danmakuRegexTitle__" />
+							title="__MSG_danmakuRegexTitle__"
+						/>
 						<button class="text-change-set">__MSG_save__</button>
 						<button class="text-change-reset">__MSG_reset__</button>
 					</div>
@@ -1058,17 +1098,23 @@
 						</tbody>
 					</table>
 
-					<div style="margin-top: 15px;">
-						<div class="option-button inline" id="refreshCacheStats" style="margin-right: 10px;">
-							__MSG_refreshCacheStats__</div>
-						<div class="option-button inline" id="clearAllCache" data-confirm-message="confirmClearAllCache"
-							style="background-color: #d73a49;">__MSG_clearAllCache__</div>
+					<div style="margin-top: 15px">
+						<div class="option-button inline" id="refreshCacheStats" style="margin-right: 10px">
+							__MSG_refreshCacheStats__
+						</div>
+						<div
+							class="option-button inline"
+							id="clearAllCache"
+							data-confirm-message="confirmClearAllCache"
+							style="background-color: #d73a49"
+						>
+							__MSG_clearAllCache__
+						</div>
 						<div class="small-description">__MSG_cacheManagementDescription__</div>
 					</div>
 				</div>
 
 				<div data-type="react-WhitelistManagerComponent"></div>
-
 			</div>
 		</div>
 	</div>

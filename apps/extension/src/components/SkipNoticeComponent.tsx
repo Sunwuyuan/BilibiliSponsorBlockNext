@@ -23,7 +23,13 @@ import { getFormattedTime } from "../utils/formating";
 import { downvoteButtonColor, noticeSegmentsIntersect, SkipNoticeAction } from "../utils/noticeUtils";
 import { generateUserID } from "../utils/setup";
 import { getCid, getVideo, getVideoID } from "../utils/video";
-import { cancelSpeedUp, clearManuallyCancelled, getActiveSpeedUpInfo, getSpeedUpNoticeEnd, startSpeedUp } from "../content/speedUpManager";
+import {
+    cancelSpeedUp,
+    clearManuallyCancelled,
+    getActiveSpeedUpInfo,
+    getSpeedUpNoticeEnd,
+    startSpeedUp,
+} from "../content/speedUpManager";
 import { getContentApp } from "../content/app";
 import { CONTENT_EVENTS } from "../content/app/events";
 
@@ -77,17 +83,34 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
     private playerResizeObserver?: ResizeObserver;
     private video?: HTMLVideoElement;
     private expirePending = (event: Event): void => {
-        if (this.props.ruleCard || this.props.autoSkip || this.isSpeedUpForCurrentSegment() || this.props.advanceSkipNotice || this.state.playback[0] !== SegmentPlaybackState.Pending) return;
-        if (this.segments.every((segment) => segment.actionType === ActionType.Skip &&
-            // The scheduler can hand off slightly before the native media time
-            // reaches this segment. Only an explicit seek cancels that lead-in.
-            ((event.type === "seeking" && this.video.currentTime < segment.segment[0]) || this.video.currentTime >= segment.segment[1]))) {
+        if (
+            this.props.ruleCard ||
+            this.props.autoSkip ||
+            this.isSpeedUpForCurrentSegment() ||
+            this.props.advanceSkipNotice ||
+            this.state.playback[0] !== SegmentPlaybackState.Pending
+        )
+            return;
+        if (
+            this.segments.every(
+                (segment) =>
+                    segment.actionType === ActionType.Skip &&
+                    // The scheduler can hand off slightly before the native media time
+                    // reaches this segment. Only an explicit seek cancels that lead-in.
+                    ((event.type === "seeking" && this.video.currentTime < segment.segment[0]) ||
+                        this.video.currentTime >= segment.segment[1]),
+            )
+        ) {
             this.closeListener();
         }
     };
 
-    get segments(): SponsorTime[] { return this.props.segments; }
-    get contentContainer(): ContentContainer { return this.props.contentContainer; }
+    get segments(): SponsorTime[] {
+        return this.props.segments;
+    }
+    get contentContainer(): ContentContainer {
+        return this.props.contentContainer;
+    }
 
     idSuffix = "";
 
@@ -113,9 +136,10 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
         this.lockedColor = Config.config.colorPalette.locked;
 
         const isMuteSegment = this.segments[0].actionType === ActionType.Mute;
-        const maxCountdownTime = isMuteSegment || !props.autoSkip
-            ? this.getFullDurationCountdown(0)
-            : () => Config.config.skipNoticeDuration;
+        const maxCountdownTime =
+            isMuteSegment || !props.autoSkip
+                ? this.getFullDurationCountdown(0)
+                : () => Config.config.skipNoticeDuration;
 
         const playback = initialPlayback(props.autoSkip, props.startReskip, this.segments[0].actionType);
 
@@ -145,26 +169,39 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
     }
 
     render(): React.ReactElement {
-        const firstColumn = <>
-            {this.getSkipButton(0)}
-            {(this.isSpeedUpForCurrentSegment() || this.state.speedUpPaused) && this.getSpeedUpControlButton()}
-        </>;
+        const firstColumn = (
+            <>
+                {this.getSkipButton(0)}
+                {(this.isSpeedUpForCurrentSegment() || this.state.speedUpPaused) && this.getSpeedUpControlButton()}
+            </>
+        );
 
         return (
             <StackNoticeComponent
-                noticeTitle={this.props.advanceSkipNotice
-                    ? getAdvanceSkipText(this.segments, this.state.playback[0] === SegmentPlaybackState.Skipped)
-                    : getSkippingText(this.segments, this.hasSkipped())}
+                noticeTitle={
+                    this.props.advanceSkipNotice
+                        ? getAdvanceSkipText(this.segments, this.state.playback[0] === SegmentPlaybackState.Skipped)
+                        : getSkippingText(this.segments, this.hasSkipped())
+                }
                 idSuffix={this.idSuffix}
                 startFaded={this.isFadedNotice()}
                 maxCountdownTime={this.state.maxCountdownTime}
                 noticeClock={this.props.noticeClock}
                 ref={this.noticeRef}
                 closeListener={() => this.closeListener()}
-                onDismiss={() => { if (isRuleEngineEnabled()) getRuleRuntime().action({ kind: "dismiss", id: this.segments[0].UUID }); }}
+                onDismiss={() => {
+                    if (isRuleEngineEnabled()) getRuleRuntime().action({ kind: "dismiss", id: this.segments[0].UUID });
+                }}
                 onInteractionChange={this.props.onInteractionChange}
-                playbackEnd={this.props.ruleCard ? (this.props.ruleCard.clock.kind === "media" ? this.props.ruleCard.clock.deadline : undefined)
-                    : this.props.autoSkip ? undefined : getSpeedUpNoticeEnd(this.segments)}
+                playbackEnd={
+                    this.props.ruleCard
+                        ? this.props.ruleCard.clock.kind === "media"
+                            ? this.props.ruleCard.clock.deadline
+                            : undefined
+                        : this.props.autoSkip
+                          ? undefined
+                          : getSpeedUpNoticeEnd(this.segments)
+                }
                 dismissalPaused={this.state.speedUpPaused}
                 upcomingStart={this.props.advanceSkipNotice ? this.segments[0].segment[0] : undefined}
                 smaller={this.isSmallNotice()}
@@ -181,11 +218,19 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
     }
 
     private isSmallNotice(): boolean {
-        return noticePresentation(Config.config.noticeVisibilityMode, !!this.props.advanceSkipNotice, this.state.playback[0]).small;
+        return noticePresentation(
+            Config.config.noticeVisibilityMode,
+            !!this.props.advanceSkipNotice,
+            this.state.playback[0],
+        ).small;
     }
 
     private isFadedNotice(): boolean {
-        return noticePresentation(Config.config.noticeVisibilityMode, !!this.props.advanceSkipNotice, this.state.playback[0]).faded;
+        return noticePresentation(
+            Config.config.noticeVisibilityMode,
+            !!this.props.advanceSkipNotice,
+            this.state.playback[0],
+        ).faded;
     }
 
     componentDidMount(): void {
@@ -278,7 +323,7 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
                                 fill={downvoteButtonColor(
                                     this.segments,
                                     this.state.actionState,
-                                    SkipNoticeAction.Downvote
+                                    SkipNoticeAction.Downvote,
                                 )}
                             />
                         </button>
@@ -360,7 +405,7 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
                                     color: downvoteButtonColor(
                                         this.segments,
                                         this.state.actionState,
-                                        SkipNoticeAction.Downvote
+                                        SkipNoticeAction.Downvote,
                                     ),
                                 }}
                                 onClick={() => this.prepAction(SkipNoticeAction.CopyDownvote)}
@@ -441,9 +486,7 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
             };
 
             return (
-                <span
-                    className="sponsorSkipNoticeUnskipSection"
-                >
+                <span className="sponsorSkipNoticeUnskipSection">
                     <button
                         id={"sponsorSkipUnskipButton" + this.idSuffix + "-" + buttonIndex}
                         className="sponsorSkipObject sponsorSkipNoticeButton"
@@ -488,15 +531,20 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
 
     /** 暂停快进：恢复原始倍速*/
     pauseSpeedUp(): void {
-        if (isRuleEngineEnabled()) { getRuleRuntime().action({ kind: "pause-speed", id: this.segments[0].UUID }); return; }
+        if (isRuleEngineEnabled()) {
+            getRuleRuntime().action({ kind: "pause-speed", id: this.segments[0].UUID });
+            return;
+        }
         void cancelSpeedUp(true, true);
         this.setState({ speedUpPaused: true });
-
     }
 
     /** 恢复快进：重新以快进倍速播放 */
     async resumeSpeedUp(): Promise<void> {
-        if (isRuleEngineEnabled()) { getRuleRuntime().action({ kind: "resume-speed", id: this.segments[0].UUID }); return; }
+        if (isRuleEngineEnabled()) {
+            getRuleRuntime().action({ kind: "resume-speed", id: this.segments[0].UUID });
+            return;
+        }
         // 清除手动取消标记，允许同一片段重新快进
         for (const seg of this.segments) {
             clearManuallyCancelled(seg);
@@ -508,7 +556,6 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
             return;
         }
         this.setState({ speedUpPaused: false });
-
     }
 
     getSubmissionChooser(): JSX.Element[] {
@@ -523,9 +570,9 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
                     key={"submission" + i + this.segments[i].category + this.idSuffix}
                 >
                     {`${i + 1}. ${chrome.i18n.getMessage("category_" + this.segments[i].category)} (${getFormattedTime(
-                        this.segments[i].segment[0]
+                        this.segments[i].segment[0],
                     )})`}
-                </button>
+                </button>,
             );
         }
         return elements;
@@ -555,21 +602,41 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
     componentDidUpdate(previousProps: SkipNoticeProps, previous: SkipNoticeState): void {
         if (previousProps.revision !== this.props.revision) {
             const mute = this.segments[0].actionType === ActionType.Mute;
-            this.setState({
-                playback: initialPlayback(this.props.autoSkip, this.props.startReskip, this.segments[0].actionType),
-                speedUpPaused: this.props.ruleCard?.phase === "speed-paused",
-                showSkipButton: [true, true],
-                maxCountdownTime: mute || !this.props.autoSkip ? this.getFullDurationCountdown(0) : () => Config.config.skipNoticeDuration,
-                voted: this.segments.map(segment => previous.voted[previousProps.segments.findIndex(old => old.UUID === segment.UUID)] ?? SkipNoticeAction.None),
-                copied: this.segments.map(segment => previous.copied[previousProps.segments.findIndex(old => old.UUID === segment.UUID)] ?? SkipNoticeAction.None),
-            }, () => this.noticeRef.current?.resetCountdown());
+            this.setState(
+                {
+                    playback: initialPlayback(this.props.autoSkip, this.props.startReskip, this.segments[0].actionType),
+                    speedUpPaused: this.props.ruleCard?.phase === "speed-paused",
+                    showSkipButton: [true, true],
+                    maxCountdownTime:
+                        mute || !this.props.autoSkip
+                            ? this.getFullDurationCountdown(0)
+                            : () => Config.config.skipNoticeDuration,
+                    voted: this.segments.map(
+                        (segment) =>
+                            previous.voted[previousProps.segments.findIndex((old) => old.UUID === segment.UUID)] ??
+                            SkipNoticeAction.None,
+                    ),
+                    copied: this.segments.map(
+                        (segment) =>
+                            previous.copied[previousProps.segments.findIndex((old) => old.UUID === segment.UUID)] ??
+                            SkipNoticeAction.None,
+                    ),
+                },
+                () => this.noticeRef.current?.resetCountdown(),
+            );
         }
-        if (previous.playback !== this.state.playback || previousProps.advanceSkipNotice !== this.props.advanceSkipNotice) {
+        if (
+            previous.playback !== this.state.playback ||
+            previousProps.advanceSkipNotice !== this.props.advanceSkipNotice
+        ) {
             setStackCardExpanded(this.noticeRef.current?.getElement().current, !this.isSmallNotice());
         }
-        if ((this.state.editing && !previous.editing) ||
+        if (
+            (this.state.editing && !previous.editing) ||
             (this.state.actionState !== SkipNoticeAction.None && this.state.actionState !== previous.actionState) ||
-            this.state.messages !== previous.messages || this.state.thanksForVotingText !== previous.thanksForVotingText) {
+            this.state.messages !== previous.messages ||
+            this.state.thanksForVotingText !== previous.thanksForVotingText
+        ) {
             expandStackCard(this.noticeRef.current?.getElement().current);
         }
     }
@@ -595,7 +662,7 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
                     text={this.state.messages[i]}
                     onClick={this.state.messageOnClick}
                     key={i + "_messageBox"}
-                />
+                />,
             );
         }
 
@@ -694,7 +761,7 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
             undefined,
             this.segments[index].UUID,
             this.categoryOptionRef.current.value as Category,
-            this
+            this,
         );
     }
 
@@ -726,7 +793,8 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
             getRuleRuntime().toggleSkip(this.segments[index].UUID, forceSeek);
             return;
         }
-        if (this.state.playback[buttonIndex] === SegmentPlaybackState.Skipped) this.unskip(buttonIndex, index, forceSeek);
+        if (this.state.playback[buttonIndex] === SegmentPlaybackState.Skipped)
+            this.unskip(buttonIndex, index, forceSeek);
         else this.reskip(buttonIndex, index, forceSeek);
     }
 
@@ -738,13 +806,13 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
         const elements = [];
 
         const categories = CompileConfig.categoryList.filter((cat) =>
-            CompileConfig.categorySupport[cat].includes(ActionType.Skip)
+            CompileConfig.categorySupport[cat].includes(ActionType.Skip),
         ) as Category[];
         for (const category of categories) {
             elements.push(
                 <option value={category} key={category} className={this.getCategoryNameClass(category)}>
                     {chrome.i18n.getMessage("category_" + category)}
-                </option>
+                </option>,
             );
         }
         return elements;
@@ -756,7 +824,11 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
 
     unskip(buttonIndex: number, index: number, forceSeek: boolean): void {
         if (this.props.advanceSkipNotice && getVideo().currentTime < this.segments[0].segment[0]) {
-            upcomingSkipDecision.set(`${getVideoID()}:${getCid()}`, this.segments.map(segment => segment.UUID), false);
+            upcomingSkipDecision.set(
+                `${getVideoID()}:${getCid()}`,
+                this.segments.map((segment) => segment.UUID),
+                false,
+            );
         } else {
             this.contentContainer().unskipSponsorTime(this.segments[index], this.props.unskipTime, forceSeek);
         }
@@ -766,7 +838,11 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
 
     reskip(buttonIndex: number, index: number, forceSeek: boolean): void {
         if (this.props.advanceSkipNotice && getVideo().currentTime < this.segments[0].segment[0]) {
-            upcomingSkipDecision.set(`${getVideoID()}:${getCid()}`, this.segments.map(segment => segment.UUID), true);
+            upcomingSkipDecision.set(
+                `${getVideoID()}:${getCid()}`,
+                this.segments.map((segment) => segment.UUID),
+                true,
+            );
         } else {
             this.contentContainer().reskipSponsorTime(this.segments[index], forceSeek);
         }
@@ -821,9 +897,7 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
             const sponsorTime = this.segments[index];
             const video = getVideo();
             if (!video) return Config.config.skipNoticeDuration;
-            const duration = Math.round(
-                (sponsorTime.segment[1] - video.currentTime) * (1 / video.playbackRate)
-            );
+            const duration = Math.round((sponsorTime.segment[1] - video.currentTime) * (1 / video.playbackRate));
 
             return Math.max(duration, Config.config.skipNoticeDuration);
         };
@@ -839,7 +913,7 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
                 this.clearConfigListener();
                 this.setNoticeInfoMessageWithOnClick(
                     () => window.open(wikiLinkText),
-                    chrome.i18n.getMessage("OpenCategoryWikiPage")
+                    chrome.i18n.getMessage("OpenCategoryWikiPage"),
                 );
 
                 voted[index] = SkipNoticeAction.Downvote;
@@ -904,20 +978,24 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
 
     unmutedListener(time: number): void {
         if (
-            this.state.showSkipButton[0] && this.props.segments.length === 1 &&
+            this.state.showSkipButton[0] &&
+            this.props.segments.length === 1 &&
             this.props.segments[0].actionType === ActionType.Mute &&
             time >= this.props.segments[0].segment[1]
         ) {
-            this.setState({
-                showSkipButton: [false, true],
-            }, this.props.onInteractionChange);
+            this.setState(
+                {
+                    showSkipButton: [false, true],
+                },
+                this.props.onInteractionChange,
+            );
         }
     }
 
     resetStateToStart(
         actionState: SkipNoticeAction = SkipNoticeAction.None,
         editing = false,
-        choosingCategory = false
+        choosingCategory = false,
     ): void {
         this.setState({
             actionState: actionState,

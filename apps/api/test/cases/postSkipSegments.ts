@@ -12,13 +12,39 @@ describe("postSkipSegments", () => {
 
     const submitVIPuser = `VIPPostSkipUser${".".repeat(16)}`;
 
-    const queryDatabase = (videoID: string) => db.prepare("get", `SELECT "startTime", "endTime", "votes", "userID", "locked", "category", "actionType" FROM "sponsorTimes" WHERE "videoID" = ?`, [videoID]);
-    const queryDatabaseActionType = (videoID: string) => db.prepare("get", `SELECT "startTime", "endTime", "locked", "category", "actionType" FROM "sponsorTimes" WHERE "videoID" = ?`, [videoID]);
+    const queryDatabase = (videoID: string) =>
+        db.prepare(
+            "get",
+            `SELECT "startTime", "endTime", "votes", "userID", "locked", "category", "actionType" FROM "sponsorTimes" WHERE "videoID" = ?`,
+            [videoID],
+        );
+    const queryDatabaseActionType = (videoID: string) =>
+        db.prepare("get", `SELECT "startTime", "endTime", "locked", "category", "actionType" FROM "sponsorTimes" WHERE "videoID" = ?`, [
+            videoID,
+        ]);
     const queryDatabaseVideoInfo = (videoID: string) => db.prepare("get", `SELECT * FROM "videoInfo" WHERE "videoID" = ?`, [videoID]);
 
     before(async () => {
-        const insertSponsorTimeQuery = 'INSERT INTO "sponsorTimes" ("videoID", "cid", "startTime", "endTime", "votes", "UUID", "userID", "timeSubmitted", views, category, "actionType", "service", "videoDuration", "shadowHidden", "hashedVideoID", "description") VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
-        await db.prepare("run", insertSponsorTimeQuery, ["full_video_segment", "1", 0, 0, 0, "full-video-uuid-0", submitUserTwoHash, 0, 0, "sponsor", "full", "YouTube", 0, 0, "full_video_segment", ""]);
+        const insertSponsorTimeQuery =
+            'INSERT INTO "sponsorTimes" ("videoID", "cid", "startTime", "endTime", "votes", "UUID", "userID", "timeSubmitted", views, category, "actionType", "service", "videoDuration", "shadowHidden", "hashedVideoID", "description") VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+        await db.prepare("run", insertSponsorTimeQuery, [
+            "full_video_segment",
+            "1",
+            0,
+            0,
+            0,
+            "full-video-uuid-0",
+            submitUserTwoHash,
+            0,
+            0,
+            "sponsor",
+            "full",
+            "YouTube",
+            0,
+            0,
+            "full_video_segment",
+            "",
+        ]);
 
         const insertVipUserQuery = 'INSERT INTO "vipUsers" ("userID") VALUES (?)';
         await db.prepare("run", insertVipUserQuery, [getHash(submitVIPuser)]);
@@ -31,9 +57,9 @@ describe("postSkipSegments", () => {
             startTime: 2,
             endTime: 10,
             userID: submitUserOne,
-            category: "sponsor"
+            category: "sponsor",
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
                 const row = await queryDatabase(videoID);
                 const expected = {
@@ -54,7 +80,7 @@ describe("postSkipSegments", () => {
 
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should be able to submit a single time (JSON method)", (done) => {
@@ -62,12 +88,14 @@ describe("postSkipSegments", () => {
         postSkipSegmentJSON({
             userID: submitUserOne,
             videoID,
-            segments: [{
-                segment: [0, 10],
-                category: "sponsor",
-            }],
+            segments: [
+                {
+                    segment: [0, 10],
+                    category: "sponsor",
+                },
+            ],
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
                 const row = await queryDatabase(videoID);
                 const expected = {
@@ -79,7 +107,7 @@ describe("postSkipSegments", () => {
                 assert.ok(partialDeepEquals(row, expected));
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should be able to submit a single time with an action type (JSON method)", (done) => {
@@ -87,13 +115,15 @@ describe("postSkipSegments", () => {
         postSkipSegmentJSON({
             userID: submitUserOne,
             videoID,
-            segments: [{
-                segment: [0, 10],
-                category: "sponsor",
-                actionType: "mute"
-            }],
+            segments: [
+                {
+                    segment: [0, 10],
+                    category: "sponsor",
+                    actionType: "mute",
+                },
+            ],
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
                 const row = await queryDatabaseActionType(videoID);
                 const expected = {
@@ -105,7 +135,7 @@ describe("postSkipSegments", () => {
                 assert.ok(partialDeepEquals(row, expected));
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should ignore service values and write YouTube (JSON method)", (done) => {
@@ -114,14 +144,20 @@ describe("postSkipSegments", () => {
             userID: submitUserOne,
             videoID,
             service: "PeerTube",
-            segments: [{
-                segment: [0, 10],
-                category: "sponsor",
-            }],
+            segments: [
+                {
+                    segment: [0, 10],
+                    category: "sponsor",
+                },
+            ],
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
-                const row = await db.prepare("get", `SELECT "startTime", "endTime", "locked", "category", "service" FROM "sponsorTimes" WHERE "videoID" = ?`, [videoID]);
+                const row = await db.prepare(
+                    "get",
+                    `SELECT "startTime", "endTime", "locked", "category", "service" FROM "sponsorTimes" WHERE "videoID" = ?`,
+                    [videoID],
+                );
                 const expected = {
                     startTime: 0,
                     endTime: 10,
@@ -132,7 +168,7 @@ describe("postSkipSegments", () => {
                 assert.ok(partialDeepEquals(row, expected));
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("VIP submission should start unlocked", (done) => {
@@ -140,12 +176,14 @@ describe("postSkipSegments", () => {
         postSkipSegmentJSON({
             userID: submitVIPuser,
             videoID,
-            segments: [{
-                segment: [0, 10],
-                category: "sponsor",
-            }],
+            segments: [
+                {
+                    segment: [0, 10],
+                    category: "sponsor",
+                },
+            ],
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
                 const row = await queryDatabase(videoID);
                 const expected = {
@@ -157,7 +195,7 @@ describe("postSkipSegments", () => {
                 assert.ok(partialDeepEquals(row, expected));
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should be able to submit multiple times (JSON method)", (done) => {
@@ -165,30 +203,38 @@ describe("postSkipSegments", () => {
         postSkipSegmentJSON({
             userID: submitUserOne,
             videoID,
-            segments: [{
-                segment: [3, 10],
-                category: "sponsor",
-            }, {
-                segment: [30, 60],
-                category: "intro",
-            }],
+            segments: [
+                {
+                    segment: [3, 10],
+                    category: "sponsor",
+                },
+                {
+                    segment: [30, 60],
+                    category: "intro",
+                },
+            ],
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
-                const rows = await db.prepare("all", `SELECT "startTime", "endTime", "category" FROM "sponsorTimes" WHERE "videoID" = ?`, [videoID]);
-                const expected = [{
-                    startTime: 3,
-                    endTime: 10,
-                    category: "sponsor"
-                }, {
-                    startTime: 30,
-                    endTime: 60,
-                    category: "intro"
-                }];
+                const rows = await db.prepare("all", `SELECT "startTime", "endTime", "category" FROM "sponsorTimes" WHERE "videoID" = ?`, [
+                    videoID,
+                ]);
+                const expected = [
+                    {
+                        startTime: 3,
+                        endTime: 10,
+                        category: "sponsor",
+                    },
+                    {
+                        startTime: 30,
+                        endTime: 60,
+                        category: "intro",
+                    },
+                ];
                 assert.ok(arrayDeepEquals(rows, expected));
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     }).timeout(5000);
 
     it("Should be accepted if a non-sponsor is less than 1 second", (done) => {
@@ -198,13 +244,13 @@ describe("postSkipSegments", () => {
             startTime: 30,
             endTime: 30.5,
             userID: submitUserTwo,
-            category: "intro"
+            category: "intro",
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should be accepted if highlight segment starts and ends at the same time", (done) => {
@@ -215,13 +261,13 @@ describe("postSkipSegments", () => {
             endTime: 30,
             userID: submitUserTwo,
             category: "poi_highlight",
-            actionType: "poi"
+            actionType: "poi",
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should reject commas in timestamps", (done) => {
@@ -229,18 +275,20 @@ describe("postSkipSegments", () => {
         postSkipSegmentJSON({
             userID: submitUserOne,
             videoID,
-            segments: [{
-                segment: ["0,2", "10,392"],
-                category: "sponsor",
-            }]
+            segments: [
+                {
+                    segment: ["0,2", "10,392"],
+                    category: "sponsor",
+                },
+            ],
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 400);
                 const row = await queryDatabase(videoID);
                 assert.strictEqual(row, undefined);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should allow submitting full video sponsor", (done) => {
@@ -251,9 +299,9 @@ describe("postSkipSegments", () => {
             endTime: 0,
             category: "sponsor",
             actionType: "full",
-            userID: submitUserTwo
+            userID: submitUserTwo,
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
                 const row = await queryDatabase(videoID);
                 const expected = {
@@ -262,12 +310,12 @@ describe("postSkipSegments", () => {
                     votes: 0,
                     userID: submitUserTwoHash,
                     category: "sponsor",
-                    actionType: "full"
+                    actionType: "full",
                 };
                 assert.ok(partialDeepEquals(row, expected));
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Submitting duplicate full video sponsor should count as an upvote", (done) => {
@@ -278,9 +326,9 @@ describe("postSkipSegments", () => {
             endTime: 0,
             category: "sponsor",
             actionType: "full",
-            userID: submitUserOne
+            userID: submitUserOne,
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
                 const row = await queryDatabase(videoID);
                 const expected = {
@@ -289,12 +337,12 @@ describe("postSkipSegments", () => {
                     votes: 1,
                     userID: submitUserTwoHash,
                     category: "sponsor",
-                    actionType: "full"
+                    actionType: "full",
                 };
                 assert.ok(partialDeepEquals(row, expected));
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should not be able to submit with colons in timestamps", (done) => {
@@ -302,16 +350,18 @@ describe("postSkipSegments", () => {
         postSkipSegmentJSON({
             userID: submitUserOne,
             videoID,
-            segments: [{
-                segment: ["0:2.000", "3:10.392"],
-                category: "sponsor",
-            }]
+            segments: [
+                {
+                    segment: ["0:2.000", "3:10.392"],
+                    category: "sponsor",
+                },
+            ],
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should throw 409 on duplicate submission", (done) => {
@@ -321,20 +371,22 @@ describe("postSkipSegments", () => {
             startTime: 5.555,
             endTime: 8.888,
             category: "sponsor",
-            userID: submitUserTwo
+            userID: submitUserTwo,
         })
-            .then(res => assert.strictEqual(res.status, 200) )
-            .then(() => postSkipSegmentParam({
-                videoID,
-                startTime: 5.555,
-                endTime: 8.888,
-                category: "sponsor",
-                userID: submitUserTwo
-            }))
-            .then(res => {
+            .then((res) => assert.strictEqual(res.status, 200))
+            .then(() =>
+                postSkipSegmentParam({
+                    videoID,
+                    startTime: 5.555,
+                    endTime: 8.888,
+                    category: "sponsor",
+                    userID: submitUserTwo,
+                }),
+            )
+            .then((res) => {
                 assert.strictEqual(res.status, 409);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 });

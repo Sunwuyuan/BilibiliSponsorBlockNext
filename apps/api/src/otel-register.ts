@@ -49,9 +49,7 @@ function loadOtelConfig(): OtelConfig {
 
         const serviceName = process.env.OTEL_SERVICE_NAME || otel.serviceName || defaults.serviceName;
 
-        const baseEndpoint = stripTrailingSlash(
-            process.env.OTEL_EXPORTER_OTLP_ENDPOINT || otel.endpoint || defaults.baseEndpoint
-        );
+        const baseEndpoint = stripTrailingSlash(process.env.OTEL_EXPORTER_OTLP_ENDPOINT || otel.endpoint || defaults.baseEndpoint);
 
         const headers = parseHeaders(process.env.OTEL_EXPORTER_OTLP_HEADERS || otel.headers || "");
 
@@ -69,9 +67,15 @@ const otelConfig = loadOtelConfig();
 
 if (otelConfig.enabled) {
     const { NodeSDK } = module.require("@opentelemetry/sdk-node") as typeof import("@opentelemetry/sdk-node");
-    const { getNodeAutoInstrumentations } = module.require("@opentelemetry/auto-instrumentations-node") as typeof import("@opentelemetry/auto-instrumentations-node");
-    const { OTLPTraceExporter } = module.require("@opentelemetry/exporter-trace-otlp-http") as typeof import("@opentelemetry/exporter-trace-otlp-http");
-    const { OTLPMetricExporter } = module.require("@opentelemetry/exporter-metrics-otlp-http") as typeof import("@opentelemetry/exporter-metrics-otlp-http");
+    const { getNodeAutoInstrumentations } = module.require(
+        "@opentelemetry/auto-instrumentations-node",
+    ) as typeof import("@opentelemetry/auto-instrumentations-node");
+    const { OTLPTraceExporter } = module.require(
+        "@opentelemetry/exporter-trace-otlp-http",
+    ) as typeof import("@opentelemetry/exporter-trace-otlp-http");
+    const { OTLPMetricExporter } = module.require(
+        "@opentelemetry/exporter-metrics-otlp-http",
+    ) as typeof import("@opentelemetry/exporter-metrics-otlp-http");
     const { PeriodicExportingMetricReader } = module.require("@opentelemetry/sdk-metrics") as typeof import("@opentelemetry/sdk-metrics");
 
     const sharedExporterOptions = {
@@ -106,6 +110,6 @@ if (otelConfig.enabled) {
     // eslint-disable-next-line no-console
     console.log(
         `[OTel] Started. service=${otelConfig.serviceName} endpoint=${otelConfig.baseEndpoint}` +
-        ` traces=${otelConfig.traces} metrics=${otelConfig.metrics}`
+            ` traces=${otelConfig.traces} metrics=${otelConfig.metrics}`,
     );
 }

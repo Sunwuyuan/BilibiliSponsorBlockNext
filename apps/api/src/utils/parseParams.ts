@@ -5,8 +5,9 @@ import { isCategoryEnabled, supportsCategoryAction } from "../config/categories"
 type fn = (req: Request, fallback: any) => any[];
 
 const syntaxErrorWrapper = (fn: fn, req: Request, fallback: any) => {
-    try { return fn(req, fallback); }
-    catch (e) {
+    try {
+        return fn(req, fallback);
+    } catch (e) {
         return undefined;
     }
 };
@@ -15,19 +16,16 @@ const getQueryList = <T>(req: Request, fallback: T[], param: string, paramPlural
     req.query[paramPlural]
         ? JSON.parse(req.query[paramPlural] as string)
         : req.query[param]
-            ? Array.isArray(req.query[param])
-                ? req.query[param]
-                : [req.query[param]]
-            : fallback;
+          ? Array.isArray(req.query[param])
+              ? req.query[param]
+              : [req.query[param]]
+          : fallback;
 
-const getCategories = (req: Request, fallback: Category[] ): string[] | Category[] =>
-    getQueryList(req, fallback, "category", "categories");
+const getCategories = (req: Request, fallback: Category[]): string[] | Category[] => getQueryList(req, fallback, "category", "categories");
 
 const validateString = (array: any[], strict = false): any[] => {
     if (!Array.isArray(array)) return undefined;
-    const validItems = array
-        .filter((item: any) => typeof item === "string")
-        .filter((item: string) => !/[^a-z|_|-]/.test(item));
+    const validItems = array.filter((item: any) => typeof item === "string").filter((item: string) => !/[^a-z|_|-]/.test(item));
     return strict && validItems.length !== array.length ? undefined : validItems;
 };
 
@@ -38,10 +36,10 @@ const getActionTypes = (req: Request, fallback: ActionType[]): ActionType[] =>
     req.query.actionTypes
         ? JSON.parse(req.query.actionTypes as string)
         : req.query.actionType
-            ? Array.isArray(req.query.actionType)
-                ? req.query.actionType
-                : [req.query.actionType]
-            : fallback;
+          ? Array.isArray(req.query.actionType)
+              ? req.query.actionType
+              : [req.query.actionType]
+          : fallback;
 
 export const parseCategories = (req: Request, fallback: Category[], strict = false): Category[] => {
     const categories = syntaxErrorWrapper(getCategories, req, fallback);
@@ -53,5 +51,4 @@ export const parseActionTypes = (req: Request, fallback: ActionType[], strict = 
     return actionTypes ? validateString(actionTypes, strict) : undefined;
 };
 
-export const validateCategories = (categories: string[]): boolean =>
-    categories.every(isCategoryEnabled);
+export const validateCategories = (categories: string[]): boolean => categories.every(isCategoryEnabled);

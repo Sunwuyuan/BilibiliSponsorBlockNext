@@ -17,7 +17,10 @@ export function CalculateBvidToAvid(bvid: BVID): number {
     [bvidArr[3], bvidArr[9]] = [bvidArr[9], bvidArr[3]];
     [bvidArr[4], bvidArr[7]] = [bvidArr[7], bvidArr[4]];
     bvidArr.splice(0, 3);
-    const avidVal = bvidArr.reduce((previousVal, bvidChar) => previousVal * BASE + BigInt(ALPHABET.indexOf(bvidChar)), BigInt(0));
+    const avidVal = bvidArr.reduce(
+        (previousVal, bvidChar) => previousVal * BASE + BigInt(ALPHABET.indexOf(bvidChar)),
+        BigInt(0),
+    );
     return Number((avidVal & MASK_CODE) ^ XOR_CODE);
 }
 

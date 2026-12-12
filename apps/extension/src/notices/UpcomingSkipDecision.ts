@@ -4,7 +4,10 @@ export class UpcomingSkipDecision {
     private cancelled = new Set<string>();
 
     private useScope(scope: string): void {
-        if (scope !== this.scope) { this.scope = scope; this.cancelled.clear(); }
+        if (scope !== this.scope) {
+            this.scope = scope;
+            this.cancelled.clear();
+        }
     }
 
     set(scope: string, ids: readonly string[], enabled: boolean): void {
@@ -17,8 +20,8 @@ export class UpcomingSkipDecision {
 
     consume(scope: string, ids: readonly string[]): boolean {
         this.useScope(scope);
-        const cancelled = ids.some(id => this.cancelled.has(id));
-        ids.forEach(id => this.cancelled.delete(id));
+        const cancelled = ids.some((id) => this.cancelled.has(id));
+        ids.forEach((id) => this.cancelled.delete(id));
         return cancelled;
     }
 }

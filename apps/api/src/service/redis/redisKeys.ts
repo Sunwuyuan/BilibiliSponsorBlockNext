@@ -47,7 +47,8 @@ export function shaHashKey(singleIter: HashedValue): string {
 
 export const tempVIPKey = (userID: HashedUserID): string => `vip.temp.${userID}`;
 
-export const videoLabelsKey = (videoID: VideoID, service: Service): string => `labels.v2.${service}.${getCategoryConfigSignature()}.videoID.${videoID}`;
+export const videoLabelsKey = (videoID: VideoID, service: Service): string =>
+    `labels.v2.${service}.${getCategoryConfigSignature()}.videoID.${videoID}`;
 
 export function videoLabelsHashKey(hashedVideoIDPrefix: VideoIDHash, service: Service): string {
     return `labels.hash.v3.${service}.${getCategoryConfigSignature()}.${hashedVideoIDPrefix.toLowerCase()}`;

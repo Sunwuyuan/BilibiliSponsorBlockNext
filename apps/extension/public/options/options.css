@@ -178,8 +178,18 @@ body {
 	margin-top: 13px;
 }
 
-[data-type="notice-appearance"] { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 12px; }
-.notice-appearance-option { display: flex; align-items: center; gap: 8px; min-width: 0; }
+[data-type="notice-appearance"] {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 24px;
+	margin-top: 12px;
+}
+.notice-appearance-option {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
 
 .option-group > div.section > h3 {
 	margin: -13px 0 -10px -2em;
@@ -374,7 +384,8 @@ input[type="number"] {
 	max-width: 68ch;
 	overflow-wrap: anywhere;
 }
-.credential-fields textarea, .credential-fields input.option-text-box {
+.credential-fields textarea,
+.credential-fields input.option-text-box {
 	width: 100%;
 	min-width: 0;
 	font-family: monospace;
@@ -389,7 +400,10 @@ input[type="number"] {
 	flex-wrap: wrap;
 	gap: 8px;
 }
-.credential-actions > *, #account-credentials summary { max-width: 100%; }
+.credential-actions > *,
+#account-credentials summary {
+	max-width: 100%;
+}
 
 #advanced > .server-settings.section {
 	margin-top: 40px;

@@ -25,7 +25,22 @@ describe("voteOnSponsorTime input and compatibility edges", () => {
             ("videoID", "cid", "startTime", "endTime", "votes", "locked", "UUID", "userID", "timeSubmitted", "views", "category", "actionType", "service", "videoDuration", "shadowHidden", "hidden", "hashedVideoID")
             VALUES(?, '1', 1, 10, 10, 0, ?, 'segment-owner', 0, 0, 'intro', 'skip', 'YouTube', 100, 0, 0, ?)`;
 
-        for (const UUID of ["vote-edge-invalid-type", "vote-edge-db-error", "vote-edge-precheck-error", "vote-edge-concurrent-users", "vote-edge-category", "vote-edge-category-existing", "vote-edge-category-threshold", "vote-edge-category-odd-threshold", "vote-edge-category-incompatible", "vote-edge-short-user-id", "vote-edge-min-user-id", "vote-edge-body", "vote-edge-body-category", "vote-edge-vip-submitter-category"]) {
+        for (const UUID of [
+            "vote-edge-invalid-type",
+            "vote-edge-db-error",
+            "vote-edge-precheck-error",
+            "vote-edge-concurrent-users",
+            "vote-edge-category",
+            "vote-edge-category-existing",
+            "vote-edge-category-threshold",
+            "vote-edge-category-odd-threshold",
+            "vote-edge-category-incompatible",
+            "vote-edge-short-user-id",
+            "vote-edge-min-user-id",
+            "vote-edge-body",
+            "vote-edge-body-category",
+            "vote-edge-vip-submitter-category",
+        ]) {
             await db.prepare("run", insertSegment, [`${UUID}-video`, UUID, getHash(`${UUID}-video`, 1)]);
         }
         await db.prepare("run", `UPDATE "sponsorTimes" SET "userID" = ? WHERE "UUID" = 'vote-edge-vip-submitter-category'`, [vipUserHash]);
@@ -34,18 +49,18 @@ describe("voteOnSponsorTime input and compatibility edges", () => {
             `INSERT INTO "sponsorTimes"
             ("videoID", "cid", "startTime", "endTime", "votes", "locked", "UUID", "userID", "timeSubmitted", "views", "category", "actionType", "service", "videoDuration", "shadowHidden", "hidden", "hashedVideoID")
             VALUES('vote-duration-unavailable-video', '1', 1, 10, 1, 0, 'vote-duration-unavailable', 'segment-owner', 0, 0, 'intro', 'skip', 'YouTube', 100, 0, 0, ?)`,
-            [getHash("vote-duration-unavailable-video", 1)]
+            [getHash("vote-duration-unavailable-video", 1)],
         );
         await db.prepare("run", `UPDATE "sponsorTimes" SET "votes" = 4 WHERE "UUID" = 'vote-edge-category-threshold'`);
         await db.prepare("run", `UPDATE "sponsorTimes" SET "votes" = 5 WHERE "UUID" = 'vote-edge-category-odd-threshold'`);
         for (const storedType of [20, -3]) {
             const UUID = `vote-edge-stored-type-${storedType}`;
             await db.prepare("run", insertSegment, [`${UUID}-video`, UUID, getHash(`${UUID}-video`, 1)]);
-            await privateDB.prepare(
-                "run",
-                `INSERT INTO "votes" ("UUID", "userID", "hashedIP", "type") VALUES(?, ?, 'old-ip', ?)`,
-                [UUID, getHash(vipUserID + UUID), storedType]
-            );
+            await privateDB.prepare("run", `INSERT INTO "votes" ("UUID", "userID", "hashedIP", "type") VALUES(?, ?, 'old-ip', ?)`, [
+                UUID,
+                getHash(vipUserID + UUID),
+                storedType,
+            ]);
         }
 
         await db.prepare("run", 'INSERT INTO "vipUsers" ("userID") VALUES (?)', [vipUserHash]);
@@ -54,11 +69,11 @@ describe("voteOnSponsorTime input and compatibility edges", () => {
         await privateDB.prepare(
             "run",
             `INSERT INTO "categoryVotes" ("UUID", "userID", "hashedIP", "category", "timeSubmitted") VALUES(?, ?, 'old-ip', 'intro', 0)`,
-            ["vote-edge-category", getHash(userID)]
+            ["vote-edge-category", getHash(userID)],
         );
         await db.prepare(
             "run",
-            `INSERT INTO "categoryVotes" ("UUID", "category", "votes") VALUES('vote-edge-category-existing', 'outro', 2)`
+            `INSERT INTO "categoryVotes" ("UUID", "category", "votes") VALUES('vote-edge-category-existing', 'outro', 2)`,
         );
     });
 
@@ -73,12 +88,7 @@ describe("voteOnSponsorTime input and compatibility edges", () => {
         const minLengthStub = sinon.stub(config, "minUserIDLength").value(userIDBoundary);
 
         try {
-            const response = await voteSegment(
-                "127.0.0.1" as IPAddress,
-                UUID as SegmentUUID,
-                "s".repeat(userIDBoundary - 1) as UserID,
-                1
-            );
+            const response = await voteSegment("127.0.0.1" as IPAddress, UUID as SegmentUUID, "s".repeat(userIDBoundary - 1) as UserID, 1);
             const row = await privateDB.prepare("get", `SELECT "type" FROM "votes" WHERE "UUID" = ?`, [UUID]);
 
             assert.strictEqual(response.status, 200);
@@ -91,11 +101,10 @@ describe("voteOnSponsorTime input and compatibility edges", () => {
     it("accepts UUID, userID, and type from the request body", async () => {
         const UUID = "vote-edge-body";
         const response = await client.post(endpoint, { UUID, userID: vipUserID, type: 1 });
-        const row = await privateDB.prepare(
-            "get",
-            `SELECT "type" FROM "votes" WHERE "UUID" = ? AND "userID" = ?`,
-            [UUID, getHash(vipUserID + UUID)]
-        );
+        const row = await privateDB.prepare("get", `SELECT "type" FROM "votes" WHERE "UUID" = ? AND "userID" = ?`, [
+            UUID,
+            getHash(vipUserID + UUID),
+        ]);
 
         assert.strictEqual(response.status, 200);
         assert.strictEqual(row.type, 1);
@@ -104,11 +113,7 @@ describe("voteOnSponsorTime input and compatibility edges", () => {
     it("accepts a category vote from the request body", async () => {
         const UUID = "vote-edge-body-category";
         const response = await client.post(endpoint, { UUID, userID, category: "sponsor" });
-        const row = await db.prepare(
-            "get",
-            `SELECT "votes" FROM "categoryVotes" WHERE "UUID" = ? AND "category" = 'sponsor'`,
-            [UUID]
-        );
+        const row = await db.prepare("get", `SELECT "votes" FROM "categoryVotes" WHERE "UUID" = ? AND "category" = 'sponsor'`, [UUID]);
 
         assert.strictEqual(response.status, 200);
         assert.strictEqual(row.votes, 1);
@@ -119,17 +124,11 @@ describe("voteOnSponsorTime input and compatibility edges", () => {
         const minLengthStub = sinon.stub(config, "minUserIDLength").value(userIDBoundary);
 
         try {
-            const response = await voteSegment(
-                "127.0.0.1" as IPAddress,
-                UUID as SegmentUUID,
-                minimumLengthUserID as UserID,
-                1
-            );
-            const row = await privateDB.prepare(
-                "get",
-                `SELECT "type" FROM "votes" WHERE "UUID" = ? AND "userID" = ?`,
-                [UUID, getHash(minimumLengthUserID + UUID)]
-            );
+            const response = await voteSegment("127.0.0.1" as IPAddress, UUID as SegmentUUID, minimumLengthUserID as UserID, 1);
+            const row = await privateDB.prepare("get", `SELECT "type" FROM "votes" WHERE "UUID" = ? AND "userID" = ?`, [
+                UUID,
+                getHash(minimumLengthUserID + UUID),
+            ]);
 
             assert.strictEqual(response.status, 200);
             assert.strictEqual(row.type, 1);
@@ -171,10 +170,12 @@ describe("voteOnSponsorTime input and compatibility edges", () => {
 
         let failedStatus: number;
         try {
-            failedStatus = (await client.post(endpoint, null, {
-                params: { UUID, userID: vipUserID, type: 1 },
-                validateStatus: () => true,
-            })).status;
+            failedStatus = (
+                await client.post(endpoint, null, {
+                    params: { UUID, userID: vipUserID, type: 1 },
+                    validateStatus: () => true,
+                })
+            ).status;
         } finally {
             findStub.restore();
         }
@@ -189,8 +190,12 @@ describe("voteOnSponsorTime input and compatibility edges", () => {
         const originalFind = VoteRepository.findSegmentForVote;
         let releaseFirstLookup!: () => void;
         let markFirstLookupStarted!: () => void;
-        const firstLookupGate = new Promise<void>((resolve) => { releaseFirstLookup = resolve; });
-        const firstLookupStarted = new Promise<void>((resolve) => { markFirstLookupStarted = resolve; });
+        const firstLookupGate = new Promise<void>((resolve) => {
+            releaseFirstLookup = resolve;
+        });
+        const firstLookupStarted = new Promise<void>((resolve) => {
+            markFirstLookupStarted = resolve;
+        });
         let heldFirstLookup = false;
         const findStub = ImportMock.mockFunction(VoteRepository, "findSegmentForVote");
         findStub.callsFake(async (requestedUUID: SegmentUUID, connection) => {
@@ -216,7 +221,10 @@ describe("voteOnSponsorTime input and compatibility edges", () => {
         const segment = await db.prepare("get", 'SELECT "votes" FROM "sponsorTimes" WHERE "UUID" = ?', [UUID]);
         const privateVotes = await privateDB.prepare("get", 'SELECT count(*) AS "count" FROM "votes" WHERE "UUID" = ?', [UUID]);
 
-        assert.deepStrictEqual(responses.map((response) => response.status), [200, 200]);
+        assert.deepStrictEqual(
+            responses.map((response) => response.status),
+            [200, 200],
+        );
         assert.strictEqual(segment.votes, 12);
         assert.strictEqual(privateVotes.count, 2);
     });
@@ -253,7 +261,7 @@ describe("voteOnSponsorTime input and compatibility edges", () => {
             "vote-edge-invalid-type" as SegmentUUID,
             userID as UserID,
             1,
-            "sponsor" as Category
+            "sponsor" as Category,
         );
 
         assert.strictEqual(response.status, 400);
@@ -281,7 +289,7 @@ describe("voteOnSponsorTime input and compatibility edges", () => {
         });
         const row = await db.prepare(
             "get",
-            `SELECT "votes" FROM "categoryVotes" WHERE "UUID" = 'vote-edge-category-existing' AND "category" = 'outro'`
+            `SELECT "votes" FROM "categoryVotes" WHERE "UUID" = 'vote-edge-category-existing' AND "category" = 'outro'`,
         );
 
         assert.strictEqual(response.status, 200);
@@ -293,11 +301,9 @@ describe("voteOnSponsorTime input and compatibility edges", () => {
         const response = await client.post(endpoint, null, {
             params: { UUID, userID, category: "sponsor" },
         });
-        const rows = await db.prepare(
-            "all",
-            `SELECT "category", "votes" FROM "categoryVotes" WHERE "UUID" = ? ORDER BY "category"`,
-            [UUID]
-        );
+        const rows = await db.prepare("all", `SELECT "category", "votes" FROM "categoryVotes" WHERE "UUID" = ? ORDER BY "category"`, [
+            UUID,
+        ]);
         const segment = await db.prepare("get", `SELECT "category" FROM "sponsorTimes" WHERE "UUID" = ?`, [UUID]);
 
         assert.strictEqual(response.status, 200);
@@ -337,11 +343,9 @@ describe("voteOnSponsorTime input and compatibility edges", () => {
             params: { UUID, userID: "category-threshold-voter-3", category: "sponsor" },
         });
         const segment = await db.prepare("get", `SELECT "category" FROM "sponsorTimes" WHERE "UUID" = ?`, [UUID]);
-        const categoryVotes = await db.prepare(
-            "get",
-            `SELECT "votes" FROM "categoryVotes" WHERE "UUID" = ? AND "category" = 'sponsor'`,
-            [UUID]
-        );
+        const categoryVotes = await db.prepare("get", `SELECT "votes" FROM "categoryVotes" WHERE "UUID" = ? AND "category" = 'sponsor'`, [
+            UUID,
+        ]);
 
         assert.strictEqual(response.status, 200);
         assert.strictEqual(categoryVotes.votes, 3);
@@ -386,11 +390,10 @@ describe("voteOnSponsorTime input and compatibility edges", () => {
         it(`replaces currently generated stored vote type ${storedType} with the new vote`, async () => {
             const UUID = `vote-edge-stored-type-${storedType}`;
             const response = await client.post(endpoint, null, { params: { UUID, userID: vipUserID, type: 1 } });
-            const row = await privateDB.prepare(
-                "get",
-                `SELECT "type" FROM "votes" WHERE "UUID" = ? AND "userID" = ?`,
-                [UUID, getHash(vipUserID + UUID)]
-            );
+            const row = await privateDB.prepare("get", `SELECT "type" FROM "votes" WHERE "UUID" = ? AND "userID" = ?`, [
+                UUID,
+                getHash(vipUserID + UUID),
+            ]);
 
             assert.strictEqual(response.status, 200);
             assert.strictEqual(row.type, 1);
@@ -398,8 +401,7 @@ describe("voteOnSponsorTime input and compatibility edges", () => {
     }
 
     it("returns a JSON 500 response when vote persistence fails", async () => {
-        const prepareStub = sinon.stub(VoteRepository, "findExistingVote")
-            .rejects(new Error("private vote database unavailable"));
+        const prepareStub = sinon.stub(VoteRepository, "findExistingVote").rejects(new Error("private vote database unavailable"));
 
         try {
             const response = await client.post(endpoint, null, {

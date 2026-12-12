@@ -19,23 +19,18 @@ interface DeleteLockCategoriesRequest extends Request {
 export async function deleteLockCategoriesEndpoint(req: DeleteLockCategoriesRequest, res: Response): Promise<Response> {
     // Collect user input data
     const {
-        body: {
-            videoID,
-            userID,
-            categories,
-            service,
-            actionTypes
-        }
+        body: { videoID, userID, categories, service, actionTypes },
     } = req;
 
     // Check input data is valid
-    if (!videoID
-        || !userID
-        || !categories
-        || !Array.isArray(categories)
-        || categories.length === 0
-        || actionTypes && !Array.isArray(actionTypes)
-        || actionTypes?.length === 0
+    if (
+        !videoID ||
+        !userID ||
+        !categories ||
+        !Array.isArray(categories) ||
+        categories.length === 0 ||
+        (actionTypes && !Array.isArray(actionTypes)) ||
+        actionTypes?.length === 0
     ) {
         return res.status(400).json({
             message: "Bad Format",

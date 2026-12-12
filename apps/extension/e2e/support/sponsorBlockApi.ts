@@ -17,7 +17,7 @@ export type MockSponsorSegment = {
 export async function routeMockSponsorSegments(
     context: BrowserContext,
     bvid: string,
-    segments: MockSponsorSegment[]
+    segments: MockSponsorSegment[],
 ): Promise<void> {
     await context.route("https://bsbsb.top/api/skipSegments/**", async (route) => {
         await route.fulfill({
@@ -31,7 +31,7 @@ export async function routeMockSponsorSegments(
 export async function routeMockVideoLabels(
     context: BrowserContext,
     labels: MockVideoLabel[],
-    onRequest?: (url: string) => void
+    onRequest?: (url: string) => void,
 ): Promise<void> {
     await context.route("https://bsbsb.top/api/videoLabels/**", async (route) => {
         onRequest?.(route.request().url());
@@ -42,7 +42,7 @@ export async function routeMockVideoLabels(
                 labels.map(({ videoID, category }) => ({
                     videoID,
                     segments: [{ category }],
-                }))
+                })),
             ),
         });
     });

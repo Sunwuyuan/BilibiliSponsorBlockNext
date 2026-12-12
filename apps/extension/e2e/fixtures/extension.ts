@@ -51,10 +51,7 @@ export const test = base.extend<ExtensionFixtures>({
             throw new Error("BSB_E2E_DIRECT and BSB_E2E_PROXY_SERVER cannot be enabled together.");
         }
 
-        const launchArgs = [
-            `--disable-extensions-except=${extensionPath}`,
-            `--load-extension=${extensionPath}`,
-        ];
+        const launchArgs = [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`];
         if (directConnection) {
             launchArgs.push("--no-proxy-server");
         }
@@ -69,14 +66,22 @@ export const test = base.extend<ExtensionFixtures>({
         });
 
         try {
-            const serviceWorker =
-                context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
-            await expect.poll(() => serviceWorker.evaluate(() => Boolean(globalThis.chrome?.storage?.local))).toBe(true);
+            const serviceWorker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+            await expect
+                .poll(() => serviceWorker.evaluate(() => Boolean(globalThis.chrome?.storage?.local)))
+                .toBe(true);
             // Wait for the fresh profile's migration before seeding a saved engine choice.
-            await expect.poll(() => serviceWorker.evaluate(async () => {
-                const { skipEngineMode, skipRulesRollout } = await chrome.storage.sync.get(["skipEngineMode", "skipRulesRollout"]);
-                return Boolean(skipEngineMode && skipRulesRollout);
-            })).toBe(true);
+            await expect
+                .poll(() =>
+                    serviceWorker.evaluate(async () => {
+                        const { skipEngineMode, skipRulesRollout } = await chrome.storage.sync.get([
+                            "skipEngineMode",
+                            "skipRulesRollout",
+                        ]);
+                        return Boolean(skipEngineMode && skipRulesRollout);
+                    }),
+                )
+                .toBe(true);
             await serviceWorker.evaluate(async () => {
                 const chromeApi = (globalThis as { chrome: typeof chrome }).chrome;
                 await Promise.all([
@@ -94,7 +99,7 @@ export const test = base.extend<ExtensionFixtures>({
                 context
                     .pages()
                     .filter((page) => page.url().includes("/help/index.html"))
-                    .map((page) => page.close())
+                    .map((page) => page.close()),
             );
 
             if (process.env.BSB_E2E_LIVE_API !== "1") {
@@ -155,9 +160,11 @@ export const test = base.extend<ExtensionFixtures>({
                         async <T>(request: unknown): Promise<ContentMessageResult<T>> => {
                             const chromeApi = (globalThis as { chrome: typeof chrome }).chrome;
                             const tabs = await new Promise<chrome.tabs.Tab[]>((resolve) =>
-                                chromeApi.tabs.query({}, resolve)
+                                chromeApi.tabs.query({}, resolve),
                             );
-                            const tab = tabs.find((candidate) => /^https:\/\/(www|t|space|search)\.bilibili\.com\//.test(candidate.url ?? ""));
+                            const tab = tabs.find((candidate) =>
+                                /^https:\/\/(www|t|space|search)\.bilibili\.com\//.test(candidate.url ?? ""),
+                            );
 
                             if (!tab?.id) {
                                 return { ok: false, error: "No bilibili tab found" };
@@ -170,7 +177,7 @@ export const test = base.extend<ExtensionFixtures>({
                                 });
                             });
                         },
-                        message
+                        message,
                     );
 
                     if (result.ok) {

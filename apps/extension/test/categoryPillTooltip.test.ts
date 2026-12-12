@@ -50,10 +50,12 @@ test("waits for the container and insertion point without treating missing DOM a
     addMount();
     jest.advanceTimersByTime(100);
     expect(tooltipConstructor).toHaveBeenCalledTimes(1);
-    expect(tooltipConstructor).toHaveBeenCalledWith(expect.objectContaining({
-        referenceNode: document.querySelector("#viewbox_report"),
-        prependElement: document.querySelector(".details"),
-    }));
+    expect(tooltipConstructor).toHaveBeenCalledWith(
+        expect.objectContaining({
+            referenceNode: document.querySelector("#viewbox_report"),
+            prependElement: document.querySelector(".details"),
+        }),
+    );
     expect(warn).not.toHaveBeenCalled();
     expect(jest.getTimerCount()).toBe(0);
 });
@@ -89,7 +91,9 @@ test("mounts immediately when ready and destroys the tooltip on unmount", () => 
 test("reports initialization failures with their actual cause", () => {
     addMount();
     const error = new Error("tooltip render failed");
-    tooltipConstructor.mockImplementationOnce(() => { throw error; });
+    tooltipConstructor.mockImplementationOnce(() => {
+        throw error;
+    });
     component.componentDidMount();
     expect(warn).toHaveBeenCalledWith("初始化 category tooltip 失败", error);
 });

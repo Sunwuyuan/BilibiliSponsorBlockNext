@@ -46,7 +46,7 @@ export async function postLockCategories(req: Request, res: Response): Promise<s
     const existingLocks = (await db.prepare(
         "all",
         'SELECT "category", "actionType" from "lockCategories" where "videoID" = ? AND "service" = ?',
-        [videoID, service]
+        [videoID, service],
     )) as { category: Category; actionType: ActionType }[];
 
     const locksToApply: { category: Category; actionType: ActionType }[] = [];
@@ -73,11 +73,11 @@ export async function postLockCategories(req: Request, res: Response): Promise<s
             await db.prepare(
                 "run",
                 `INSERT INTO "lockCategories" ("videoID", "userID", "actionType", "category", "hashedVideoID", "reason", "service") VALUES(?, ?, ?, ?, ?, ?, ?)`,
-                [videoID, userID, lock.actionType, lock.category, hashedVideoID, reason, service]
+                [videoID, userID, lock.actionType, lock.category, hashedVideoID, reason, service],
             );
         } catch (err) /* istanbul ignore next */ {
             Logger.error(
-                `Error submitting 'lockCategories' marker for category '${lock.category}' and actionType '${lock.actionType}' for video '${videoID}' (${service})`
+                `Error submitting 'lockCategories' marker for category '${lock.category}' and actionType '${lock.actionType}' for video '${videoID}' (${service})`,
             );
             Logger.error(err as string);
             res.status(500).json({
@@ -93,11 +93,11 @@ export async function postLockCategories(req: Request, res: Response): Promise<s
                 await db.prepare(
                     "run",
                     'UPDATE "lockCategories" SET "reason" = ?, "userID" = ? WHERE "videoID" = ? AND "actionType" = ? AND "category" = ? AND "service" = ?',
-                    [reason, userID, videoID, lock.actionType, lock.category, service]
+                    [reason, userID, videoID, lock.actionType, lock.category, service],
                 );
             } catch (err) /* istanbul ignore next */ {
                 Logger.error(
-                    `Error submitting 'lockCategories' marker for category '${lock.category}' and actionType '${lock.actionType}' for video '${videoID}' (${service})`
+                    `Error submitting 'lockCategories' marker for category '${lock.category}' and actionType '${lock.actionType}' for video '${videoID}' (${service})`,
                 );
                 Logger.error(err as string);
                 res.status(500).json({
@@ -113,8 +113,7 @@ export async function postLockCategories(req: Request, res: Response): Promise<s
     });
 }
 
-const isValidCategoryActionPair = (category: Category, actionType: ActionType): boolean =>
-    supportsCategoryAction(category, actionType);
+const isValidCategoryActionPair = (category: Category, actionType: ActionType): boolean => supportsCategoryAction(category, actionType);
 
 // filter out any invalid category/action pairs
 type validLockArray = { category: Category; actionType: ActionType }[];

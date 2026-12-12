@@ -27,7 +27,8 @@ export function parseSkipSegments(req: Request): {
 
     if (!Array.isArray(actionTypes)) errors.push(errorMessage("actionTypes"));
     else if (actionTypes.length === 0) errors.push("No valid actionTypes provided.");
-    else if (actionTypesSpecified && !actionTypes.every((actionType) => Object.values(ActionType).includes(actionType))) errors.push("Unknown actionType provided.");
+    else if (actionTypesSpecified && !actionTypes.every((actionType) => Object.values(ActionType).includes(actionType)))
+        errors.push("Unknown actionType provided.");
     // finished parsing
     return {
         categories,

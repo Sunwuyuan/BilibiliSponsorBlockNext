@@ -15,7 +15,7 @@ interface PlayerButtonProps {
 
 const PlayerButtonComponent = forwardRef<HTMLButtonElement, PlayerButtonProps>(function (
     { baseID, title, imageName, keybind, isDraggable = false, show = true, onClick },
-    ref
+    ref,
 ) {
     return (
         <button

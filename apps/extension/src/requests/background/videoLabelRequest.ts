@@ -14,7 +14,7 @@ async function fetchLabelBlock(prefix: string, skipServerCache: boolean): Promis
 
     const data = JSON.parse(response.responseText) as Array<{ videoID: BVID; segments: Array<{ category: Category }> }>;
     const block: LabelBlock = Object.fromEntries(
-        (data || []).map((video) => [video.videoID, video.segments?.[0]?.category]).filter(([, c]) => !!c)
+        (data || []).map((video) => [video.videoID, video.segments?.[0]?.category]).filter(([, c]) => !!c),
     ) as LabelBlock;
     return block;
 }
@@ -40,5 +40,7 @@ export async function getVideoLabelBackground(videoID: NewVideoID, refreshCache:
     const category = block?.[bvId];
     if (!category) return null;
 
-    return isCategoryEnabled(Config?.config?.categorySelections?.find(selection => selection.name === category)) ? category : null;
+    return isCategoryEnabled(Config?.config?.categorySelections?.find((selection) => selection.name === category))
+        ? category
+        : null;
 }

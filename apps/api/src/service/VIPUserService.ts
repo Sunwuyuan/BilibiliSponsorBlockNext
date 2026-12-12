@@ -22,5 +22,8 @@ export const isUserTempVIP = async (hashedUserID: HashedUserID, videoID: VideoID
 };
 
 export async function isUserVIP(userID: HashedUserID, connection: QueryExecutor = db): Promise<boolean> {
-    return (await connection.prepare("get", `SELECT count(*) as "userCount" FROM public."vipUsers" WHERE "userID" = ? LIMIT 1`, [userID]))?.userCount > 0;
+    return (
+        (await connection.prepare("get", `SELECT count(*) as "userCount" FROM public."vipUsers" WHERE "userID" = ? LIMIT 1`, [userID]))
+            ?.userCount > 0
+    );
 }

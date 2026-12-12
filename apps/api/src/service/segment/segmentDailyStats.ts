@@ -14,7 +14,10 @@ interface ViewedSegment {
 }
 
 const dayFormatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit",
+    timeZone: "Asia/Shanghai",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
 });
 
 const updateViews = `UPDATE public."sponsorTimes" SET views = views + 1 WHERE "UUID" = ? AND "shadowHidden" != 1
@@ -35,17 +38,24 @@ function dailySkipValues(segment: ViewedSegment, receivedAt: number): (string | 
     if (!segment || segment.actionType !== ActionType.Skip) return null;
     const duration = segment.endTime - segment.startTime;
     const cap = config.maxRewardTimePerSegmentInSeconds;
-    const savedMs = Number.isFinite(duration) && Number.isFinite(cap)
-        ? Math.round(Math.max(0, Math.min(duration, cap)) * 1000) : 0;
-    return [dayFormatter.format(receivedAt), segment.service, segment.UUID, segment.userID,
-        segment.category, segment.actionType, savedMs, receivedAt];
+    const savedMs = Number.isFinite(duration) && Number.isFinite(cap) ? Math.round(Math.max(0, Math.min(duration, cap)) * 1000) : 0;
+    return [
+        dayFormatter.format(receivedAt),
+        segment.service,
+        segment.UUID,
+        segment.userID,
+        segment.category,
+        segment.actionType,
+        savedMs,
+        receivedAt,
+    ];
 }
 
 /** PostgreSQL commits both counters together; SQLite retains the legacy CI path. */
 export async function recordSegmentView(UUID: string): Promise<void> {
     const receivedAt = Date.now();
     await withTransaction(async (connection) => {
-        const segment = await (connection ?? db).prepare("get", updateViews, [UUID]) as ViewedSegment;
+        const segment = (await (connection ?? db).prepare("get", updateViews, [UUID])) as ViewedSegment;
         const values = dailySkipValues(segment, receivedAt);
         if (values) await (connection ?? privateDB).prepare("run", recordDailySkip, values);
     });

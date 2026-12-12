@@ -20,7 +20,9 @@ test("@local-server contribution page uses real backend without new permissions"
         const send = chrome.runtime.sendMessage.bind(chrome.runtime);
         chrome.runtime.sendMessage = ((message: any, callback: any) => {
             if (message?.endpoint === "/api/contributionStats" && delivery.hold) {
-                send(message, (response) => { delivery.release = () => callback(response); });
+                send(message, (response) => {
+                    delivery.release = () => callback(response);
+                });
             } else send(message, callback);
         }) as typeof chrome.runtime.sendMessage;
     });
@@ -29,13 +31,21 @@ test("@local-server contribution page uses real backend without new permissions"
     await expect(page.getByRole("heading", { name: "收获趋势", exact: true })).toBeVisible();
     await page.screenshot({ path: path.resolve("ignored/contributions/contributions-loading.png"), fullPage: true });
     await page.waitForFunction(() => typeof (window as any).__contributionDelivery.release === "function");
-    await page.evaluate(() => { const d = (window as any).__contributionDelivery; d.hold = false; d.release(); });
+    await page.evaluate(() => {
+        const d = (window as any).__contributionDelivery;
+        d.hold = false;
+        d.release();
+    });
     await page.locator(".calendar-disclosure > summary").click();
     await expect(page.locator(".calendar-panel")).toBeVisible();
     await expect(page.locator(".intro p")).toBeVisible();
     await expect(page.locator(".day:not(:disabled)")).not.toHaveCount(0);
     const beijingToday = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
-    await expect(page.getByRole("navigation", { name: "日历年份" }).getByRole("button", { name: beijingToday.slice(0, 4), exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(
+        page
+            .getByRole("navigation", { name: "日历年份" })
+            .getByRole("button", { name: beijingToday.slice(0, 4), exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
     const years = page.getByRole("navigation", { name: "日历年份" });
     const yearLabels = await years.getByRole("button").allTextContents();
     expect(yearLabels.at(-1)).toBe("2024");
@@ -50,8 +60,14 @@ test("@local-server contribution page uses real backend without new permissions"
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     for (const width of [1920, 1440, 1280, 1024, 900, 768]) {
         await page.setViewportSize({ width, height: 1100 });
-        expect(await page.locator(".calendar-scroll").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-        expect(await page.locator(".month-row span").evaluateAll((labels) => new Set(labels.map((el) => Math.round(el.getBoundingClientRect().top))).size)).toBe(1);
+        expect(await page.locator(".calendar-scroll").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(
+            true,
+        );
+        expect(
+            await page
+                .locator(".month-row span")
+                .evaluateAll((labels) => new Set(labels.map((el) => Math.round(el.getBoundingClientRect().top))).size),
+        ).toBe(1);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     }
     await page.setViewportSize({ width: 1440, height: 1100 });
@@ -62,14 +78,27 @@ test("@local-server contribution page uses real backend without new permissions"
     await expect(page.locator(".calendar-tooltip strong")).not.toHaveText(initial);
     const calendarBefore = await page.locator(".heatmap").boundingBox();
     const selectedBefore = await page.locator(".day.selected").getAttribute("aria-label");
-    await page.evaluate(() => { const d = (window as any).__contributionDelivery; d.hold = true; d.release = null; d.calendar = document.querySelector(".heatmap"); });
+    await page.evaluate(() => {
+        const d = (window as any).__contributionDelivery;
+        d.hold = true;
+        d.release = null;
+        d.calendar = document.querySelector(".heatmap");
+    });
     await page.getByRole("button", { name: "刷新数据", exact: true }).click();
     await expect(page.locator(".dashboard")).toHaveAttribute("aria-busy", "true");
     expect(await page.locator(".heatmap").boundingBox()).toEqual(calendarBefore);
-    expect(await page.evaluate(() => (window as any).__contributionDelivery.calendar === document.querySelector(".heatmap"))).toBe(true);
+    expect(
+        await page.evaluate(
+            () => (window as any).__contributionDelivery.calendar === document.querySelector(".heatmap"),
+        ),
+    ).toBe(true);
     await page.screenshot({ path: path.resolve("ignored/contributions/contributions-refreshing.png"), fullPage: true });
     await page.waitForFunction(() => typeof (window as any).__contributionDelivery.release === "function");
-    await page.evaluate(() => { const d = (window as any).__contributionDelivery; d.hold = false; d.release(); });
+    await page.evaluate(() => {
+        const d = (window as any).__contributionDelivery;
+        d.hold = false;
+        d.release();
+    });
     await expect(page.locator(".dashboard")).toHaveAttribute("aria-busy", "false");
     await expect(page.locator(".day.selected")).toHaveAttribute("aria-label", selectedBefore);
     await page.getByRole("button", { name: "近 7 天", exact: true }).click();
@@ -94,20 +123,30 @@ test("@local-server contribution page uses real backend without new permissions"
     await expect(community).toBeVisible();
     await expect(community.locator(".community-total strong")).not.toBeEmpty();
     await expect(community.locator(".community-ranking li")).toHaveCount(5);
-    await expect(community.getByRole("link", { name: "支持项目 ↗" })).toHaveAttribute("href", "https://bsbsb.top/donate/");
+    await expect(community.getByRole("link", { name: "支持项目 ↗" })).toHaveAttribute(
+        "href",
+        "https://bsbsb.top/donate/",
+    );
     await page.getByLabel("社区榜单").selectOption("submissions");
     await expect(community.getByRole("list", { name: "今日贡献榜" })).toBeVisible();
     await expect(community.locator(".community-value strong").first()).toContainText("片段");
     await community.screenshot({ path: path.resolve("ignored/contributions/community-submissions.png") });
     await page.getByLabel("社区榜单").selectOption("segments");
     await expect(community.getByRole("list", { name: "今日片段跳过榜" }).locator("li")).toHaveCount(10);
-    await expect(community.locator(".community-segment-info a").first()).toHaveAttribute("href", /bilibili\.com\/video\//);
+    await expect(community.locator(".community-segment-info a").first()).toHaveAttribute(
+        "href",
+        /bilibili\.com\/video\//,
+    );
     await page.getByLabel("社区榜单").selectOption("saved");
     await community.screenshot({ path: path.resolve("ignored/contributions/community-saved.png") });
     await page.setViewportSize({ width: 1440, height: 1100 });
     await page.screenshot({ path: path.resolve("ignored/contributions/contributions-light.png"), fullPage: true });
-    await page.locator(".details-grid").screenshot({ path: path.resolve("ignored/contributions/contributions-details.png") });
-    await page.locator(".segment-ranking").screenshot({ path: path.resolve("ignored/contributions/segment-ranking.png") });
+    await page
+        .locator(".details-grid")
+        .screenshot({ path: path.resolve("ignored/contributions/contributions-details.png") });
+    await page
+        .locator(".segment-ranking")
+        .screenshot({ path: path.resolve("ignored/contributions/segment-ranking.png") });
     await expect(page.getByLabel("外观", { exact: true })).toHaveCount(0);
     await writeSyncStorage(worker, { darkMode: true });
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
@@ -116,19 +155,33 @@ test("@local-server contribution page uses real backend without new permissions"
     await page.screenshot({ path: path.resolve("ignored/contributions/contributions-mobile.png"), fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     const todayCount = await page.locator(".summary-card").first().locator("strong").innerText();
-    await page.evaluate(() => { const d = (window as any).__contributionDelivery; d.hold = true; d.release = null; });
+    await page.evaluate(() => {
+        const d = (window as any).__contributionDelivery;
+        d.hold = true;
+        d.release = null;
+    });
     await years.getByRole("button", { name: "2025", exact: true }).click();
     await expect(page.locator(".calendar-panel")).toHaveAttribute("aria-busy", "true");
-    expect(await page.locator(".calendar-panel .day").evaluateAll((cells) => new Set(cells.map((el) => getComputedStyle(el).backgroundColor)).size)).toBe(1);
+    expect(
+        await page
+            .locator(".calendar-panel .day")
+            .evaluateAll((cells) => new Set(cells.map((el) => getComputedStyle(el).backgroundColor)).size),
+    ).toBe(1);
     await expect(page.locator(".calendar-panel").getByText(/正在加载/)).toHaveCount(0);
-    await page.locator(".calendar-panel").screenshot({ path: path.resolve("ignored/contributions/calendar-loading-grey.png") });
+    await page
+        .locator(".calendar-panel")
+        .screenshot({ path: path.resolve("ignored/contributions/calendar-loading-grey.png") });
     await expect(page.locator(".dashboard")).toHaveAttribute("aria-busy", "false");
     await expect(page.locator(".summary-card").first().locator("strong")).toHaveText(todayCount);
     await page.getByRole("button", { name: "近 90 天", exact: true }).click();
     await expect(page.getByRole("button", { name: "近 90 天", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(years.getByRole("button", { name: "2024", exact: true })).toBeEnabled();
     await page.waitForFunction(() => typeof (window as any).__contributionDelivery.release === "function");
-    await page.evaluate(() => { const d = (window as any).__contributionDelivery; d.hold = false; d.release(); });
+    await page.evaluate(() => {
+        const d = (window as any).__contributionDelivery;
+        d.hold = false;
+        d.release();
+    });
     await expect(page.locator(".calendar-panel")).toHaveAttribute("aria-busy", "false");
     await expect(page.locator(".heatmap")).toHaveAttribute("aria-label", /2025-01-01 至 2025-12-31/);
     await expect(page.locator(".calendar-range")).toHaveText("2025年");
@@ -139,7 +192,11 @@ test("@local-server contribution page uses real backend without new permissions"
     await years.getByRole("button", { name: beijingToday.slice(0, 4), exact: true }).click();
     await expect(page.locator(".calendar-panel")).toHaveAttribute("aria-busy", "false");
     await expect(page.locator(".day").last()).toHaveAttribute("aria-label", new RegExp(beijingToday));
-    expect(await page.locator(".calendar-scroll").evaluate((el) => Math.abs(el.scrollWidth - el.clientWidth - el.scrollLeft))).toBeLessThanOrEqual(1);
+    expect(
+        await page
+            .locator(".calendar-scroll")
+            .evaluate((el) => Math.abs(el.scrollWidth - el.clientWidth - el.scrollLeft)),
+    ).toBeLessThanOrEqual(1);
     // Existing openPage handler must open the packaged page from the popup.
     await writeLocalStorage(worker, { contributionCalendarNewDismissed: false });
     const popup = await context.newPage();
@@ -152,7 +209,9 @@ test("@local-server contribution page uses real backend without new permissions"
     const columns = await popup.locator(".sbYourWorkCols").boundingBox();
     expect(Math.abs(columns.width - (card.width - 4))).toBeLessThan(1);
     expect(await popup.locator(".sbYourWorkBox").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-    await popup.locator(".sbYourWorkBox").screenshot({ path: path.resolve("ignored/contributions/popup-calendar-entry.png") });
+    await popup
+        .locator(".sbYourWorkBox")
+        .screenshot({ path: path.resolve("ignored/contributions/popup-calendar-entry.png") });
     const headingWidth = (await popup.locator(".sbContributionHeading").boundingBox()).width;
     const pageCount = context.pages().length;
     await entry.hover();
@@ -165,16 +224,22 @@ test("@local-server contribution page uses real backend without new permissions"
     await expect(entry).toBeVisible();
     await expect(popup.locator("#usernameValue")).toContainText("TIME");
     await expect(popup.locator(".sbContributionNew")).toHaveCount(0);
-    await popup.locator(".sbYourWorkBox").screenshot({ path: path.resolve("ignored/contributions/popup-calendar-dismissed.png") });
+    await popup
+        .locator(".sbYourWorkBox")
+        .screenshot({ path: path.resolve("ignored/contributions/popup-calendar-dismissed.png") });
     // A short name must stay at the left edge, with actions immediately after it.
-    await popup.locator("#usernameValue").evaluate((el) => { el.textContent = "hanyd"; });
+    await popup.locator("#usernameValue").evaluate((el) => {
+        el.textContent = "hanyd";
+    });
     const nameBox = await popup.locator("#usernameValue").boundingBox();
     const labelBox = await popup.locator("#usernameElement > p").boundingBox();
     const editBox = await popup.locator("#setUsernameButton").boundingBox();
     expect(nameBox.x).toBe(labelBox.x);
     expect(editBox.x - nameBox.x - nameBox.width).toBeLessThanOrEqual(9);
     expect(await popup.locator("#usernameValue").evaluate((el) => getComputedStyle(el).textAlign)).toBe("left");
-    await popup.locator(".sbYourWorkBox").screenshot({ path: path.resolve("ignored/contributions/popup-short-name.png") });
+    await popup
+        .locator(".sbYourWorkBox")
+        .screenshot({ path: path.resolve("ignored/contributions/popup-short-name.png") });
     const opened = context.waitForEvent("page");
     await entry.click();
     const dashboard = await opened;

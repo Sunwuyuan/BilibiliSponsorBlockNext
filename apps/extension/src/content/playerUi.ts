@@ -77,7 +77,7 @@ export function isPlayerUiReady(snapshot = capturePlayerUiReadySnapshot()): bool
         hasUsableVideo(snapshot.video) &&
         hasUsableLayout(snapshot.leftControls) &&
         hasUsableLayout(snapshot.rightControls) &&
-        hasUsableLayout(snapshot.progressBar)
+        hasUsableLayout(snapshot.progressBar),
     );
 }
 
@@ -87,15 +87,17 @@ export function registerPlayerUiLifecycle(): void {
     if (lifecycle) return;
     const app = getContentApp();
     const sizeTargets = new Set<Element>();
-    const sizeObserver = typeof ResizeObserver === "undefined" ? null :
-        new ResizeObserver(() => controller.requestCheck());
+    const sizeObserver =
+        typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => controller.requestCheck());
     const controller = new PlayerUiLifecycle({
         capture: () => {
             const snapshot = capturePlayerUiReadySnapshot();
             if (sizeObserver) {
-                const targets = new Set<Element>([
-                    snapshot.video, snapshot.leftControls, snapshot.rightControls, snapshot.progressBar,
-                ].filter((element) => element?.isConnected));
+                const targets = new Set<Element>(
+                    [snapshot.video, snapshot.leftControls, snapshot.rightControls, snapshot.progressBar].filter(
+                        (element) => element?.isConnected,
+                    ),
+                );
                 for (const element of sizeTargets) {
                     if (!targets.has(element)) {
                         sizeObserver.unobserve(element);
@@ -120,7 +122,8 @@ export function registerPlayerUiLifecycle(): void {
             app.bus.emit(CONTENT_EVENTS.PLAYER_UI_READY, { snapshot }, { source: "playerUiLifecycle" });
         },
         invalidated: () => app.bus.emit(CONTENT_EVENTS.PLAYER_UI_INVALIDATED, {}, { source: "playerUiLifecycle" }),
-        timelineChanged: (video, duration) => app.bus.emit(CONTENT_EVENTS.PLAYER_TIMELINE_CHANGED, { video, duration }, { source: "playerUiLifecycle" }),
+        timelineChanged: (video, duration) =>
+            app.bus.emit(CONTENT_EVENTS.PLAYER_TIMELINE_CHANGED, { video, duration }, { source: "playerUiLifecycle" }),
     });
     lifecycle = controller;
     const off = [
@@ -130,27 +133,37 @@ export function registerPlayerUiLifecycle(): void {
         app.bus.on(CONTENT_EVENTS.PLAYER_VIDEO_READY, controller.requestCheck),
         app.bus.on(CONTENT_EVENTS.PLAYER_DURATION_CHANGED, controller.requestCheck),
     ];
-    const hostSelector = ".bpx-player-ctrl-time, .bpx-player-container, .bpx-player-control-bottom-left, .bpx-player-control-bottom-right, .bpx-player-progress, .bpx-player-shadow-progress-area, .bpx-player-ctrl-time-duration, video";
+    const hostSelector =
+        ".bpx-player-ctrl-time, .bpx-player-container, .bpx-player-control-bottom-left, .bpx-player-control-bottom-right, .bpx-player-progress, .bpx-player-shadow-progress-area, .bpx-player-ctrl-time-duration, video";
     const uiSelector = "#previewbar, #shadowPreviewbar, #bsbPlayerButtonContainer, .skipButtonControlBarContainer";
-    const contains = (node: Node, selector: string) => node instanceof Element &&
-        (node.matches(selector) || !!node.querySelector(selector));
+    const contains = (node: Node, selector: string) =>
+        node instanceof Element && (node.matches(selector) || !!node.querySelector(selector));
     const observer = new MutationObserver((records) => {
         // Ignore danmaku, native elapsed-time ticks and our own segment rendering.
         // Only host structure/layout and the native total-duration label matter.
         const relevant = records.filter((record) => {
             const target = record.target instanceof Element ? record.target : record.target.parentElement;
-            return target?.matches(hostSelector) || !!target?.closest(".bpx-player-ctrl-time-duration") ||
+            return (
+                target?.matches(hostSelector) ||
+                !!target?.closest(".bpx-player-ctrl-time-duration") ||
                 Array.from(record.addedNodes).some((node) => contains(node, hostSelector)) ||
-                Array.from(record.removedNodes).some((node) => contains(node, `${hostSelector}, ${uiSelector}`));
+                Array.from(record.removedNodes).some((node) => contains(node, `${hostSelector}, ${uiSelector}`))
+            );
         });
         if (!relevant.length) return;
         // React/Vue or the player may rewrite a host's children without replacing
         // the host. Restore our roots once; our own insertions do not trigger refresh.
-        const removedUi = relevant.some((record) => Array.from(record.removedNodes).some((node) => contains(node, uiSelector)));
-        if (removedUi) controller.refresh(); else controller.requestCheck();
+        const removedUi = relevant.some((record) =>
+            Array.from(record.removedNodes).some((node) => contains(node, uiSelector)),
+        );
+        if (removedUi) controller.refresh();
+        else controller.requestCheck();
     });
     observer.observe(document.documentElement, {
-        childList: true, subtree: true, characterData: true, attributes: true,
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
         attributeFilter: ["class", "style", "data-screen"],
     });
     document.addEventListener("visibilitychange", controller.requestCheck);

@@ -89,7 +89,7 @@ export class RectangleTooltip {
                 >
                     {chrome.i18n.getMessage("GotIt")}
                 </button>
-            </div>
+            </div>,
         );
     }
 

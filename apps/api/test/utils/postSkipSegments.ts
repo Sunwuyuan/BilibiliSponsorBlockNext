@@ -9,17 +9,19 @@ export type Segment = {
 
 const endpoint = "/api/skipSegments";
 
-export const postSkipSegmentJSON = (data: Record<string, unknown>) => client({
-    method: "POST",
-    url: endpoint,
-    data,
-});
+export const postSkipSegmentJSON = (data: Record<string, unknown>) =>
+    client({
+        method: "POST",
+        url: endpoint,
+        data,
+    });
 
-export const postSkipSegmentParam = (params: Record<string, unknown>) => client({
-    method: "POST",
-    url: endpoint,
-    params,
-});
+export const postSkipSegmentParam = (params: Record<string, unknown>) =>
+    client({
+        method: "POST",
+        url: endpoint,
+        params,
+    });
 
 export const convertSingleToDBFormat = (segment: Segment) => ({
     startTime: segment.segment[0],
@@ -27,5 +29,4 @@ export const convertSingleToDBFormat = (segment: Segment) => ({
     category: segment.category,
 });
 
-export const convertMultipleToDBFormat = (segments: Segment[]) =>
-    segments.map(segment => convertSingleToDBFormat(segment));
+export const convertMultipleToDBFormat = (segments: Segment[]) => segments.map((segment) => convertSingleToDBFormat(segment));

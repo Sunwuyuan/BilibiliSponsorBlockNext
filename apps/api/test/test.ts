@@ -15,12 +15,16 @@ import { installVideoDetailsMock } from "./mocks/videoDetailsMock";
 async function init() {
     const caseDirectory = path.join(__dirname, "cases");
     const filter = process.env.TEST_FILE;
-    const files = fs.readdirSync(caseDirectory).filter(file => file.endsWith(".ts") && (!filter || file === filter));
+    const files = fs.readdirSync(caseDirectory).filter((file) => file.endsWith(".ts") && (!filter || file === filter));
     if (!files.length) throw new Error(`No test cases found for ${filter || caseDirectory}`);
 
-    ImportMock.mockFunction(rateLimitMiddlewareModule, "rateLimitMiddleware", rateLimit({
-        skip: () => true
-    }));
+    ImportMock.mockFunction(
+        rateLimitMiddlewareModule,
+        "rateLimitMiddleware",
+        rateLimit({
+            skip: () => true,
+        }),
+    );
 
     // delete old test database
     if (fs.existsSync(config.db)) fs.unlinkSync(config.db);
@@ -30,8 +34,7 @@ async function init() {
 
     await initDb();
 
-    const dbMode = config.postgres ? "postgres"
-        : "sqlite";
+    const dbMode = config.postgres ? "postgres" : "sqlite";
     Logger.info(`Database Mode: ${dbMode}`);
 
     // set commit at headCommit

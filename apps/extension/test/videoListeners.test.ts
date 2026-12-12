@@ -46,10 +46,7 @@ describe("video listeners", () => {
 
         expect(() => videoOnReadyListener({ target: video } as unknown as Event)).not.toThrow();
         expect(() => durationChangeListener({ target: video } as unknown as Event)).not.toThrow();
-        expect(emitted).toEqual([
-            CONTENT_EVENTS.PLAYER_VIDEO_READY,
-            CONTENT_EVENTS.PLAYER_DURATION_CHANGED,
-        ]);
+        expect(emitted).toEqual([CONTENT_EVENTS.PLAYER_VIDEO_READY, CONTENT_EVENTS.PLAYER_DURATION_CHANGED]);
     });
 
     test("binds synchronously after config bootstrap so immediate metadata is not missed", async () => {
@@ -151,7 +148,8 @@ describe("video listeners", () => {
         const { CONTENT_EVENTS } = await import("../src/content/app/events");
         const { setupVideoListeners } = await import("../src/content/videoListeners");
         const app = createContentApp();
-        const oldVideo = document.createElement("video"), newVideo = document.createElement("video");
+        const oldVideo = document.createElement("video"),
+            newVideo = document.createElement("video");
         const ready = jest.fn();
         app.bus.on(CONTENT_EVENTS.PLAYER_VIDEO_READY, ready);
         setupVideoListeners(oldVideo);
@@ -163,5 +161,4 @@ describe("video listeners", () => {
         expect(ready).toHaveBeenCalledTimes(1);
         expect(ready.mock.calls[0][0].video).toBe(newVideo);
     });
-
 });

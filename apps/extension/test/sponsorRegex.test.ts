@@ -61,7 +61,7 @@ describe("resolveSponsorRuleDisplayName", () => {
 
     test("空白自定义名不算数", () => {
         expect(resolveSponsorRuleDisplayName({ ...base, name: "   ", locales: { en: "Shopping" } }, "en-US")).toBe(
-            "Shopping"
+            "Shopping",
         );
     });
 });

@@ -10,14 +10,10 @@ export function clamp01(value: number, fallback: number): number {
  * fadeStartFraction 为 1（或异常值）时不淡出，不启动定时器。
  * 播放自然结束或出错时定时器会自行清理；调用方停止/替换 audio 时应主动调用返回的清理函数。
  */
-export function applyFadeOut(
-    audio: HTMLAudioElement,
-    baseVolume: number,
-    fadeStartFraction: number
-): () => void {
+export function applyFadeOut(audio: HTMLAudioElement, baseVolume: number, fadeStartFraction: number): () => void {
     const fadeStart = clamp01(fadeStartFraction, 1);
     if (fadeStart >= 1) {
-        return () => { };
+        return () => {};
     }
 
     // 后台标签页会限流定时器，淡出变得粗糙但不影响功能

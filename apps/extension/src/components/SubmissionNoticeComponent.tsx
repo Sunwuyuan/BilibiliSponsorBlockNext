@@ -87,7 +87,7 @@ class SubmissionNoticeComponent extends React.Component<SubmissionNoticeProps, S
                     event.preventDefault();
                 }
             },
-            { passive: false }
+            { passive: false },
         );
     }
 
@@ -156,18 +156,25 @@ class SubmissionNoticeComponent extends React.Component<SubmissionNoticeProps, S
                         {/* Text Boxes */}
                         {this.getMessageBoxes()}
 
-                        {isRuleEngineEnabled() && <tr><td>
-                            <label>
-                                <input type="checkbox" id="previewIncludeOtherSegments"
-                                    checked={Config.config.previewIncludeOtherSegments}
-                                    onChange={event => {
-                                        Config.config.previewIncludeOtherSegments = event.target.checked;
-                                        getRuleRuntime()?.observe();
-                                        this.forceUpdate();
-                                    }} />
-                                {chrome.i18n.getMessage("previewIncludeOtherSegments")}
-                            </label>
-                        </td></tr>}
+                        {isRuleEngineEnabled() && (
+                            <tr>
+                                <td>
+                                    <label>
+                                        <input
+                                            type="checkbox"
+                                            id="previewIncludeOtherSegments"
+                                            checked={Config.config.previewIncludeOtherSegments}
+                                            onChange={(event) => {
+                                                Config.config.previewIncludeOtherSegments = event.target.checked;
+                                                getRuleRuntime()?.observe();
+                                                this.forceUpdate();
+                                            }}
+                                        />
+                                        {chrome.i18n.getMessage("previewIncludeOtherSegments")}
+                                    </label>
+                                </td>
+                            </tr>
+                        )}
 
                         {/* Sponsor Time List */}
                         <tr
@@ -185,12 +192,16 @@ class SubmissionNoticeComponent extends React.Component<SubmissionNoticeProps, S
                                 {/* Guidelines button */}
                                 <button
                                     className="sponsorSkipObject sponsorSkipNoticeButton sponsorSkipNoticeRightButton"
-                                    onClick={() => window.open("https://github.com/hanydd/BilibiliSponsorBlock/wiki/Submitting%20tips")}
+                                    onClick={() =>
+                                        window.open(
+                                            "https://github.com/hanydd/BilibiliSponsorBlock/wiki/Submitting%20tips",
+                                        )
+                                    }
                                 >
                                     {chrome.i18n.getMessage(
                                         Config.config.submissionCountSinceCategories > 3
                                             ? "guidelines"
-                                            : "readTheGuidelines"
+                                            : "readTheGuidelines",
                                     )}
                                 </button>
 
@@ -199,7 +210,7 @@ class SubmissionNoticeComponent extends React.Component<SubmissionNoticeProps, S
                                     className="sponsorSkipObject sponsorSkipNoticeButton sponsorSkipNoticeRightButton"
                                     {...(Config.config.actuallySubmitKeybind && {
                                         title: `${chrome.i18n.getMessage("submit")} (${keybindToString(
-                                            Config.config.actuallySubmitKeybind
+                                            Config.config.actuallySubmitKeybind,
                                         )})`,
                                     })}
                                     onClick={this.submit.bind(this)}
@@ -232,7 +243,7 @@ class SubmissionNoticeComponent extends React.Component<SubmissionNoticeProps, S
                     submissionNotice={this}
                     categoryChangeListener={this.categoryChangeListener.bind(this)}
                     ref={timeRef}
-                ></SponsorTimeEditComponent>
+                ></SponsorTimeEditComponent>,
             );
 
             this.timeEditRefs.push(timeRef);
@@ -250,7 +261,7 @@ class SubmissionNoticeComponent extends React.Component<SubmissionNoticeProps, S
                     idSuffix={this.state.idSuffix + i}
                     text={this.state.messages[i]}
                     key={i}
-                ></NoticeTextSelectionComponent>
+                ></NoticeTextSelectionComponent>,
             );
         }
 
@@ -300,7 +311,7 @@ class SubmissionNoticeComponent extends React.Component<SubmissionNoticeProps, S
 
     sortSegments(): void {
         const sponsorTimesSubmitting = [...this.props.contentContainer().sponsorTimesSubmitting].sort(
-            (a, b) => a.segment[0] - b.segment[0]
+            (a, b) => a.segment[0] - b.segment[0],
         );
 
         this.props.contentContainer().replaceSubmittingSegments(sponsorTimesSubmitting);

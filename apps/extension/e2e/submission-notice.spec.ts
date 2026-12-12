@@ -26,10 +26,16 @@ test("opens submission notice and switches action types", async ({
     await closeSubmissionNotice(extensionPage);
 });
 
-test('submission category visibility follows account canSubmit permissions and the display toggle', async ({ extensionPage: page, extensionServiceWorker, sendContentMessage }) => {
+test("submission category visibility follows account canSubmit permissions and the display toggle", async ({
+    extensionPage: page,
+    extensionServiceWorker,
+    sendContentMessage,
+}) => {
     await waitForBilibiliContentScript(page, sendContentMessage);
-    await writeSyncStorage(extensionServiceWorker, { showCategoryWithoutPermission: false,
-        permissions: { sponsor: { canSubmit: true }, selfpromo: { canSubmit: false }, intro: false } });
+    await writeSyncStorage(extensionServiceWorker, {
+        showCategoryWithoutPermission: false,
+        permissions: { sponsor: { canSubmit: true }, selfpromo: { canSubmit: false }, intro: false },
+    });
     await openSubmissionNoticeWithImportedSegment(page, extensionServiceWorker, sendContentMessage);
     await expect(page.locator('#sponsorTimeCategoriesSubmissionNotice0 option[value="selfpromo"]')).toHaveCount(0);
     await expect(page.locator('#sponsorTimeCategoriesSubmissionNotice0 option[value="intro"]')).toHaveCount(0);

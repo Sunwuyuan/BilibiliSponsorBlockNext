@@ -11,9 +11,7 @@ export type PageLogsResponse = {
 
 type SendContentMessage = <TResponse = unknown>(message: unknown) => Promise<TResponse>;
 
-export async function getLifecycleLogs(
-    sendContentMessage: SendContentMessage
-): Promise<LifecycleLogEntry[]> {
+export async function getLifecycleLogs(sendContentMessage: SendContentMessage): Promise<LifecycleLogEntry[]> {
     const response = await sendContentMessage<PageLogsResponse>({ message: "getLogs" });
     return response.logs.lifecycle;
 }
@@ -21,11 +19,11 @@ export async function getLifecycleLogs(
 export function findLifecycleIndex(
     logs: LifecycleLogEntry[],
     stage: string,
-    details?: Record<string, unknown>
+    details?: Record<string, unknown>,
 ): number {
     return logs.findIndex(
         (entry) =>
             entry.stage === stage &&
-            Object.entries(details ?? {}).every(([key, value]) => entry.details[key] === value)
+            Object.entries(details ?? {}).every(([key, value]) => entry.details[key] === value),
     );
 }

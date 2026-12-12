@@ -29,7 +29,7 @@ function applyLoadingAnimation(element: HTMLElement, time: number, callback?: ()
 function setupCustomHideAnimation(
     element: Element,
     container: Element,
-    enabled = true
+    enabled = true,
 ): { hide: () => void; show: () => void } {
     if (enabled) element.classList.add("autoHiding");
     element.classList.add("sbhidden");

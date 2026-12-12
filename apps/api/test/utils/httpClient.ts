@@ -4,7 +4,7 @@ import axios, { AxiosRequestConfig } from "axios";
 const defaultConfig: AxiosRequestConfig = {
     baseURL: `http://localhost:${config.port}`,
     proxy: false,
-    validateStatus: (status) => status < 500
+    validateStatus: (status) => status < 500,
 };
 
 export const client = axios.create(defaultConfig);

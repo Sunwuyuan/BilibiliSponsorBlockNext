@@ -9,8 +9,8 @@ export const activeIdentity = {
                 patron_status: "active_patron",
             },
             id: "id",
-            type: "campaign"
-        }
+            type: "campaign",
+        },
     ],
 };
 
@@ -31,8 +31,8 @@ export const formerIdentitySucceed = {
                 patron_status: "former_patron",
             },
             id: "id",
-            type: "campaign"
-        }
+            type: "campaign",
+        },
     ],
 };
 
@@ -47,8 +47,8 @@ export const formerIdentityFail = {
                 patron_status: "former_patron",
             },
             id: "id",
-            type: "campaign"
-        }
+            type: "campaign",
+        },
     ],
 };
 

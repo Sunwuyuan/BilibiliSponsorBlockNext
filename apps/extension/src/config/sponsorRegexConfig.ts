@@ -82,7 +82,7 @@ export function isRulesConfig(value: unknown): value is RulesConfig {
         Array.isArray(value.rules) &&
         value.rules.length > 0 &&
         value.rules.length <= MAX_RULES &&
-        value.rules.every(isRule)
-        && new Set(value.rules.map((rule) => rule.id)).size === value.rules.length
+        value.rules.every(isRule) &&
+        new Set(value.rules.map((rule) => rule.id)).size === value.rules.length
     );
 }

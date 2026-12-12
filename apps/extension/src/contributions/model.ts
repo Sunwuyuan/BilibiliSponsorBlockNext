@@ -14,12 +14,24 @@ export function isTopSegment(value: unknown): value is TopSegment {
     if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
     const s = value as Record<string, unknown>;
     const text = (value: unknown, max: number) => typeof value === "string" && value.length <= max;
-    const count = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-    return text(s.uuid,128) && text(s.videoID,128) && text(s.cid,100)
-        && (s.part === null || (count(s.part) && s.part > 0)) && (s.title === null || text(s.title,300))
-        && typeof s.startTime === "number" && Number.isFinite(s.startTime) && s.startTime >= 0
-        && typeof s.endTime === "number" && Number.isFinite(s.endTime) && s.endTime >= s.startTime
-        && text(s.category,100) && count(s.skips) && count(s.savedMs);
+    const count = (value: unknown): value is number =>
+        typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+    return (
+        text(s.uuid, 128) &&
+        text(s.videoID, 128) &&
+        text(s.cid, 100) &&
+        (s.part === null || (count(s.part) && s.part > 0)) &&
+        (s.title === null || text(s.title, 300)) &&
+        typeof s.startTime === "number" &&
+        Number.isFinite(s.startTime) &&
+        s.startTime >= 0 &&
+        typeof s.endTime === "number" &&
+        Number.isFinite(s.endTime) &&
+        s.endTime >= s.startTime &&
+        text(s.category, 100) &&
+        count(s.skips) &&
+        count(s.savedMs)
+    );
 }
 export function segmentTime(seconds: number): string {
     const value = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
@@ -39,10 +51,19 @@ export interface Impact {
     status: "complete" | "partial" | "unavailable";
 }
 export interface LifetimeContribution {
-    submissions: number; skipSegments: number; usedSegments: number; skips: number; savedMs: number; positiveSegments: number;
+    submissions: number;
+    skipSegments: number;
+    usedSegments: number;
+    skips: number;
+    savedMs: number;
+    positiveSegments: number;
 }
 export interface RecentSubmission extends Omit<TopSegment, "skips" | "savedMs"> {
-    timeSubmitted: number; actionType: string; skips: number | null; status: "visible" | "hidden"; positive: boolean;
+    timeSubmitted: number;
+    actionType: string;
+    skips: number | null;
+    status: "visible" | "hidden";
+    positive: boolean;
 }
 export interface ContributionStats {
     lifetime?: LifetimeContribution;
@@ -99,21 +120,21 @@ export function calendarRangeLabel(dates: string[]): string {
 
 export const CONTRIBUTION_DISPLAY_DEFAULTS = { todaySubmissions: 1, todaySkips: 1, todaySavedMs: 1, recentVisible: 5 };
 export function firstFullCollectionDate(startedAt: string): string {
-    const date = new Date(Date.parse(startedAt) + 28800000).toISOString().slice(0,10);
-    return Date.parse(startedAt) === Date.parse(`${date}T00:00:00+08:00`) ? date
-        : new Date(Date.parse(date) + 86400000).toISOString().slice(0,10);
+    const date = new Date(Date.parse(startedAt) + 28800000).toISOString().slice(0, 10);
+    return Date.parse(startedAt) === Date.parse(`${date}T00:00:00+08:00`)
+        ? date
+        : new Date(Date.parse(date) + 86400000).toISOString().slice(0, 10);
 }
 export function contributionTrendPoints(data: ContributionStats, range: number): Impact[] {
     const start = data.fullCollectionStart ?? firstFullCollectionDate(data.collectionStartedAt);
-    return data.impact.filter(point => point.date >= start).slice(-range);
+    return data.impact.filter((point) => point.date >= start).slice(-range);
 }
 
 export function intensity(count: number): number {
     return count === 0 ? 0 : count <= 2 ? 1 : count <= 5 ? 2 : count <= 9 ? 3 : 4;
 }
 
-const object = (v: unknown): v is Record<string, unknown> =>
-    typeof v === "object" && v !== null && !Array.isArray(v);
+const object = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const count = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
 const text = (v: unknown, max = 512): v is string => typeof v === "string" && v.length <= max;
 const date = (v: unknown): v is string =>
@@ -124,13 +145,32 @@ const date = (v: unknown): v is string =>
 
 type ContributionCalendar = Pick<ContributionStats, "apiVersion" | "publicUserID" | "year" | "today" | "submissions">;
 
-export function isContributionCalendar(value: unknown, user: string, year: number): value is ContributionCalendar & Record<string, unknown> {
-    if (!object(value) || value.apiVersion !== 1 || value.publicUserID !== user || value.year !== year
-        || !date(value.today) || !Array.isArray(value.submissions) || value.submissions.length > 366) return false;
+export function isContributionCalendar(
+    value: unknown,
+    user: string,
+    year: number,
+): value is ContributionCalendar & Record<string, unknown> {
+    if (
+        !object(value) ||
+        value.apiVersion !== 1 ||
+        value.publicUserID !== user ||
+        value.year !== year ||
+        !date(value.today) ||
+        !Array.isArray(value.submissions) ||
+        value.submissions.length > 366
+    )
+        return false;
     const today = value.today;
-    return value.submissions.every(day => object(day) && date(day.date) && day.date.startsWith(`${year}-`)
-        && day.date <= today && count(day.count))
-        && new Set(value.submissions.map(day => day.date)).size === value.submissions.length;
+    return (
+        value.submissions.every(
+            (day) =>
+                object(day) &&
+                date(day.date) &&
+                day.date.startsWith(`${year}-`) &&
+                day.date <= today &&
+                count(day.count),
+        ) && new Set(value.submissions.map((day) => day.date)).size === value.submissions.length
+    );
 }
 
 export function contributionValidator(fields: unknown) {
@@ -153,16 +193,43 @@ export function isContributionStats(value: unknown, user: string, year: number):
     )
         return false;
     if (value.fullCollectionStart !== undefined && !date(value.fullCollectionStart)) return false;
-    if (value.lifetime !== undefined && (!object(value.lifetime)
-        || !["submissions","skipSegments","usedSegments","skips","savedMs","positiveSegments"].every(key=>count(value.lifetime[key]))
-        || Number(value.lifetime.usedSegments)>Number(value.lifetime.skipSegments)
-        || Number(value.lifetime.skipSegments)>Number(value.lifetime.submissions))) return false;
-    if (value.historicalTopSegments !== undefined && (!object(value.historicalTopSegments)
-        || !["bySkips","bySavedMs"].every(key=>Array.isArray(value.historicalTopSegments[key]) && value.historicalTopSegments[key].length<=10 && value.historicalTopSegments[key].every(isTopSegment)))) return false;
-    if (value.recentSubmissions !== undefined && (!Array.isArray(value.recentSubmissions) || value.recentSubmissions.length>10
-        || !value.recentSubmissions.every(row=>object(row) && isTopSegment({...row,skips:row.skips??0,savedMs:0})
-            && count(row.timeSubmitted) && typeof row.actionType==='string' && row.actionType.length<=30
-            && (row.status==='visible' || row.status==='hidden') && typeof row.positive==='boolean'))) return false;
+    if (
+        value.lifetime !== undefined &&
+        (!object(value.lifetime) ||
+            !["submissions", "skipSegments", "usedSegments", "skips", "savedMs", "positiveSegments"].every((key) =>
+                count(value.lifetime[key]),
+            ) ||
+            Number(value.lifetime.usedSegments) > Number(value.lifetime.skipSegments) ||
+            Number(value.lifetime.skipSegments) > Number(value.lifetime.submissions))
+    )
+        return false;
+    if (
+        value.historicalTopSegments !== undefined &&
+        (!object(value.historicalTopSegments) ||
+            !["bySkips", "bySavedMs"].every(
+                (key) =>
+                    Array.isArray(value.historicalTopSegments[key]) &&
+                    value.historicalTopSegments[key].length <= 10 &&
+                    value.historicalTopSegments[key].every(isTopSegment),
+            ))
+    )
+        return false;
+    if (
+        value.recentSubmissions !== undefined &&
+        (!Array.isArray(value.recentSubmissions) ||
+            value.recentSubmissions.length > 10 ||
+            !value.recentSubmissions.every(
+                (row) =>
+                    object(row) &&
+                    isTopSegment({ ...row, skips: row.skips ?? 0, savedMs: 0 }) &&
+                    count(row.timeSubmitted) &&
+                    typeof row.actionType === "string" &&
+                    row.actionType.length <= 30 &&
+                    (row.status === "visible" || row.status === "hidden") &&
+                    typeof row.positive === "boolean",
+            ))
+    )
+        return false;
     const today = value.today;
     const detailStart = value.detailStart;
     if (Date.parse(value.detailStart) !== Date.parse(value.today) - 6 * 86400000) return false;
@@ -199,10 +266,6 @@ export function isContributionStats(value: unknown, user: string, year: number):
     const top = value.topSegments;
     return ["bySkips", "bySavedMs"].every((key) => {
         const list = top[key];
-        return (
-            Array.isArray(list) &&
-            list.length <= 10 &&
-            list.every(isTopSegment)
-        );
+        return Array.isArray(list) && list.length <= 10 && list.every(isTopSegment);
     });
 }

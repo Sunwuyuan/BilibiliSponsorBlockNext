@@ -13,11 +13,14 @@ describe("segmentShift", function () {
             views = 0,
             shadowHidden = 0,
             hashedVideoID = `hash_${UUID}`;
-        await db.prepare("run", `INSERT INTO
+        await db.prepare(
+            "run",
+            `INSERT INTO
             "sponsorTimes" ("videoID", "startTime", "endTime", "votes", "UUID",
             "userID", "timeSubmitted", "views", "category", "shadowHidden", "hashedVideoID")
         VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [videoID, startTime, endTime, votes, UUID, userID, timeSubmitted, views, category, shadowHidden, hashedVideoID]);
+            [videoID, startTime, endTime, votes, UUID, userID, timeSubmitted, views, category, shadowHidden, hashedVideoID],
+        );
     }
 
     async function dbSponsorTimesSetByUUID(db: IDatabase, UUID: string, startTime: number, endTime: number) {
@@ -27,7 +30,9 @@ describe("segmentShift", function () {
     async function dbSponsorTimesCompareExpect(db: IDatabase, expect: any): Promise<void> {
         for (let i = 0, len = expect.length; i < len; i++) {
             const expectSeg = expect[i];
-            const seg = await db.prepare("get", `SELECT "startTime", "endTime", "votes" FROM "sponsorTimes" WHERE "UUID" = ?`, [expectSeg.UUID]);
+            const seg = await db.prepare("get", `SELECT "startTime", "endTime", "votes" FROM "sponsorTimes" WHERE "UUID" = ?`, [
+                expectSeg.UUID,
+            ]);
             assert.strictEqual(seg.startTime, expectSeg.startTime);
             assert.strictEqual(seg.endTime, expectSeg.endTime);
             if (expectSeg.removed) assert.strictEqual(seg.votes, -2);
@@ -37,11 +42,12 @@ describe("segmentShift", function () {
     const privateVipUserID = "VIPUser-segmentShift";
     const vipUserID = getHash(privateVipUserID);
     const endpoint = "/api/segmentShift";
-    const postSegmentShift = (data: Record<string, any>) => client({
-        method: "POST",
-        url: endpoint,
-        data,
-    });
+    const postSegmentShift = (data: Record<string, any>) =>
+        client({
+            method: "POST",
+            url: endpoint,
+            data,
+        });
 
     before(async function () {
         // startTime and endTime get set in beforeEach for consistency
@@ -78,11 +84,11 @@ describe("segmentShift", function () {
             startTime: 20,
             endTime: 30,
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 403);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Shift is outside segments", (done) => {
@@ -92,28 +98,33 @@ describe("segmentShift", function () {
             startTime: 20,
             endTime: 30,
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
-                const expect = [{
-                    UUID: "vsegshifttest01uuid01",
-                    startTime: 0,
-                    endTime: 10,
-                }, {
-                    UUID: "vsegshifttest01uuid02",
-                    startTime: 50,
-                    endTime: 80,
-                }, {
-                    UUID: "vsegshifttest01uuid03",
-                    startTime: 30,
-                    endTime: 35,
-                }, {
-                    UUID: "vsegshifttest01uuid04",
-                    startTime: 110,
-                    endTime: 130,
-                }];
+                const expect = [
+                    {
+                        UUID: "vsegshifttest01uuid01",
+                        startTime: 0,
+                        endTime: 10,
+                    },
+                    {
+                        UUID: "vsegshifttest01uuid02",
+                        startTime: 50,
+                        endTime: 80,
+                    },
+                    {
+                        UUID: "vsegshifttest01uuid03",
+                        startTime: 30,
+                        endTime: 35,
+                    },
+                    {
+                        UUID: "vsegshifttest01uuid04",
+                        startTime: 110,
+                        endTime: 130,
+                    },
+                ];
                 done(await dbSponsorTimesCompareExpect(db, expect));
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Shift is inside segment", (done) => {
@@ -123,28 +134,33 @@ describe("segmentShift", function () {
             startTime: 65,
             endTime: 75,
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
-                const expect = [{
-                    UUID: "vsegshifttest01uuid01",
-                    startTime: 0,
-                    endTime: 10,
-                }, {
-                    UUID: "vsegshifttest01uuid02",
-                    startTime: 60,
-                    endTime: 80,
-                }, {
-                    UUID: "vsegshifttest01uuid03",
-                    startTime: 40,
-                    endTime: 45,
-                }, {
-                    UUID: "vsegshifttest01uuid04",
-                    startTime: 110,
-                    endTime: 130,
-                }];
+                const expect = [
+                    {
+                        UUID: "vsegshifttest01uuid01",
+                        startTime: 0,
+                        endTime: 10,
+                    },
+                    {
+                        UUID: "vsegshifttest01uuid02",
+                        startTime: 60,
+                        endTime: 80,
+                    },
+                    {
+                        UUID: "vsegshifttest01uuid03",
+                        startTime: 40,
+                        endTime: 45,
+                    },
+                    {
+                        UUID: "vsegshifttest01uuid04",
+                        startTime: 110,
+                        endTime: 130,
+                    },
+                ];
                 done(await dbSponsorTimesCompareExpect(db, expect));
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Shift is overlaping startTime of segment", (done) => {
@@ -154,28 +170,33 @@ describe("segmentShift", function () {
             startTime: 32,
             endTime: 42,
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
-                const expect = [{
-                    UUID: "vsegshifttest01uuid01",
-                    startTime: 0,
-                    endTime: 10,
-                }, {
-                    UUID: "vsegshifttest01uuid02",
-                    startTime: 50,
-                    endTime: 80,
-                }, {
-                    UUID: "vsegshifttest01uuid03",
-                    startTime: 32,
-                    endTime: 35,
-                }, {
-                    UUID: "vsegshifttest01uuid04",
-                    startTime: 110,
-                    endTime: 130,
-                }];
+                const expect = [
+                    {
+                        UUID: "vsegshifttest01uuid01",
+                        startTime: 0,
+                        endTime: 10,
+                    },
+                    {
+                        UUID: "vsegshifttest01uuid02",
+                        startTime: 50,
+                        endTime: 80,
+                    },
+                    {
+                        UUID: "vsegshifttest01uuid03",
+                        startTime: 32,
+                        endTime: 35,
+                    },
+                    {
+                        UUID: "vsegshifttest01uuid04",
+                        startTime: 110,
+                        endTime: 130,
+                    },
+                ];
                 done(await dbSponsorTimesCompareExpect(db, expect));
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Shift is overlaping endTime of segment", (done) => {
@@ -185,28 +206,33 @@ describe("segmentShift", function () {
             startTime: 85,
             endTime: 95,
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
-                const expect = [{
-                    UUID: "vsegshifttest01uuid01",
-                    startTime: 0,
-                    endTime: 10,
-                }, {
-                    UUID: "vsegshifttest01uuid02",
-                    startTime: 60,
-                    endTime: 85,
-                }, {
-                    UUID: "vsegshifttest01uuid03",
-                    startTime: 40,
-                    endTime: 45,
-                }, {
-                    UUID: "vsegshifttest01uuid04",
-                    startTime: 110,
-                    endTime: 130,
-                }];
+                const expect = [
+                    {
+                        UUID: "vsegshifttest01uuid01",
+                        startTime: 0,
+                        endTime: 10,
+                    },
+                    {
+                        UUID: "vsegshifttest01uuid02",
+                        startTime: 60,
+                        endTime: 85,
+                    },
+                    {
+                        UUID: "vsegshifttest01uuid03",
+                        startTime: 40,
+                        endTime: 45,
+                    },
+                    {
+                        UUID: "vsegshifttest01uuid04",
+                        startTime: 110,
+                        endTime: 130,
+                    },
+                ];
                 done(await dbSponsorTimesCompareExpect(db, expect));
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Shift is overlaping segment", (done) => {
@@ -216,28 +242,33 @@ describe("segmentShift", function () {
             startTime: 35,
             endTime: 55,
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
-                const expect = [{
-                    UUID: "vsegshifttest01uuid01",
-                    startTime: 0,
-                    endTime: 10,
-                }, {
-                    UUID: "vsegshifttest01uuid02",
-                    startTime: 40,
-                    endTime: 70,
-                }, {
-                    UUID: "vsegshifttest01uuid03",
-                    startTime: 40,
-                    endTime: 45,
-                    removed: true,
-                }, {
-                    UUID: "vsegshifttest01uuid04",
-                    startTime: 100,
-                    endTime: 120,
-                }];
+                const expect = [
+                    {
+                        UUID: "vsegshifttest01uuid01",
+                        startTime: 0,
+                        endTime: 10,
+                    },
+                    {
+                        UUID: "vsegshifttest01uuid02",
+                        startTime: 40,
+                        endTime: 70,
+                    },
+                    {
+                        UUID: "vsegshifttest01uuid03",
+                        startTime: 40,
+                        endTime: 45,
+                        removed: true,
+                    },
+                    {
+                        UUID: "vsegshifttest01uuid04",
+                        startTime: 100,
+                        endTime: 120,
+                    },
+                ];
                 done(await dbSponsorTimesCompareExpect(db, expect));
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 });

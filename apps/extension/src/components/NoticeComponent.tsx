@@ -127,11 +127,13 @@ class NoticeComponent extends React.Component<NoticeProps, NoticeState> {
             bottom: this.state.bottom,
             userSelect: this.state.mouseDownInfo && this.state.mouseMoved ? "none" : "auto",
             ...(this.props.style ?? {}),
-            ...(this.props.compact ? {
-                right: 6,
-                bottom: this.props.showInSecondSlot ? 92 : 38,
-                maxHeight: `calc(100% - ${this.props.showInSecondSlot ? 98 : 44}px)`,
-            } : {}),
+            ...(this.props.compact
+                ? {
+                      right: 6,
+                      bottom: this.props.showInSecondSlot ? 92 : 38,
+                      maxHeight: `calc(100% - ${this.props.showInSecondSlot ? 98 : 44}px)`,
+                  }
+                : {}),
         };
 
         return (
@@ -332,7 +334,7 @@ class NoticeComponent extends React.Component<NoticeProps, NoticeState> {
                 } else {
                     this.startCountdown();
                 }
-            }
+            },
         );
     }
 
@@ -383,8 +385,7 @@ class NoticeComponent extends React.Component<NoticeProps, NoticeState> {
         // Generic notices restart their display duration after interaction.
         this.setState((state) => ({
             countdownTime: state.maxCountdownTime(),
-            countdownMode:
-                state.countdownMode === CountdownMode.Timer ? CountdownMode.Paused : state.countdownMode,
+            countdownMode: state.countdownMode === CountdownMode.Timer ? CountdownMode.Paused : state.countdownMode,
         }));
 
         this.removeFadeAnimation();
@@ -499,11 +500,11 @@ class NoticeComponent extends React.Component<NoticeProps, NoticeState> {
             this.setState({
                 right: Math.min(
                     parent.clientWidth - element.clientWidth - bounds[2],
-                    Math.max(bounds[0], this.state.mouseDownInfo.right - deltaX)
+                    Math.max(bounds[0], this.state.mouseDownInfo.right - deltaX),
                 ),
                 bottom: Math.min(
                     parent.clientHeight - element.clientHeight - bounds[3],
-                    Math.max(bounds[1], this.state.mouseDownInfo.bottom - deltaY)
+                    Math.max(bounds[1], this.state.mouseDownInfo.bottom - deltaY),
                 ),
             });
         } else {

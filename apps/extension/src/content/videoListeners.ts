@@ -33,7 +33,11 @@ export function durationChangeListener(event?: Event): void {
     const video = (event?.target as HTMLVideoElement) || (document.querySelector("video") as HTMLVideoElement | null);
     if (!video) return;
 
-    getContentApp().bus.emit(CONTENT_EVENTS.PLAYER_DURATION_CHANGED, { video }, { source: "videoListeners.durationChange" });
+    getContentApp().bus.emit(
+        CONTENT_EVENTS.PLAYER_DURATION_CHANGED,
+        { video },
+        { source: "videoListeners.durationChange" },
+    );
 }
 
 /**
@@ -79,7 +83,11 @@ export function setupVideoListeners(video: HTMLVideoElement): void {
         contentState.switchingVideos = false;
 
         const rateChangeListener = () => {
-            app.bus.emit(CONTENT_EVENTS.PLAYER_RATE_CHANGED, { video, playbackRate: video.playbackRate }, { source: "videoListeners.rateChange" });
+            app.bus.emit(
+                CONTENT_EVENTS.PLAYER_RATE_CHANGED,
+                { video, playbackRate: video.playbackRate },
+                { source: "videoListeners.rateChange" },
+            );
         };
         listen("ratechange", rateChangeListener);
         listen("videoSpeed_ratechange", rateChangeListener);
@@ -136,6 +144,5 @@ export function setupVideoListeners(video: HTMLVideoElement): void {
         listen("waiting", waitingListener);
 
         void app.commands.execute("skip/startSchedule", {});
-
     }
 }

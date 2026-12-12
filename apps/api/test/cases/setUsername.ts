@@ -31,7 +31,7 @@ async function addUsername(userID: string, userName: string, locked = 0) {
     await addLogUserNameChange(userID, userName);
 }
 
-async function getUsernameInfo(userID: string): Promise<{ userName: string, locked: string}> {
+async function getUsernameInfo(userID: string): Promise<{ userName: string; locked: string }> {
     const row = await db.prepare("get", 'SELECT "userName", "locked" FROM "userNames" WHERE "userID" = ?', [userID]);
     if (!row) {
         throw new Error("No username found");
@@ -40,9 +40,10 @@ async function getUsernameInfo(userID: string): Promise<{ userName: string, lock
 }
 
 function addLogUserNameChange(userID: string, newUserName: string, oldUserName = "") {
-    return privateDB.prepare("run",
+    return privateDB.prepare(
+        "run",
         `INSERT INTO "userNameLogs"("userID", "newUserName", "oldUserName", "updatedAt", "updatedByAdmin") VALUES(?, ?, ?, ?, ?)`,
-        [getHash(userID), newUserName, oldUserName, new Date().getTime(), + true]
+        [getHash(userID), newUserName, oldUserName, new Date().getTime(), +true],
     );
 }
 
@@ -64,24 +65,26 @@ async function testUserNameChangelog(userID: string, newUserName: string, oldUse
 }
 
 const endpoint = "/api/setUsername";
-const postSetUserName = (userID: string, username: string) => client({
-    method: "POST",
-    url: endpoint,
-    params: {
-        userID,
-        username,
-    }
-});
+const postSetUserName = (userID: string, username: string) =>
+    client({
+        method: "POST",
+        url: endpoint,
+        params: {
+            userID,
+            username,
+        },
+    });
 
-const postSetUserNameAdmin = (userID: string, username: string, adminUserID: string) => client({
-    method: "POST",
-    url: endpoint,
-    params: {
-        userID,
-        username,
-        adminUserID,
-    }
-});
+const postSetUserNameAdmin = (userID: string, username: string, adminUserID: string) =>
+    client({
+        method: "POST",
+        url: endpoint,
+        params: {
+            userID,
+            username,
+            adminUserID,
+        },
+    });
 
 describe("setUsername", function () {
     let moderationStub: sinon.SinonStub;
@@ -103,7 +106,7 @@ describe("setUsername", function () {
 
     it("Should be able to set username that has never been set", (done) => {
         postSetUserName(user00PrivateUserID, username00)
-            .then(async res => {
+            .then(async (res) => {
                 const usernameInfo = await getUsernameInfo(getHash(user00PrivateUserID));
                 assert.strictEqual(res.status, 200);
                 assert.strictEqual(usernameInfo.userName, username00);
@@ -134,7 +137,7 @@ describe("setUsername", function () {
     it("Should return 200", (done) => {
         const username = "Changed%20Username";
         postSetUserName(user01PrivateUserID, username)
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
                 testUserNameChangelog(user01PrivateUserID, username, username01, false, done);
             })
@@ -146,10 +149,10 @@ describe("setUsername", function () {
             method: "POST",
             url: endpoint,
             data: {
-                userName: "MyUsername"
-            }
+                userName: "MyUsername",
+            },
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
@@ -161,10 +164,10 @@ describe("setUsername", function () {
             method: "POST",
             url: endpoint,
             data: {
-                userID: "test"
-            }
+                userID: "test",
+            },
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
@@ -174,7 +177,7 @@ describe("setUsername", function () {
     it('Should return 400 for "username" longer then 64 characters', (done) => {
         const username65 = "0000000000000000000000000000000000000000000000000000000000000000X";
         postSetUserName("test", username65)
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
@@ -218,8 +221,8 @@ describe("setUsername", function () {
 
     it("Incorrect adminUserID should return 403", (done) => {
         const newUsername = "New Username";
-        postSetUserNameAdmin(getHash(user06PrivateUserID), newUsername,"invalidAdminID")
-            .then(res => {
+        postSetUserNameAdmin(getHash(user06PrivateUserID), newUsername, "invalidAdminID")
+            .then((res) => {
                 assert.strictEqual(res.status, 403);
                 done();
             })
@@ -255,7 +258,7 @@ describe("setUsername", function () {
         postSetUserName(getHash(user08PrivateUserID), publicID)
             .then(() => {
                 getUsernameInfo(getHash(user08PrivateUserID))
-                    .then(usernameinfo => done(`Username should be deleted - ${usernameinfo})`))
+                    .then((usernameinfo) => done(`Username should be deleted - ${usernameinfo})`))
                     .catch(() => done());
             })
             .catch((err) => done(err));

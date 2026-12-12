@@ -10,8 +10,7 @@ import {
     waitForBilibiliContentScript,
 } from "./support/submissionNotice";
 
-const realVideoUrl =
-    process.env.BSB_E2E_REAL_VIDEO_URL?.trim() || "https://www.bilibili.com/video/BV1JfLg6qEtf/";
+const realVideoUrl = process.env.BSB_E2E_REAL_VIDEO_URL?.trim() || "https://www.bilibili.com/video/BV1JfLg6qEtf/";
 
 test.describe("@real real Bilibili rendering", () => {
     test.beforeEach(async ({ extensionPage, extensionServiceWorker }, testInfo) => {
@@ -48,10 +47,7 @@ test.describe("@real real Bilibili rendering", () => {
         const buttonsReady = findLifecycleIndex(logs, "playerButtons/ready");
 
         expect(mainWorldSignal).toBeGreaterThanOrEqual(0);
-        expect(
-            logs[mainWorldSignal].details.vue2 === true ||
-                logs[mainWorldSignal].details.vue3 === true
-        ).toBe(true);
+        expect(logs[mainWorldSignal].details.vue2 === true || logs[mainWorldSignal].details.vue3 === true).toBe(true);
         expect(pageReady).toBeGreaterThan(mainWorldSignal);
         expect(playerReady).toBeGreaterThan(pageReady);
         expect(buttonsAttached).toBeGreaterThan(playerReady);

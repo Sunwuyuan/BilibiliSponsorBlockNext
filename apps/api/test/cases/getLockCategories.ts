@@ -7,40 +7,38 @@ import { multiGenRandomValue } from "../utils/getRandom";
 const endpoint = "/api/lockCategories";
 const defaultActionTypes = ["skip", "mute"];
 
-const getLockCategories = (videoID: string, actionType = defaultActionTypes, service = "YouTube") => client.get(endpoint, { params: { videoID, actionType, service } });
+const getLockCategories = (videoID: string, actionType = defaultActionTypes, service = "YouTube") =>
+    client.get(endpoint, { params: { videoID, actionType, service } });
 const queryStatusCheck = (status: number, queryString: string) =>
-    client.get(`${endpoint}${queryString}`)
-        .then(res => assert.strictEqual(res.status, status));
+    client.get(`${endpoint}${queryString}`).then((res) => assert.strictEqual(res.status, status));
 
 type lockResponse = {
-    categories?: string[],
-    reason?: string,
-    actionTypes?: string[]
-}
+    categories?: string[];
+    reason?: string;
+    actionTypes?: string[];
+};
 type lockOverrides = {
-    actionTypes?: string[],
-    service?: string
-}
+    actionTypes?: string[];
+    service?: string;
+};
 const validateResponse = (videoID: string, overrides: lockOverrides = {}, expected: lockResponse): Promise<void> => {
     const actionTypes = overrides.actionTypes ?? defaultActionTypes;
     const service = overrides.service ?? "YouTube";
-    const defaultExpected = { categories: [ "sponsor" ], reason: "", actionTypes: defaultActionTypes };
+    const defaultExpected = { categories: ["sponsor"], reason: "", actionTypes: defaultActionTypes };
     const expectedResponse = { ...defaultExpected, ...expected };
-    return getLockCategories(videoID, actionTypes, service)
-        .then(res => {
-            assert.strictEqual(res.status, 200);
-            // modify both categories to sort()
-            res.data.categories?.sort();
-            expectedResponse.categories?.sort();
-            assert.deepStrictEqual(res.data, expectedResponse);
-        });
+    return getLockCategories(videoID, actionTypes, service).then((res) => {
+        assert.strictEqual(res.status, 200);
+        // modify both categories to sort()
+        res.data.categories?.sort();
+        expectedResponse.categories?.sort();
+        assert.deepStrictEqual(res.data, expectedResponse);
+    });
 };
 
 const validate404 = (videoID: string, overrides: lockOverrides = {}): Promise<void> => {
     const actionTypes = overrides.actionTypes || defaultActionTypes;
     const service = overrides.service || "YouTube";
-    return getLockCategories(videoID, actionTypes, service)
-        .then(res => assert.strictEqual(res.status, 404));
+    return getLockCategories(videoID, actionTypes, service).then((res) => assert.strictEqual(res.status, 404));
 };
 
 const videoIDs = multiGenRandomValue("video", "getLockCategories", 3);
@@ -65,7 +63,8 @@ describe("getLockCategories", () => {
     // 200 tests
     it("should return 200 by single actionType", () => queryStatusCheck(200, `?videoID=${videoIDs[0]}&actionType=mute`));
     it("should return 200 by single actionTypes JSON", () => queryStatusCheck(200, `?videoID=${videoIDs[0]}&actionTypes=["mute"]`));
-    it("should return 200 by repeating actionTypes", () => queryStatusCheck(200, `?videoID=${videoIDs[0]}&actionType=mute&actionType=skip`) );
+    it("should return 200 by repeating actionTypes", () =>
+        queryStatusCheck(200, `?videoID=${videoIDs[0]}&actionType=mute&actionType=skip`));
 
     // 404 tests
     it("should return 404 if no lock exists", () => validate404("getLockCategoryNull"));
@@ -76,73 +75,88 @@ describe("getLockCategories", () => {
 
     // complicated response tests
     it("Should be able to get multiple locks", () =>
-        validateResponse(videoIDs[0], {}, {
-            categories: [
-                "sponsor",
-                "interaction"
-            ],
-            reason: "1-longer-reason"
-        })
-    );
+        validateResponse(
+            videoIDs[0],
+            {},
+            {
+                categories: ["sponsor", "interaction"],
+                reason: "1-longer-reason",
+            },
+        ));
 
     it("Should be able to get single locks", () =>
-        validateResponse(videoIDs[1], {}, {
-            categories: [
-                "preview"
-            ],
-            reason: "2-reason",
-        })
-    );
+        validateResponse(
+            videoIDs[1],
+            {},
+            {
+                categories: ["preview"],
+                reason: "2-reason",
+            },
+        ));
 
     it("Should be able to get multiple locks with service", () =>
-        validateResponse(videoIDs[0], {}, {
-            categories: [
-                "sponsor",
-                "interaction"
-            ],
-            reason: "1-longer-reason",
-        })
-    );
+        validateResponse(
+            videoIDs[0],
+            {},
+            {
+                categories: ["sponsor", "interaction"],
+                reason: "1-longer-reason",
+            },
+        ));
 
     it("should ignore service and read YouTube locks", () =>
-        validateResponse(videoIDs[2], { service: "PeerTube" }, {
-            categories: [ "sponsor" ],
-            reason: "3-reason",
-        })
-    );
+        validateResponse(
+            videoIDs[2],
+            { service: "PeerTube" },
+            {
+                categories: ["sponsor"],
+                reason: "3-reason",
+            },
+        ));
 
     it("Should be able to get single locks with service", () =>
-        validateResponse(videoIDs[2], { service: "Youtube" }, {
-            reason: "3-reason",
-        })
-    );
+        validateResponse(
+            videoIDs[2],
+            { service: "Youtube" },
+            {
+                reason: "3-reason",
+            },
+        ));
 
     it("should always return the YouTube service result", () =>
-        validateResponse(videoIDs[2], { service: "Dailymotion" }, {
-            reason: "3-reason",
-        })
-    );
+        validateResponse(
+            videoIDs[2],
+            { service: "Dailymotion" },
+            {
+                reason: "3-reason",
+            },
+        ));
 
     it("should be able to get with specific actionType", () =>
-        validateResponse(videoIDs[0], { actionTypes: ["mute"] }, {
-            categories: [
-                "interaction"
-            ],
-            reason: "1-longer-reason",
-            actionTypes: ["mute"]
-        })
-    );
+        validateResponse(
+            videoIDs[0],
+            { actionTypes: ["mute"] },
+            {
+                categories: ["interaction"],
+                reason: "1-longer-reason",
+                actionTypes: ["mute"],
+            },
+        ));
 
     it("Should be able to get skip, mute, full", () => {
         const actionTypes = [...defaultActionTypes, "full"];
-        return validateResponse(videoIDs[2], { actionTypes }, {
-            categories: [
-                "sponsor",
-                "selfpromo",
-                // "nonmusic", // no nonmusic since it's on other service
-            ],
-            reason: "3-longer-reason",
-            actionTypes
-        });
+        return validateResponse(
+            videoIDs[2],
+            { actionTypes },
+            {
+                categories: [
+                    "sponsor",
+                    "selfpromo",
+                    // "nonmusic", // no nonmusic since it's on other service
+                ],
+                reason: "3-longer-reason",
+                actionTypes,
+            },
+        );
     });
 });

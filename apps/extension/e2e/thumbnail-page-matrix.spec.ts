@@ -187,11 +187,15 @@ test("labels every supported native thumbnail container", async ({ extensionCont
     const allBvids = nativeScenarios.flatMap(({ expectedBvids }) => expectedBvids);
     await routeMockVideoLabels(
         extensionContext,
-        allBvids.map((videoID) => ({ videoID, category: "sponsor" }))
+        allBvids.map((videoID) => ({ videoID, category: "sponsor" })),
     );
     for (const scenario of nativeScenarios) {
         await extensionPage.route(scenario.url, async (route) => {
-            await route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: mockPage(scenario.body) });
+            await route.fulfill({
+                status: 200,
+                contentType: "text/html; charset=utf-8",
+                body: mockPage(scenario.body),
+            });
         });
     }
 
@@ -213,29 +217,38 @@ test("labels dynamic cards after insertion and list replacement", async ({ exten
         { videoID: bvids.dynamic, category: "sponsor" },
         { videoID: bvids.channelDynamic, category: "selfpromo" },
     ]);
-    await extensionPage.route("https://t.bilibili.com/", (route) => route.fulfill({
-        contentType: "text/html",
-        body: mockPage(`<section><div class="bili-dyn-list"><div class="bili-dyn-list__items"></div>${
-            defaultCard("bili-dyn-content", bvids.dynamic)
-        }</div></section>`),
-    }));
-    await extensionPage.goto("https://t.bilibili.com/");
-    const label = (bvid: string) => extensionPage.locator(
-        `[data-bsb-bvid="${bvid}"] .sponsorThumbnailLabelVisible`
+    await extensionPage.route("https://t.bilibili.com/", (route) =>
+        route.fulfill({
+            contentType: "text/html",
+            body: mockPage(
+                `<section><div class="bili-dyn-list"><div class="bili-dyn-list__items"></div>${defaultCard(
+                    "bili-dyn-content",
+                    bvids.dynamic,
+                )}</div></section>`,
+            ),
+        }),
     );
+    await extensionPage.goto("https://t.bilibili.com/");
+    const label = (bvid: string) => extensionPage.locator(`[data-bsb-bvid="${bvid}"] .sponsorThumbnailLabelVisible`);
     await expect(label(bvids.dynamic)).toHaveCount(1);
 
-    await extensionPage.locator(".bili-dyn-list").evaluate((list, card) => {
-        list.insertAdjacentHTML("beforeend", card);
-    }, defaultCard("bili-dyn-content", bvids.channelDynamic));
+    await extensionPage.locator(".bili-dyn-list").evaluate(
+        (list, card) => {
+            list.insertAdjacentHTML("beforeend", card);
+        },
+        defaultCard("bili-dyn-content", bvids.channelDynamic),
+    );
     await expect(label(bvids.channelDynamic)).toHaveCount(1);
 
-    await extensionPage.locator(".bili-dyn-list").evaluate((list, cards) => {
-        const replacement = document.createElement("div");
-        replacement.className = "bili-dyn-list";
-        replacement.innerHTML = `<div class="bili-dyn-list__items"></div>${cards}`;
-        list.replaceWith(replacement);
-    }, defaultCard("bili-dyn-content", bvids.dynamic) + defaultCard("bili-dyn-content", bvids.channelDynamic));
+    await extensionPage.locator(".bili-dyn-list").evaluate(
+        (list, cards) => {
+            const replacement = document.createElement("div");
+            replacement.className = "bili-dyn-list";
+            replacement.innerHTML = `<div class="bili-dyn-list__items"></div>${cards}`;
+            list.replaceWith(replacement);
+        },
+        defaultCard("bili-dyn-content", bvids.dynamic) + defaultCard("bili-dyn-content", bvids.channelDynamic),
+    );
     await expect(label(bvids.dynamic)).toHaveCount(1);
     await expect(label(bvids.channelDynamic)).toHaveCount(1);
 });
@@ -244,7 +257,7 @@ test("labels every supported Bewly shadow-root container", async ({ extensionCon
     const allBvids = bewlyScenarios.flatMap(({ expectedBvids }) => expectedBvids);
     await routeMockVideoLabels(
         extensionContext,
-        allBvids.map((videoID) => ({ videoID, category: "sponsor" }))
+        allBvids.map((videoID) => ({ videoID, category: "sponsor" })),
     );
     for (const scenario of bewlyScenarios) {
         await extensionPage.route(scenario.url, async (route) => {
@@ -275,7 +288,7 @@ test("labels every supported Bewly shadow-root container", async ({ extensionCon
                                 cards: card ? 1 : 0,
                                 labels: card?.querySelectorAll(".sponsorThumbnailLabelVisible").length ?? 0,
                             };
-                        }, bvid)
+                        }, bvid),
                     )
                     .toEqual({ cards: 1, labels: 1 });
             }

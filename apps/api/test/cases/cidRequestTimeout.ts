@@ -24,16 +24,22 @@ describe("CID request connection timeout", () => {
         try {
             await new Promise<void>((resolve) => server.once("listening", resolve));
             const port = (server.address() as AddressInfo).port;
-            const response = await client.post(`http://127.0.0.1:${port}/api/cidReplacement`, {
-                videoID: "BV1xx411c7mD", oldCid: "1001001", newCid: "1001002",
-            }, { timeout: 2000 });
+            const response = await client.post(
+                `http://127.0.0.1:${port}/api/cidReplacement`,
+                {
+                    videoID: "BV1xx411c7mD",
+                    oldCid: "1001001",
+                    newCid: "1001002",
+                },
+                { timeout: 2000 },
+            );
             assert.strictEqual(response.status, 200);
             assert.deepStrictEqual(response.data, result);
             assert.strictEqual(server.timeout, 50);
         } finally {
             stub.restore();
             server.closeAllConnections();
-            await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+            await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
         }
     });
 });

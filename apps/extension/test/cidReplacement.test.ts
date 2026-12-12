@@ -19,10 +19,10 @@ test("requires same BV, one P, current CID and valid page metadata", () => {
     expect(find({ ...page, pages: [] })).toEqual([]);
     expect(find({ ...page, pages: [{ ...page.pages[0], page: 2 }] })).toEqual([]);
 });
-test.each([NaN, Infinity, 119, 121, 125])("player duration %s is not same duration", duration => {
+test.each([NaN, Infinity, 119, 121, 125])("player duration %s is not same duration", (duration) => {
     expect(find(page, duration)).toEqual([]);
 });
-test.each([undefined, NaN, Infinity, 119, 121, 125])("old duration %s is not eligible", videoDuration => {
+test.each([undefined, NaN, Infinity, 119, 121, 125])("old duration %s is not eligible", (videoDuration) => {
     expect(find(page, 120, [{ ...old, videoDuration }])).toEqual([]);
 });
 test("no report for current CID, drafts, invalid CID or inconsistent old durations", () => {

@@ -26,7 +26,7 @@ interface InjectedScriptMessageType {
 export async function getPropertyFromWindow<T>(
     messageType: InjectedScriptMessageType,
     payload?: unknown,
-    timeout = 200
+    timeout = 200,
 ): Promise<T | null> {
     return new Promise((resolve) => {
         const id = `message_${Date.now()}_${Math.random().toString(36).substring(7)}`;
@@ -50,7 +50,7 @@ export async function getPropertyFromWindow<T>(
                 payload: payload,
                 id: id,
             } as InjectedScriptMessageSend,
-            "/"
+            "/",
         );
 
         // count as failed if no response after certain time
@@ -74,7 +74,7 @@ export async function getBvidFromAidFromWindow(aid: string): Promise<BVID | null
             sendType: "convertAidToBvid",
             responseType: "returnAidToBvid",
         },
-        aid
+        aid,
     );
 }
 
@@ -84,7 +84,7 @@ export async function getCidFromBvidAndPageFromWindow(bvid: BVID, page?: number)
             sendType: "getCidFromBvid",
             responseType: "returnCidFromBvid",
         },
-        { bvid, page }
+        { bvid, page },
     );
 }
 
@@ -94,23 +94,32 @@ export async function getCidMapFromWindow(bvid: BVID): Promise<Map<number, CID> 
             sendType: "getCidMap",
             responseType: "returnCidMap",
         },
-        bvid
+        bvid,
     );
 }
 
-export async function getVideoInfoFromWindowOnplayerManifest(): Promise<{ aid: AID | null; cid: CID | null; bvid: BVID | null; p: number } | null> {
+export async function getVideoInfoFromWindowOnplayerManifest(): Promise<{
+    aid: AID | null;
+    cid: CID | null;
+    bvid: BVID | null;
+    p: number;
+} | null> {
     return getPropertyFromWindow<{ aid: AID | null; cid: CID | null; bvid: BVID | null; p: number }>(
         {
             sendType: "getVideoInfoOnplayer",
             responseType: "returnVideoInfo",
         },
         undefined,
-        3200
+        3200,
     );
 }
 
 export function getCidReplacementPageFromWindow(bvid: BVID): Promise<CidReplacementPage | null> {
-    return getPropertyFromWindow<CidReplacementPage>({
-        sendType: "getCidReplacementPage", responseType: "returnCidReplacementPage",
-    }, bvid);
+    return getPropertyFromWindow<CidReplacementPage>(
+        {
+            sendType: "getCidReplacementPage",
+            responseType: "returnCidReplacementPage",
+        },
+        bvid,
+    );
 }

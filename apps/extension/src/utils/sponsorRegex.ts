@@ -38,24 +38,29 @@ export function sanitizeSponsorRegexFlags(flags: string | undefined): string {
     return result;
 }
 
-export function resolveSponsorRuleName(locales: { [locale: string]: string } | undefined, uiLanguage: string): string | undefined {
+export function resolveSponsorRuleName(
+    locales: { [locale: string]: string } | undefined,
+    uiLanguage: string,
+): string | undefined {
     if (!locales) return undefined;
 
     const candidates = [uiLanguage, uiLanguage?.replace("-", "_"), uiLanguage?.split("-")[0], "en"].filter(
-        (candidate): candidate is string => Boolean(candidate)
+        (candidate): candidate is string => Boolean(candidate),
     );
     for (const candidate of candidates) {
         const name = locales[candidate]?.trim();
         if (name) return name;
     }
 
-    return Object.values(locales).find((name) => name?.trim())?.trim();
+    return Object.values(locales)
+        .find((name) => name?.trim())
+        ?.trim();
 }
 
 export function resolveSponsorRuleDisplayName(
     rule: DynamicSponsorRegexRule,
     uiLanguage: string,
-    fallbackLocales?: { [locale: string]: string }
+    fallbackLocales?: { [locale: string]: string },
 ): string | undefined {
     return rule.name?.trim() || resolveSponsorRuleName(rule.locales ?? fallbackLocales, uiLanguage);
 }
@@ -173,8 +178,9 @@ export function compileSponsorPattern(pattern: string, flags = ""): RegExp | nul
 
     // 缓存的正则跨文本复用，移除会推进 lastIndex 的标志，保证 test() 结果不依赖调用顺序。
     const statelessFlags = sanitizeSponsorRegexFlags(flags).replace(/[gy]/g, "");
-    return cacheCompiledPattern(`stateless\u0000${statelessFlags}\u0000${source}`, () =>
-        new RegExp(source, statelessFlags)
+    return cacheCompiledPattern(
+        `stateless\u0000${statelessFlags}\u0000${source}`,
+        () => new RegExp(source, statelessFlags),
     );
 }
 
@@ -200,7 +206,7 @@ export function matchSponsorRules(
     text: string,
     rules: DynamicSponsorRegexRule[] | undefined,
     flags = "",
-    keywordNumber = 1
+    keywordNumber = 1,
 ): SponsorRegexMatchResult {
     const enabledRules = (rules ?? []).filter((rule) => rule.enabled && rule.pattern?.trim());
     const matches = new Set<string>();

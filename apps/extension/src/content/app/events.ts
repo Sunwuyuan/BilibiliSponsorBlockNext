@@ -29,4 +29,4 @@ export const CONTENT_EVENTS = {
     UI_POPUP_CLOSED: "ui/popupClosed",
 } as const;
 
-export type ContentEventName = typeof CONTENT_EVENTS[keyof typeof CONTENT_EVENTS];
+export type ContentEventName = (typeof CONTENT_EVENTS)[keyof typeof CONTENT_EVENTS];

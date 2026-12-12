@@ -44,4 +44,3 @@ class WhitelistManagerComponent extends React.Component<WhitelistManagerProps, W
 }
 
 export default WhitelistManagerComponent;
-

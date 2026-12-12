@@ -33,7 +33,7 @@ const licenseHeader = `<p>The API and database follow <a href="https://creativec
 const tables = config?.dumpDatabase?.tables ?? [];
 const MILLISECONDS_BETWEEN_DUMPS = config?.dumpDatabase?.minTimeBetweenMs ?? ONE_MINUTE;
 export const appExportPath = config?.dumpDatabase?.appExportPath ?? "./docker/database-export";
-const tableNames = tables.map(table => table.name);
+const tableNames = tables.map((table) => table.name);
 
 const credentials: ExecOptions = {
     env: {
@@ -44,7 +44,7 @@ const credentials: ExecOptions = {
         PGPASSWORD: String(config.postgres.password),
         PGDATABASE: config.postgres.db,
         PGOPTIONS: "-c search_path=public",
-    }
+    },
 };
 
 interface TableDumpList {
@@ -54,8 +54,8 @@ interface TableDumpList {
 let latestDumpFiles: TableDumpList[] = [];
 
 interface TableFile {
-    file: string,
-    timestamp: number
+    file: string;
+    timestamp: number;
 }
 
 if (tables.length === 0) {
@@ -81,14 +81,14 @@ function removeOutdatedDumps(exportPath: string): Promise<void> {
             if (err) Logger.error(err);
             if (err) return resolve();
 
-            files.forEach(file => {
+            files.forEach((file) => {
                 // we only care about files that start with "<tablename>_" and ends with .csv
-                tableNames.forEach(tableName => {
+                tableNames.forEach((tableName) => {
                     if (file.startsWith(`${tableName}`) && file.endsWith(".csv")) {
                         const filePath = path.join(exportPath, file);
                         tableFiles[tableName].push({
                             file: filePath,
-                            timestamp: fs.statSync(filePath).mtime.getTime()
+                            timestamp: fs.statSync(filePath).mtime.getTime(),
                         });
                     }
                 });
@@ -153,14 +153,16 @@ export default async function dumpDatabase(req: Request, res: Response, showPage
                     </tr>
                 </thead>
                 <tbody>
-    ${latestDumpFiles.map((item:any) => {
-        return `
+    ${latestDumpFiles
+        .map((item: any) => {
+            return `
         <tr>
             <td>${item.tableName}</td>
             <td><a href="/database/${item.tableName}.csv">${item.tableName}.csv</a></td>
         </tr>
         `;
-    }).join("")}
+        })
+        .join("")}
         ${latestDumpFiles.length === 0 ? '<tr><td colspan="2">Please wait: Generating files</td></tr>' : ""}
         </tbody>
             </table>
@@ -172,7 +174,7 @@ export default async function dumpDatabase(req: Request, res: Response, showPage
                 dbVersion: await getDbVersion(),
                 lastUpdated: lastUpdate,
                 updateQueued,
-                links: latestDumpFiles.map((item:any) => {
+                links: latestDumpFiles.map((item: any) => {
                     return {
                         table: item.tableName,
                         url: `/database/${item.tableName}.csv`,
@@ -213,7 +215,7 @@ export async function downloadFile(req: Request, res: Response): Promise<void> {
         res.sendStatus(404);
     }
 
-    if (req.query.generate !== "false"){
+    if (req.query.generate !== "false") {
         updateQueueTime();
         await queueDump();
     }
@@ -238,14 +240,18 @@ async function queueDump(): Promise<void> {
                 const file = `${appExportPath}/${fileName}`;
 
                 await new Promise<string>((resolve, reject) => {
-                    exec(`psql -c "\\copy (SELECT * FROM \\"${table.name}\\"${table.order ? ` ORDER BY \\"${table.order}\\"` : ``})`
-                            + ` TO '${file}' WITH (FORMAT CSV, HEADER true);"`, credentials, (error, stdout, stderr) => {
-                        if (error) {
-                            reject(`[dumpDatabase] Failed to dump ${table.name} to ${file} due to ${stderr}`);
-                        }
+                    exec(
+                        `psql -c "\\copy (SELECT * FROM \\"${table.name}\\"${table.order ? ` ORDER BY \\"${table.order}\\"` : ``})` +
+                            ` TO '${file}' WITH (FORMAT CSV, HEADER true);"`,
+                        credentials,
+                        (error, stdout, stderr) => {
+                            if (error) {
+                                reject(`[dumpDatabase] Failed to dump ${table.name} to ${file} due to ${stderr}`);
+                            }
 
-                        resolve(error ? stderr.toString() : stdout.toString());
-                    });
+                            resolve(error ? stderr.toString() : stdout.toString());
+                        },
+                    );
                 });
 
                 dumpFiles.push({
@@ -257,7 +263,7 @@ async function queueDump(): Promise<void> {
 
             lastUpdate = startTime;
             updateQueued = false;
-        } catch(e) {
+        } catch (e) {
             Logger.error(e as string);
         } finally {
             updateRunning = false;

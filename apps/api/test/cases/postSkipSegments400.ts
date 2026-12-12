@@ -8,19 +8,22 @@ describe("postSkipSegments 400 - missing params", () => {
     it("Should return 400 for missing params (JSON method) 1", (done) => {
         postSkipSegmentJSON({
             userID,
-            segments: [{
-                segment: [9, 10],
-                category: "sponsor",
-            }, {
-                segment: [31, 60],
-                category: "intro",
-            }],
+            segments: [
+                {
+                    segment: [9, 10],
+                    category: "sponsor",
+                },
+                {
+                    segment: [31, 60],
+                    category: "intro",
+                },
+            ],
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should return 400 for missing params (JSON method) 2", (done) => {
@@ -28,48 +31,54 @@ describe("postSkipSegments 400 - missing params", () => {
             userID,
             videoID,
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should return 400 for missing params (JSON method) 3", (done) => {
         postSkipSegmentJSON({
             userID,
             videoID,
-            segments: [{
-                segment: [0],
-                category: "sponsor",
-            }, {
-                segment: [31, 60],
-                category: "intro",
-            }],
+            segments: [
+                {
+                    segment: [0],
+                    category: "sponsor",
+                },
+                {
+                    segment: [31, 60],
+                    category: "intro",
+                },
+            ],
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should return 400 for missing params (JSON method) 4", (done) => {
         postSkipSegmentJSON({
             userID,
             videoID,
-            segments: [{
-                segment: [9, 10],
-            }, {
-                segment: [31, 60],
-                category: "intro",
-            }],
+            segments: [
+                {
+                    segment: [9, 10],
+                },
+                {
+                    segment: [31, 60],
+                    category: "intro",
+                },
+            ],
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should return 400 for missing params (JSON method) 5", (done) => {
@@ -77,24 +86,24 @@ describe("postSkipSegments 400 - missing params", () => {
             userID,
             videoID,
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should return 400 for missing multiple params (Params method)", (done) => {
         postSkipSegmentParam({
             startTime: 9,
             endTime: 10,
-            userID
+            userID,
         })
-            .then(res => {
+            .then((res) => {
                 if (res.status === 400) done();
                 else done(true);
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should return 400 if videoID is empty", (done) => {
@@ -104,13 +113,13 @@ describe("postSkipSegments 400 - missing params", () => {
             startTime: 1,
             endTime: 5,
             category: "sponsor",
-            userID
+            userID,
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should return 400 if no segments provided", (done) => {
@@ -118,13 +127,13 @@ describe("postSkipSegments 400 - missing params", () => {
             videoID,
             segments: [],
             category: "sponsor",
-            userID
+            userID,
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 });
 
@@ -136,13 +145,13 @@ describe("postSkipSegments 400 - POI", () => {
             startTime: 0.5,
             endTime: 0.5,
             category,
-            userID
+            userID,
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should be rejected if highlight segment doesn't start and end at the same time", (done) => {
@@ -151,13 +160,13 @@ describe("postSkipSegments 400 - POI", () => {
             startTime: 30,
             endTime: 30.5,
             category,
-            userID
+            userID,
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 });
 
@@ -168,13 +177,13 @@ describe("postSkipSegments 400 - Automod", () => {
             startTime: 0,
             endTime: 4000,
             userID,
-            category: "sponsor"
+            category: "sponsor",
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 403);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should be rejected if a sponsor is less than 1 second", (done) => {
@@ -183,13 +192,13 @@ describe("postSkipSegments 400 - Automod", () => {
             category: "sponsor",
             startTime: 30,
             endTime: 30.5,
-            userID
+            userID,
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should be rejected if non-POI segment starts and ends at the same time", (done) => {
@@ -198,13 +207,13 @@ describe("postSkipSegments 400 - Automod", () => {
             startTime: 90,
             endTime: 90,
             userID,
-            category: "intro"
+            category: "intro",
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should not allow submitting full video not at zero seconds", (done) => {
@@ -214,30 +223,32 @@ describe("postSkipSegments 400 - Automod", () => {
             endTime: 1,
             category: "sponsor",
             actionType: "full",
-            userID
+            userID,
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should not be able to submit an music_offtopic with mute action type (JSON method)", (done) => {
         postSkipSegmentJSON({
             userID,
             videoID,
-            segments: [{
-                segment: [0, 10],
-                category: "music_offtopic",
-                actionType: "mute"
-            }],
+            segments: [
+                {
+                    segment: [0, 10],
+                    category: "music_offtopic",
+                    actionType: "mute",
+                },
+            ],
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 });
 
@@ -248,13 +259,13 @@ describe("postSkipSegments 400 - Mismatched Types", () => {
             startTime: 1,
             endTime: 5,
             category: "this-category-will-never-exist",
-            userID
+            userID,
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should not be able to submit a sponsor with a description (JSON method)", (done) => {
@@ -262,16 +273,18 @@ describe("postSkipSegments 400 - Mismatched Types", () => {
         postSkipSegmentJSON({
             userID,
             videoID,
-            segments: [{
-                segment: [0, 10],
-                category: "sponsor",
-                description: "This is a sponsor"
-            }],
+            segments: [
+                {
+                    segment: [0, 10],
+                    category: "sponsor",
+                    description: "This is a sponsor",
+                },
+            ],
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 });

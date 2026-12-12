@@ -47,7 +47,14 @@ test("uses the predicate even when the condition returns a truthy snapshot", asy
 });
 
 test("allows a predicate to accept a falsy result", async () => {
-    await expect(waitFor(() => 0, undefined, undefined, (value) => value === 0)).resolves.toBe(0);
+    await expect(
+        waitFor(
+            () => 0,
+            undefined,
+            undefined,
+            (value) => value === 0,
+        ),
+    ).resolves.toBe(0);
     expect(jest.getTimerCount()).toBe(0);
 });
 

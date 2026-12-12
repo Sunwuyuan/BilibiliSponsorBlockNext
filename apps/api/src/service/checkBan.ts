@@ -6,11 +6,16 @@ import { getCategoryNames } from "../config/categories";
 import { Logger } from "../utils/logger";
 
 export async function isUserBanned(userID: HashedUserID): Promise<boolean> {
-    return (await db.prepare("get", `SELECT 1 FROM "shadowBannedUsers" WHERE "userID" = ? LIMIT 1`, [userID], { useReplica: true })) !== undefined;
+    return (
+        (await db.prepare("get", `SELECT 1 FROM "shadowBannedUsers" WHERE "userID" = ? LIMIT 1`, [userID], { useReplica: true })) !==
+        undefined
+    );
 }
 
 export async function isIPBanned(ip: HashedIP): Promise<boolean> {
-    return (await db.prepare("get", `SELECT 1 FROM "shadowBannedIPs" WHERE "hashedIP" = ? LIMIT 1`, [ip], { useReplica: true })) !== undefined;
+    return (
+        (await db.prepare("get", `SELECT 1 FROM "shadowBannedIPs" WHERE "hashedIP" = ? LIMIT 1`, [ip], { useReplica: true })) !== undefined
+    );
 }
 
 // NOTE: this function will propagate IP bans
@@ -19,8 +24,9 @@ export async function checkBanStatus(userID: HashedUserID, ip: HashedIP): Promis
 
     if (!userBanStatus && ipBanStatus) {
         // Make sure the whole user is banned
-        setUserShadowBan(userID, true, true, 1, getCategoryNames())
-            .catch((e) => Logger.error(`Error banning user after submitting from a banned IP: ${e}`));
+        setUserShadowBan(userID, true, true, 1, getCategoryNames()).catch((e) =>
+            Logger.error(`Error banning user after submitting from a banned IP: ${e}`),
+        );
     }
     return userBanStatus || ipBanStatus;
 }

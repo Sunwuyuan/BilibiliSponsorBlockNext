@@ -1,10 +1,5 @@
 import { expect, test } from "./fixtures/extension";
-import {
-    defaultMockBvid,
-    defaultMockCid,
-    routeMockBilibiliVideoPage,
-    setMockVideoTime,
-} from "./support/bilibiliPage";
+import { defaultMockBvid, defaultMockCid, routeMockBilibiliVideoPage, setMockVideoTime } from "./support/bilibiliPage";
 import { readLocalStorage, writeSyncStorage } from "./support/extensionStorage";
 import { closeSubmissionNotice, waitForBilibiliContentScript } from "./support/submissionNotice";
 
@@ -39,7 +34,7 @@ test("records a segment from player controls and opens the submission editor", a
         .poll(async () => {
             const segments = await readLocalStorage<Record<string, Array<{ segment: number[] }>>>(
                 extensionServiceWorker,
-                "unsubmittedSegments"
+                "unsubmittedSegments",
             );
             return segments?.[mockVideoId]?.[0]?.segment;
         })
@@ -59,9 +54,7 @@ test("cancels an unfinished segment from player controls", async ({ extensionPag
     await expect(extensionPage.locator("#submitButton")).toBeHidden();
 
     await expect
-        .poll(() =>
-            readLocalStorage<Record<string, unknown[]>>(extensionServiceWorker, "unsubmittedSegments")
-        )
+        .poll(() => readLocalStorage<Record<string, unknown[]>>(extensionServiceWorker, "unsubmittedSegments"))
         .toEqual({});
 });
 
@@ -79,15 +72,26 @@ test("records and edits a segment with the default keyboard shortcuts", async ({
     await closeSubmissionNotice(extensionPage);
 });
 
-test("restores controls and timeline when native player rewrites hosts without changing video", async ({ extensionPage }) => {
+test("restores controls and timeline when native player rewrites hosts without changing video", async ({
+    extensionPage,
+}) => {
     await expect(extensionPage.locator("#previewbar")).toHaveCount(1);
     await extensionPage.evaluate(() => {
         const video = document.querySelector("#bilibili-player video");
         video.setAttribute("data-e2e-retained-video", "true");
-        for (const selector of [".bpx-player-control-bottom-left", ".bpx-player-control-bottom-right", ".bpx-player-progress", ".bpx-player-shadow-progress-area"]) {
+        for (const selector of [
+            ".bpx-player-control-bottom-left",
+            ".bpx-player-control-bottom-right",
+            ".bpx-player-progress",
+            ".bpx-player-shadow-progress-area",
+        ]) {
             const host = document.querySelector(`#bilibili-player ${selector}`);
             const native = host.cloneNode(true) as HTMLElement;
-            native.querySelectorAll("#bsbPlayerButtonContainer, .skipButtonControlBarContainer, #previewbar, #shadowPreviewbar, #sponsorBlockDurationAfterSkips").forEach((node) => node.remove());
+            native
+                .querySelectorAll(
+                    "#bsbPlayerButtonContainer, .skipButtonControlBarContainer, #previewbar, #shadowPreviewbar, #sponsorBlockDurationAfterSkips",
+                )
+                .forEach((node) => node.remove());
             host.replaceChildren(...Array.from(native.childNodes));
         }
     });
@@ -103,17 +107,21 @@ test("restores controls and timeline when native player rewrites hosts without c
 });
 
 test("restores the legacy player's UI after rapid whole-player replacements", async ({
-    extensionPage: page, extensionServiceWorker,
+    extensionPage: page,
+    extensionServiceWorker,
 }) => {
     await page.evaluate(async () => {
         for (let generation = 1; generation <= 2; generation++) {
             const player = document.querySelector("#bilibili-player");
             const replacement = player.cloneNode(true) as HTMLElement;
-            replacement.querySelectorAll("#bsbPlayerButtonContainer, .skipButtonControlBarContainer, #previewbar, #shadowPreviewbar, #sponsorBlockDurationAfterSkips")
-                .forEach(node => node.remove());
+            replacement
+                .querySelectorAll(
+                    "#bsbPlayerButtonContainer, .skipButtonControlBarContainer, #previewbar, #shadowPreviewbar, #sponsorBlockDurationAfterSkips",
+                )
+                .forEach((node) => node.remove());
             replacement.dataset.e2eGeneration = String(generation);
             player.replaceWith(replacement);
-            await new Promise(resolve => setTimeout(resolve, 100));
+            await new Promise((resolve) => setTimeout(resolve, 100));
         }
     });
     await expect(page.locator('#bilibili-player[data-e2e-generation="2"] #startSegmentButton')).toBeVisible();
@@ -122,10 +130,13 @@ test("restores the legacy player's UI after rapid whole-player replacements", as
     await expect(page.locator("#shadowPreviewbar")).toHaveCount(1);
     await setMockVideoTime(page, 7);
     await page.locator("#startSegmentButton").click();
-    await expect.poll(async () => {
-        const segments = await readLocalStorage<Record<string, Array<{ segment: number[] }>>>(
-            extensionServiceWorker, "unsubmittedSegments"
-        );
-        return segments?.[mockVideoId]?.[0]?.segment;
-    }).toEqual([7]);
+    await expect
+        .poll(async () => {
+            const segments = await readLocalStorage<Record<string, Array<{ segment: number[] }>>>(
+                extensionServiceWorker,
+                "unsubmittedSegments",
+            );
+            return segments?.[mockVideoId]?.[0]?.segment;
+        })
+        .toEqual([7]);
 });

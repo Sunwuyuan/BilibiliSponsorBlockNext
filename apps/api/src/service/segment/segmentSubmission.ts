@@ -48,7 +48,7 @@ async function checkSubmissionPermissions(input: SubmissionInput, userID: Hashed
         const permission = await canSubmit(userID, segment.category);
         if (!permission.canSubmit) {
             Logger.warn(
-                `Rejecting submission due to lack of permissions for category ${segment.category}: ${segment.segment} ${userID} ${input.videoID} ${input.videoDuration} ${input.userAgent}`
+                `Rejecting submission due to lack of permissions for category ${segment.category}: ${segment.segment} ${userID} ${input.videoID} ${input.videoDuration} ${input.userAgent}`,
             );
             invalidFields.push(`permission to submit ${segment.category}`);
             errors.push(permission.reason);
@@ -58,10 +58,9 @@ async function checkSubmissionPermissions(input: SubmissionInput, userID: Hashed
 }
 
 async function checkActiveWarning(userID: HashedUserID): Promise<CheckResult> {
-    const warnings = (await findActiveSubmissionWarnings(
-        userID,
-        Date.now() - config.hoursAfterWarningExpires * 3600000
-    )).sort((a, b) => (b?.reason?.length ?? 0) - (a?.reason?.length ?? 0));
+    const warnings = (await findActiveSubmissionWarnings(userID, Date.now() - config.hoursAfterWarningExpires * 3600000)).sort(
+        (a, b) => (b?.reason?.length ?? 0) - (a?.reason?.length ?? 0),
+    );
     if (warnings.length < config.maxNumberOfActiveWarnings) return CHECK_PASS;
 
     const defaultMessage =
@@ -85,10 +84,12 @@ function lockedCategoryError(lock: CategoryLock, category: Category): CheckResul
             `'${category}'\n` +
             `${lock.reason?.length !== 0 ? `\nReason: '${lock.reason}'\n` : ""}` +
             `You may need to refresh if you don't see the segments.\n` +
-            `${category === "sponsor"
-                ? "\nMaybe the segment you are submitting is a different category that you have not enabled and is not a sponsor. " +
-                  "Categories that aren't sponsor, such as self-promotion can be enabled in the options.\n"
-                : ""}` +
+            `${
+                category === "sponsor"
+                    ? "\nMaybe the segment you are submitting is a different category that you have not enabled and is not a sponsor. " +
+                      "Categories that aren't sponsor, such as self-promotion can be enabled in the options.\n"
+                    : ""
+            }` +
             `\nIf you believe this is incorrect, please contact someone on chat.sponsor.ajay.app or matrix.to/#/#sponsor:ajay.app`,
     };
 }
@@ -101,7 +102,7 @@ async function findSegmentsToIgnore(
     isTempVIP: boolean,
     lockedCategories: CategoryLock[],
     videoDuration: number,
-    userID: HashedUserID
+    userID: HashedUserID,
 ): Promise<{ ignored: Set<number>; error?: CheckResult }> {
     const ignored = new Set<number>();
     for (let index = 0; index < input.segments.length; index++) {
@@ -110,9 +111,7 @@ async function findSegmentsToIgnore(
             return { ignored, error: { pass: false, errorMessage: "Category doesn't exist.", errorCode: 400 } };
         }
 
-        const lock = lockedCategories.find(
-            (entry) => segment.category === entry.category && segment.actionType === entry.actionType
-        );
+        const lock = lockedCategories.find((entry) => segment.category === entry.category && segment.actionType === entry.actionType);
         if (!isVIP && lock) {
             await invalidateSegmentCaches({
                 videoID: input.videoID,
@@ -121,7 +120,7 @@ async function findSegmentsToIgnore(
                 reputationUserID: userID,
             });
             Logger.warn(
-                `Caught a submission for a locked category. userID: '${userID}', videoID: '${input.videoID}', category: '${segment.category}', times: ${segment.segment}`
+                `Caught a submission for a locked category. userID: '${userID}', videoID: '${input.videoID}', category: '${segment.category}', times: ${segment.segment}`,
             );
             return { ignored, error: lockedCategoryError(lock, segment.category) };
         }
@@ -137,7 +136,7 @@ async function findSegmentsToIgnore(
             parseFloat(segment.segment[1]),
             segment.category,
             segment.actionType,
-            segment.description
+            segment.description,
         );
         if (duplicate) {
             ignored.add(index);
@@ -157,13 +156,15 @@ async function checkAutoModerator(
     input: SubmissionInput,
     userID: HashedUserID,
     cid: string,
-    officialDuration: number
+    officialDuration: number,
 ): Promise<CheckResult> {
     const submittedRanges = input.segments
         .filter((segment) => !getCategoryDefinition(segment.category)?.excludeFromCoverage)
         .map((segment) => [parseFloat(segment.segment[0]), parseFloat(segment.segment[1])]);
-    const previousRanges = (await findUserSubmittedTimes(userID, input.videoID, cid, input.service))
-        .map((segment) => [parseFloat(segment.startTime), parseFloat(segment.endTime)]);
+    const previousRanges = (await findUserSubmittedTimes(userID, input.videoID, cid, input.service)).map((segment) => [
+        parseFloat(segment.startTime),
+        parseFloat(segment.endTime),
+    ]);
     const duration = officialDuration || input.videoDuration;
 
     if (exceedsSubmissionCoverage([...submittedRanges, ...previousRanges], duration)) {
@@ -177,7 +178,7 @@ async function checkAutoModerator(
 }
 
 export async function submitSegments(input: SubmissionInput, rawIP: IPAddress): Promise<SubmissionResult> {
-    const userID = input.verifiedUserID || (await getHashCache(input.userID)) as HashedUserID;
+    const userID = input.verifiedUserID || ((await getHashCache(input.userID)) as HashedUserID);
     let cid = input.cid;
     if (!cid) {
         const videoDetails = await getVideoDetails(input.videoID, true);
@@ -204,7 +205,7 @@ export async function submitSegments(input: SubmissionInput, rawIP: IPAddress): 
         const warning = await checkActiveWarning(userID);
         if (!warning.pass) {
             Logger.warn(
-                `Caught a submission for a warned user. userID: '${userID}', videoID: '${input.videoID}', category: '${input.segments.map((segment) => segment.category).join(" ")}', times: ${input.segments.map((segment) => segment.segment).join(" ")}`
+                `Caught a submission for a warned user. userID: '${userID}', videoID: '${input.videoID}', category: '${input.segments.map((segment) => segment.category).join(" ")}', times: ${input.segments.map((segment) => segment.segment).join(" ")}`,
             );
             return { status: warning.errorCode, message: warning.errorMessage };
         }
@@ -219,7 +220,7 @@ export async function submitSegments(input: SubmissionInput, rawIP: IPAddress): 
             isTempVIP,
             videoContext.lockedCategories,
             videoContext.videoDuration || input.videoDuration,
-            userID
+            userID,
         );
         if (duplicateResult.error) {
             return { status: duplicateResult.error.errorCode, message: duplicateResult.error.errorMessage };
@@ -253,33 +254,41 @@ export async function submitSegments(input: SubmissionInput, rawIP: IPAddress): 
                     userID,
                     parseFloat(segment.segment[0]),
                     parseFloat(segment.segment[1]),
-                    input.service
+                    input.service,
                 ) as unknown as SegmentUUID;
-                await insertSubmittedSegment({
-                    videoID: input.videoID,
-                    cid,
-                    startTime: parseFloat(segment.segment[0]),
-                    endTime: parseFloat(segment.segment[1]),
-                    UUID,
-                    userID,
-                    timeSubmitted,
-                    category: segment.category,
-                    actionType: segment.actionType,
-                    service: input.service,
-                    videoDuration: videoContext.videoDuration,
-                    reputation,
-                    shadowHidden: isBanned ? 1 : 0,
-                    hashedVideoID,
-                    userAgent: input.userAgent,
-                    description: segment.description,
-                }, connection);
+                await insertSubmittedSegment(
+                    {
+                        videoID: input.videoID,
+                        cid,
+                        startTime: parseFloat(segment.segment[0]),
+                        endTime: parseFloat(segment.segment[1]),
+                        UUID,
+                        userID,
+                        timeSubmitted,
+                        category: segment.category,
+                        actionType: segment.actionType,
+                        service: input.service,
+                        videoDuration: videoContext.videoDuration,
+                        reputation,
+                        shadowHidden: isBanned ? 1 : 0,
+                        hashedVideoID,
+                        userAgent: input.userAgent,
+                        description: segment.description,
+                    },
+                    connection,
+                );
                 await insertPrivateSubmission(input.videoID, cid, hashedIP, timeSubmitted, input.service, connection);
                 newSegments.push({ UUID, category: segment.category, segment: segment.segment });
             }
         });
         if (newSegments.length > 0) {
-            await invalidateSegmentCaches({ videoID: input.videoID, cid, hashedVideoID, service: input.service, reputationUserID: userID })
-                .catch((error) => Logger.error(`Submission cache invalidation failed: ${error}`));
+            await invalidateSegmentCaches({
+                videoID: input.videoID,
+                cid,
+                hashedVideoID,
+                service: input.service,
+                reputationUserID: userID,
+            }).catch((error) => Logger.error(`Submission cache invalidation failed: ${error}`));
         }
 
         return { status: 200, json: newSegments };

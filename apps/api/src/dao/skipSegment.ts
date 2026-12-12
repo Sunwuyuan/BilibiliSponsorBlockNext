@@ -29,7 +29,7 @@ export function createSegmentsFromYTB(
     timeSubmitted: number,
     reputation: number,
     userAgent: string,
-    portRecordUUID: portVideoUUID
+    portRecordUUID: portVideoUUID,
 ): DBSegment[] {
     const hashedBvID = getHash(bvID, 1);
     const newSegments: DBSegment[] = ytbSegments.map((ytbSegment) => {
@@ -61,7 +61,6 @@ export function createSegmentsFromYTB(
             ytbID: ytbID,
             ytbSegmentUUID: ytbSegment.UUID,
             portUUID: portRecordUUID,
-
         } as DBSegment;
     });
     return newSegments;
@@ -80,7 +79,7 @@ export async function saveNewSegments(segments: DBSegment[], hashedIP: HashedIP 
     for (const s of segments) {
         sponsorTime.push([
             s.videoID,
-            s. cid,
+            s.cid,
             s.startTime,
             s.endTime,
             s.votes,
@@ -111,15 +110,14 @@ export async function saveNewSegments(segments: DBSegment[], hashedIP: HashedIP 
         "userID", "timeSubmitted", "views", "category", "actionType", "service", "videoDuration", "reputation",
         "shadowHidden", "hashedVideoID", "userAgent", "description", "ytbID", "ytbSegmentUUID", "portUUID")
         VALUES ${Array(sponsorTime.length).fill("(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").join(",")}`,
-        sponsorTime.flat()
+        sponsorTime.flat(),
     );
     await privateDB.prepare(
         "run",
         `INSERT INTO "sponsorTimes" ("videoID", "cid", "hashedIP", "timeSubmitted", "service")
         VALUES ${Array(privateSponsorTime.length).fill("(?,?,?,?,?)").join(",")}`,
-        privateSponsorTime.flat()
+        privateSponsorTime.flat(),
     );
-
 }
 
 export async function updateVotes(segments: DBSegment[]): Promise<void> {
@@ -135,9 +133,8 @@ export async function updateVotes(segments: DBSegment[]): Promise<void> {
         `UPDATE "sponsorTimes" SET "votes" = f."votes"
         FROM (VALUES ${Array(segments.length).fill("(?::TEXT, ?::INT)").join(",")})
         AS f("UUID", "votes") WHERE "sponsorTimes"."UUID" = f."UUID"`,
-        segmentVotes.flat()
+        segmentVotes.flat(),
     );
-
 }
 
 export async function getAllCid(videoID: VideoID): Promise<string[]> {

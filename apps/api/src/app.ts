@@ -71,13 +71,15 @@ export function createServer(callback: () => void): Server {
     router.use("/api/", apiCspMiddleware);
     // router.use(hostHeader);
     router.use(cacheMiddleware);
-    router.use(express.json({
-        verify: (req, _res, body) => {
-            if (req.method === "POST" && req.url.split("?", 1)[0] === "/api/mirror/report") {
-                (req as typeof req & { rawBody?: Buffer }).rawBody = Buffer.from(body);
-            }
-        },
-    }));
+    router.use(
+        express.json({
+            verify: (req, _res, body) => {
+                if (req.method === "POST" && req.url.split("?", 1)[0] === "/api/mirror/report") {
+                    (req as typeof req & { rawBody?: Buffer }).rawBody = Buffer.from(body);
+                }
+            },
+        }),
+    );
 
     if (config.userCounterURL) router.use(userCounter);
 
@@ -94,7 +96,14 @@ export function createServer(callback: () => void): Server {
     server.headersTimeout = 66000;
 
     if (process.env.BSB_FEDERATION_ORIGIN) {
-        router.use(["/api/federation/auth","/api/federation/link","/api/federation/announce","/api/federation/admin"],rateLimitMiddleware({windowMs:60000,max:60,statusCode:429,passOnStoreError:true,message:"Too many federation requests"},undefined,"rl:federation:"));
+        router.use(
+            ["/api/federation/auth", "/api/federation/link", "/api/federation/announce", "/api/federation/admin"],
+            rateLimitMiddleware(
+                { windowMs: 60000, max: 60, statusCode: 429, passOnStoreError: true, message: "Too many federation requests" },
+                undefined,
+                "rl:federation:",
+            ),
+        );
     }
     const stopFederation = installFederation(router);
     server.once("close", stopFederation);
@@ -122,9 +131,21 @@ function setupRoutes(router: Router, server: Server) {
     // add the privacy protecting skip segments functions
     router.get("/api/skipSegments/:prefix", getSkipSegmentsByHash);
 
-    router.post("/api/cidReplacement", requireVIP, rateLimitMiddleware({
-        windowMs: 3600000, max: 20, statusCode: 429, message: "Too many CID reports, please retry later",
-    }, undefined, "rl:cidReplacement:"), postCidReplacement);
+    router.post(
+        "/api/cidReplacement",
+        requireVIP,
+        rateLimitMiddleware(
+            {
+                windowMs: 3600000,
+                max: 20,
+                statusCode: 429,
+                message: "Too many CID reports, please retry later",
+            },
+            undefined,
+            "rl:cidReplacement:",
+        ),
+        postCidReplacement,
+    );
     router.get("/api/cidReplacement", requireVIP, getCidReplacement);
 
     // get all segments that match a search
@@ -147,8 +168,32 @@ function setupRoutes(router: Router, server: Server) {
     // user stats
     router.get("/api/getViewsForUser", getViewsForUser);
     router.get("/api/getSavedTimeForUser", getSavedTimeForUser);
-    router.get("/api/contributionStats", (_req, res, next) => { setContributionCacheHeaders(res); next(); }, rateLimitMiddleware({ windowMs: 60000, max: 60, statusCode: 429, passOnStoreError: true, message: "Too many contribution statistics requests" }, undefined, "rl:contributions:"), getContributionStats);
-    router.get("/api/communityStats", (_req, res, next) => { setContributionCacheHeaders(res); next(); }, rateLimitMiddleware({ windowMs: 60000, max: 60, statusCode: 429, passOnStoreError: true, message: "Too many community statistics requests" }, undefined, "rl:community:"), getCommunityStats);
+    router.get(
+        "/api/contributionStats",
+        (_req, res, next) => {
+            setContributionCacheHeaders(res);
+            next();
+        },
+        rateLimitMiddleware(
+            { windowMs: 60000, max: 60, statusCode: 429, passOnStoreError: true, message: "Too many contribution statistics requests" },
+            undefined,
+            "rl:contributions:",
+        ),
+        getContributionStats,
+    );
+    router.get(
+        "/api/communityStats",
+        (_req, res, next) => {
+            setContributionCacheHeaders(res);
+            next();
+        },
+        rateLimitMiddleware(
+            { windowMs: 60000, max: 60, statusCode: 429, passOnStoreError: true, message: "Too many community statistics requests" },
+            undefined,
+            "rl:community:",
+        ),
+        getCommunityStats,
+    );
     router.get("/api/userInfo", getUserInfo);
     router.get("/api/userStats", getUserStats);
 

@@ -18,10 +18,7 @@ function getEnabledActionTypes(forceFullVideo = false): ActionType[] {
     return actionTypes;
 }
 
-async function fetchSegmentsByHash(
-    hashPrefix: string,
-    ignoreCache: boolean
-): Promise<FetchResponse> {
+async function fetchSegmentsByHash(hashPrefix: string, ignoreCache: boolean): Promise<FetchResponse> {
     if (ignoreCache) {
         await segmentsCache.delete(hashPrefix);
     } else {
@@ -40,14 +37,16 @@ async function fetchSegmentsByHash(
 
 export async function getSegmentsBackground(
     videoID: NewVideoID,
-    ignoreCache: boolean = false
+    ignoreCache: boolean = false,
 ): Promise<SegmentResponse> {
     const { bvId } = parseBvidAndCidFromVideoId(videoID);
     if (!bvId) {
         return { segments: null, status: 404 };
     }
 
-    const categories: string[] = Config.config.categorySelections.filter(isCategoryEnabled).map((category) => category.name);
+    const categories: string[] = Config.config.categorySelections
+        .filter(isCategoryEnabled)
+        .map((category) => category.name);
     const hashPrefix = (await getVideoIDHash(bvId)).slice(0, 4);
     const response = await fetchSegmentsByHash(hashPrefix, ignoreCache);
 
@@ -62,7 +61,7 @@ export async function getSegmentsBackground(
         const segment = segmentResponse.segments
             ?.filter(
                 (segment: SponsorTime) =>
-                    getEnabledActionTypes().includes(segment.actionType) && categories.includes(segment.category)
+                    getEnabledActionTypes().includes(segment.actionType) && categories.includes(segment.category),
             )
             ?.map((segment: SponsorTime) => ({
                 ...segment,
@@ -72,7 +71,10 @@ export async function getSegmentsBackground(
 
         if (bvId == segmentResponse.videoID) {
             responseSegments.segments = segment;
-            responseSegments.rawSegments = segmentResponse.segments?.map(s => ({ ...s, source: SponsorSourceType.Server }));
+            responseSegments.rawSegments = segmentResponse.segments?.map((s) => ({
+                ...s,
+                source: SponsorSourceType.Server,
+            }));
         }
     }
 

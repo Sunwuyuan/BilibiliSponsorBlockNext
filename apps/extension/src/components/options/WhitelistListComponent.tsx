@@ -16,9 +16,7 @@ class WhitelistListComponent extends React.Component<WhitelistListProps, Whiteli
 
         if (whitelistedChannels.length === 0) {
             return (
-                <div style={{ marginTop: "15px", color: "#888" }}>
-                    {chrome.i18n.getMessage("whitelistEmptyHint")}
-                </div>
+                <div style={{ marginTop: "15px", color: "#888" }}>{chrome.i18n.getMessage("whitelistEmptyHint")}</div>
             );
         }
 
@@ -78,4 +76,3 @@ class WhitelistListComponent extends React.Component<WhitelistListProps, Whiteli
 }
 
 export default WhitelistListComponent;
-

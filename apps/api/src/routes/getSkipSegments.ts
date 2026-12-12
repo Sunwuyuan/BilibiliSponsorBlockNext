@@ -12,14 +12,7 @@ import { Logger } from "../utils/logger";
 import { parseSkipSegments } from "../utils/parseSkipSegments";
 import { hasUnknownFields } from "../utils/validateRequestFields";
 
-const commonQueryFields = [
-    "page", "pageSize",
-    "category",
-    "categories",
-    "actionType",
-    "actionTypes",
-    "service",
-] as const;
+const commonQueryFields = ["page", "pageSize", "category", "categories", "actionType", "actionTypes", "service"] as const;
 
 function parseQuerySpec(req: Request, res: Response, cid?: string): SegmentQuerySpec | null {
     const parseResult = parseSkipSegments(req);

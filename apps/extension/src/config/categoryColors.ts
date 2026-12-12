@@ -5,7 +5,7 @@ export type StoredBarColors = Record<string, [string | null, string | null]>;
 export type RuntimeColors = Record<string, PreviewBarOption>;
 
 function asRecord(value: unknown): Record<string, unknown> {
-    return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+    return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
 /** 读入新格式或旧备份，补齐默认颜色；透明度始终取内存默认值。 */
@@ -44,7 +44,10 @@ export function decodeDynamicSponsorColors(value: unknown, defaults: RuntimeColo
         const color = asRecord(entry).color;
         const fallback = defaults[key];
         if (typeof color === "string" || fallback) {
-            colors[key] = { color: typeof color === "string" ? color : fallback.color, opacity: fallback?.opacity ?? "0.7" };
+            colors[key] = {
+                color: typeof color === "string" ? color : fallback.color,
+                opacity: fallback?.opacity ?? "0.7",
+            };
         }
     }
     return colors;

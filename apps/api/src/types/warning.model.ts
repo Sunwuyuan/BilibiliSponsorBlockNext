@@ -1,4 +1,4 @@
 export enum WarningType {
     SponsorBlock = 0,
-    DeArrow = 1
+    DeArrow = 1,
 }

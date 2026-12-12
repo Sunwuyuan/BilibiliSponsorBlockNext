@@ -145,15 +145,10 @@ class UserWork extends React.Component<UserWorkProps, UserWorkState> {
                                         id="copyUserID"
                                         title={copyLabel}
                                         onClick={async () =>
-                                            this.props.copyToClipboard(key || await currentPublicUserID())
+                                            this.props.copyToClipboard(key || (await currentPublicUserID()))
                                         }
                                     >
-                                        <img
-                                            src="/icons/clipboard.svg"
-                                            alt={copyLabel}
-                                            width="16"
-                                            height="16"
-                                        />
+                                        <img src="/icons/clipboard.svg" alt={copyLabel} width="16" height="16" />
                                     </button>
                                 </div>
                             )}
@@ -164,11 +159,13 @@ class UserWork extends React.Component<UserWorkProps, UserWorkState> {
                         <div id="sponsorTimesContributionsContainer">
                             <div className="sbContributionHeading">
                                 <p className="u-mZ grey-text">{chrome.i18n.getMessage("Submissions")}</p>
-                                <ContributionEntry dismissed={this.state.contributionCalendarNewDismissed}
+                                <ContributionEntry
+                                    dismissed={this.state.contributionCalendarNewDismissed}
                                     onDismiss={() => {
                                         Config.local.contributionCalendarNewDismissed = true;
                                         this.setState({ contributionCalendarNewDismissed: true });
-                                    }} />
+                                    }}
+                                />
                             </div>
                             <p id="sponsorTimesContributionsDisplay" className="u-mZ">
                                 {this.state.segmentCount.toLocaleString()}

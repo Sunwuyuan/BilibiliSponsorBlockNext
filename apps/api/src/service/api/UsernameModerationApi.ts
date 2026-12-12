@@ -64,7 +64,7 @@ async function requestModeration(username: string, headers: Record<string, strin
             headers,
             responseType: "stream",
             timeout: REQUEST_TIMEOUT_MS,
-        }
+        },
     );
 
     const stream = response.data as Readable;

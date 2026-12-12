@@ -1,4 +1,4 @@
-import { getStartTimeFromUrl } from '../src/utils/urlParser';
+import { getStartTimeFromUrl } from "../src/utils/urlParser";
 
 describe("getStartTimeFromUrl", () => {
     it("parses with a number", () => {
@@ -14,7 +14,9 @@ describe("getStartTimeFromUrl", () => {
     });
 
     it("parses with hours", () => {
-        expect(getStartTimeFromUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1h2m3s")).toBe(1 * 60 * 60 + 2 * 60 + 3);
+        expect(getStartTimeFromUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1h2m3s")).toBe(
+            1 * 60 * 60 + 2 * 60 + 3,
+        );
     });
 
     it("works with time_continue", () => {

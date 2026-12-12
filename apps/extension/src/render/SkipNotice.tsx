@@ -41,10 +41,17 @@ class NoticeList {
     }
 
     render(): void {
-        this.root.render(<>{[...this.cards].map(card => createPortal(
-            <SkipNoticeComponent {...card.props} ref={card.skipNoticeRef} />,
-            card.noticeElement, card.id
-        ))}</>);
+        this.root.render(
+            <>
+                {[...this.cards].map((card) =>
+                    createPortal(
+                        <SkipNoticeComponent {...card.props} ref={card.skipNoticeRef} />,
+                        card.noticeElement,
+                        card.id,
+                    ),
+                )}
+            </>,
+        );
     }
 
     remove(card: SkipNotice): void {
@@ -73,14 +80,23 @@ export default class SkipNotice {
     closed = false;
     private list: NoticeList;
 
-    constructor(update: SkipNoticeUpdate, contentContainer: ContentContainer, private onClosed: (notice: SkipNotice) => void, onInteractionChange: () => void) {
-        this.id = `${this.videoID}-${this.cid}-${update.segments.map(segment => segment.UUID).join("-")}-${++nextNoticeId}`;
+    constructor(
+        update: SkipNoticeUpdate,
+        contentContainer: ContentContainer,
+        private onClosed: (notice: SkipNotice) => void,
+        onInteractionChange: () => void,
+    ) {
+        this.id = `${this.videoID}-${this.cid}-${update.segments.map((segment) => segment.UUID).join("-")}-${++nextNoticeId}`;
         this.noticeElement.className = "sponsorSkipNoticeContainer";
         this.noticeElement.id = `sponsorSkipNoticeContainer${this.id}`;
         this.props = {
-            ...this.toProps(update), id: this.id, revision: 0, contentContainer,
+            ...this.toProps(update),
+            id: this.id,
+            revision: 0,
+            contentContainer,
             showKeybindHint: false,
-            closeListener: () => this.close(), onInteractionChange,
+            closeListener: () => this.close(),
+            onInteractionChange,
         };
         // Scrolling or a player menu can obscure the visibility probe while the
         // current video still plays. Keep its notice attached to its own player.
@@ -91,26 +107,46 @@ export default class SkipNotice {
             return;
         }
         this.list = lists.get(player);
-        if (!this.list) { this.list = new NoticeList(player); lists.set(player, this.list); }
+        if (!this.list) {
+            this.list = new NoticeList(player);
+            lists.set(player, this.list);
+        }
         this.list.add(this);
     }
 
-    get segments(): SponsorTime[] { return this.props.segments; }
+    get segments(): SponsorTime[] {
+        return this.props.segments;
+    }
     get actionable(): boolean {
-        return !this.closed && this.skipNoticeRef.current?.state.showSkipButton?.[0] !== false &&
-            (this.segments.length > 1 || this.segments[0].actionType !== ActionType.Poi || this.props.unskipTime != null);
+        return (
+            !this.closed &&
+            this.skipNoticeRef.current?.state.showSkipButton?.[0] !== false &&
+            (this.segments.length > 1 ||
+                this.segments[0].actionType !== ActionType.Poi ||
+                this.props.unskipTime != null)
+        );
     }
 
-    get focused(): boolean { return this.noticeElement.contains(this.noticeElement.ownerDocument.activeElement); }
-    get hovered(): boolean { return !!this.noticeElement.querySelector(".sponsorSkipStackCard:hover"); }
+    get focused(): boolean {
+        return this.noticeElement.contains(this.noticeElement.ownerDocument.activeElement);
+    }
+    get hovered(): boolean {
+        return !!this.noticeElement.querySelector(".sponsorSkipStackCard:hover");
+    }
 
-    get upcoming(): boolean { return !!this.props.advanceSkipNotice; }
+    get upcoming(): boolean {
+        return !!this.props.advanceSkipNotice;
+    }
 
     private toProps(update: SkipNoticeUpdate) {
         return {
             segments: [...update.segments].sort((a, b) => a.segment[0] - b.segment[0]),
-            autoSkip: update.autoSkip, advanceSkipNotice: update.upcoming,
-            unskipTime: update.unskipTime, startReskip: update.startReskip, ruleCard: update.ruleCard, noticeClock: update.noticeClock,
+            autoSkip: update.autoSkip,
+            advanceSkipNotice: update.upcoming,
+            unskipTime: update.unskipTime,
+            startReskip: update.startReskip,
+            ruleCard: update.ruleCard,
+            noticeClock: update.noticeClock,
         };
     }
 
@@ -120,14 +156,16 @@ export default class SkipNotice {
         this.list.render();
     }
 
-    isCurrentVideo(): boolean { return this.videoID === getVideoID() && this.cid === getCid(); }
+    isCurrentVideo(): boolean {
+        return this.videoID === getVideoID() && this.cid === getCid();
+    }
 
     sameNotice(segments: SponsorTime[]): boolean {
         return segments.length === this.segments.length && this.contains(segments);
     }
 
     contains(segments: SponsorTime[]): boolean {
-        return this.segments.every(old => segments.some(segment => segment.UUID === old.UUID));
+        return this.segments.every((old) => segments.some((segment) => segment.UUID === old.UUID));
     }
 
     setShowKeybindHint(value: boolean): void {

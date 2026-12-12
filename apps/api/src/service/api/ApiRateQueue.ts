@@ -60,16 +60,18 @@ export class ApiQueue {
                     this.resetRunningStatus();
                 };
                 // Catch synchronous throws, and clear state before callers can retry.
-                void Promise.resolve().then(() => list[0].func()).then(
-                    (result) => {
-                        finish();
-                        list.forEach((item) => item.resolve(result));
-                    },
-                    (reason) => {
-                        finish();
-                        list.forEach((item) => item.reject(reason));
-                    }
-                );
+                void Promise.resolve()
+                    .then(() => list[0].func())
+                    .then(
+                        (result) => {
+                            finish();
+                            list.forEach((item) => item.resolve(result));
+                        },
+                        (reason) => {
+                            finish();
+                            list.forEach((item) => item.reject(reason));
+                        },
+                    );
             }
         }
         if (!this.isWaiting) {

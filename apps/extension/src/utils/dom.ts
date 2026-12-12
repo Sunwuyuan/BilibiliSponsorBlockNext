@@ -22,10 +22,8 @@ export function isVisible(element: HTMLElement | null, ignoreWidth = false): boo
 
     const boundingRect = element?.getBoundingClientRect();
     const elementAtPoint =
-        doc.elementFromPoint(
-            boundingRect.left + boundingRect.width / 2,
-            boundingRect.top + boundingRect.height / 2
-        ) || doc.elementFromPoint(boundingRect.left, boundingRect.top);
+        doc.elementFromPoint(boundingRect.left + boundingRect.width / 2, boundingRect.top + boundingRect.height / 2) ||
+        doc.elementFromPoint(boundingRect.left, boundingRect.top);
 
     if (!elementAtPoint && element.id === "movie_player" && boundingRect.top < 0) {
         return true;
@@ -56,7 +54,7 @@ export function findValidElementFromSelector(selectors: string[], ignoreWidth = 
 
 export function findValidElement(
     elements: HTMLElement[] | NodeListOf<HTMLElement>,
-    ignoreWidth = false
+    ignoreWidth = false,
 ): HTMLElement | null {
     return findValidElementFromGenerator(elements, ignoreWidth);
 }
@@ -64,7 +62,7 @@ export function findValidElement(
 function findValidElementFromGenerator<T>(
     objects: T[] | NodeListOf<HTMLElement>,
     ignoreWidth = false,
-    generator?: (obj: T) => HTMLElement | null
+    generator?: (obj: T) => HTMLElement | null,
 ): HTMLElement | null {
     for (const obj of objects) {
         const element = generator ? generator(obj as T) : (obj as HTMLElement);
@@ -99,7 +97,7 @@ export async function waitForElement(selector: string, visibleCheck = false, ign
         }
 
         const existingWaitingElement = waitingElements.find(
-            (waitingElement) => waitingElement.selector === selector && waitingElement.visibleCheck === visibleCheck
+            (waitingElement) => waitingElement.selector === selector && waitingElement.visibleCheck === visibleCheck,
         );
 
         if (existingWaitingElement) {

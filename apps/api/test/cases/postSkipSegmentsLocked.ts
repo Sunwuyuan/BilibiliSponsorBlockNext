@@ -21,68 +21,76 @@ describe("postSkipSegments - LockedVideos", () => {
         postSkipSegmentJSON({
             userID,
             videoID,
-            segments: [{
-                segment: [1, 10],
-                category: "sponsor",
-            }],
+            segments: [
+                {
+                    segment: [1, 10],
+                    category: "sponsor",
+                },
+            ],
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 403);
                 assert.match(res.data, /Reason: /);
                 assert.match(res.data, /Custom Reason/);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should return not be 403 when submitting with locked category but unlocked actionType", (done) => {
         postSkipSegmentJSON({
             userID,
             videoID,
-            segments: [{
-                segment: [1, 10],
-                category: "sponsor",
-                actionType: "mute"
-            }],
+            segments: [
+                {
+                    segment: [1, 10],
+                    category: "sponsor",
+                    actionType: "mute",
+                },
+            ],
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should return 403 for submiting in lockedCategory", (done) => {
         postSkipSegmentJSON({
             userID,
             videoID,
-            segments: [{
-                segment: [1, 10],
-                category: "intro",
-            }],
+            segments: [
+                {
+                    segment: [1, 10],
+                    category: "intro",
+                },
+            ],
         })
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 403);
                 assert.doesNotMatch(res.data, /Lock reason: /);
                 assert.doesNotMatch(res.data, /Custom Reason/);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("allows a VIP to submit to a locked category", async () => {
         const response = await postSkipSegmentJSON({
             userID: submittingVIP,
             videoID,
-            segments: [{
-                segment: [20, 30],
-                category: "sponsor",
-            }],
+            segments: [
+                {
+                    segment: [20, 30],
+                    category: "sponsor",
+                },
+            ],
         });
         const row = await db.prepare(
             "get",
             'SELECT "category", "actionType", "locked" FROM "sponsorTimes" WHERE "videoID" = ? AND "startTime" = 20',
-            [videoID]
+            [videoID],
         );
 
         assert.strictEqual(response.status, 200);

@@ -12,10 +12,12 @@ import * as SubmissionRepository from "../../src/dao/submissionRepository";
 
 describe("postSkipSegments input and concurrency edges", () => {
     const userID = "post-skip-input-edge-user";
-    const segments = [{
-        segment: [1, 10],
-        category: "sponsor",
-    }];
+    const segments = [
+        {
+            segment: [1, 10],
+            category: "sponsor",
+        },
+    ];
 
     it("rejects a submission without a userID before processing segments", async () => {
         const response = await postSkipSegmentJSON({
@@ -194,11 +196,13 @@ describe("postSkipSegments input and concurrency edges", () => {
             videoID,
             cid: "1",
             userID,
-            segments: [{
-                segment: [config.poiMinimumStartTime, config.poiMinimumStartTime],
-                category: "poi_highlight",
-                actionType: "poi",
-            }],
+            segments: [
+                {
+                    segment: [config.poiMinimumStartTime, config.poiMinimumStartTime],
+                    category: "poi_highlight",
+                    actionType: "poi",
+                },
+            ],
         });
 
         assert.strictEqual(response.status, 200);
@@ -328,8 +332,7 @@ describe("postSkipSegments input and concurrency edges", () => {
     });
 
     it("returns 500 when the public segment insert fails", async () => {
-        const prepareStub = sinon.stub(SubmissionRepository, "insertSubmittedSegment")
-            .rejects(new Error("public database unavailable"));
+        const prepareStub = sinon.stub(SubmissionRepository, "insertSubmittedSegment").rejects(new Error("public database unavailable"));
 
         try {
             const response = await client.post(
@@ -340,7 +343,7 @@ describe("postSkipSegments input and concurrency edges", () => {
                     userID,
                     segments,
                 },
-                { validateStatus: () => true }
+                { validateStatus: () => true },
             );
             assert.strictEqual(response.status, 500);
         } finally {
@@ -359,11 +362,8 @@ describe("postSkipSegments input and concurrency edges", () => {
 
         let failedStatus: number;
         try {
-            failedStatus = (await client.post(
-                "/api/skipSegments",
-                { videoID, cid: "1", userID, segments },
-                { validateStatus: () => true }
-            )).status;
+            failedStatus = (await client.post("/api/skipSegments", { videoID, cid: "1", userID, segments }, { validateStatus: () => true }))
+                .status;
         } finally {
             findStub.restore();
         }
@@ -380,11 +380,8 @@ describe("postSkipSegments input and concurrency edges", () => {
 
         let failedStatus: number;
         try {
-            failedStatus = (await client.post(
-                "/api/skipSegments",
-                { videoID, cid: "1", userID, segments },
-                { validateStatus: () => true }
-            )).status;
+            failedStatus = (await client.post("/api/skipSegments", { videoID, cid: "1", userID, segments }, { validateStatus: () => true }))
+                .status;
         } finally {
             findStub.restore();
         }
@@ -399,8 +396,12 @@ describe("postSkipSegments input and concurrency edges", () => {
         const originalFind = SubmissionRepository.findActiveSubmissionWarnings;
         let releaseFirstLookup!: () => void;
         let markFirstLookupStarted!: () => void;
-        const firstLookupGate = new Promise<void>((resolve) => { releaseFirstLookup = resolve; });
-        const firstLookupStarted = new Promise<void>((resolve) => { markFirstLookupStarted = resolve; });
+        const firstLookupGate = new Promise<void>((resolve) => {
+            releaseFirstLookup = resolve;
+        });
+        const firstLookupStarted = new Promise<void>((resolve) => {
+            markFirstLookupStarted = resolve;
+        });
         let heldFirstLookup = false;
         const findStub = ImportMock.mockFunction(SubmissionRepository, "findActiveSubmissionWarnings");
         findStub.callsFake(async (requestedUserID, issuedAfter) => {
@@ -424,7 +425,9 @@ describe("postSkipSegments input and concurrency edges", () => {
             findStub.restore();
         }
         const publicCount = await db.prepare("get", 'SELECT count(*) AS "count" FROM "sponsorTimes" WHERE "videoID" = ?', [videoID]);
-        const privateCount = await privateDB.prepare("get", 'SELECT count(*) AS "count" FROM "sponsorTimes" WHERE "videoID" = ?', [videoID]);
+        const privateCount = await privateDB.prepare("get", 'SELECT count(*) AS "count" FROM "sponsorTimes" WHERE "videoID" = ?', [
+            videoID,
+        ]);
 
         assert.deepStrictEqual(responses.map((response) => response.status).sort(), [200, 429]);
         assert.strictEqual(publicCount.count, 1);
@@ -443,21 +446,20 @@ describe("postSkipSegments input and concurrency edges", () => {
             }),
         ]);
 
-        assert.deepStrictEqual(responses.map((response) => response.status), [200, 200]);
+        assert.deepStrictEqual(
+            responses.map((response) => response.status),
+            [200, 200],
+        );
     });
 
     it("releases the submission lock after a private database insert failure", async () => {
         const videoID = "submit-private-insert-failure-retry";
-        const prepareStub = sinon.stub(SubmissionRepository, "insertPrivateSubmission")
-            .rejects(new Error("private database unavailable"));
+        const prepareStub = sinon.stub(SubmissionRepository, "insertPrivateSubmission").rejects(new Error("private database unavailable"));
 
         let failedStatus: number;
         try {
-            failedStatus = (await client.post(
-                "/api/skipSegments",
-                { videoID, cid: "1", userID, segments },
-                { validateStatus: () => true }
-            )).status;
+            failedStatus = (await client.post("/api/skipSegments", { videoID, cid: "1", userID, segments }, { validateStatus: () => true }))
+                .status;
         } finally {
             prepareStub.restore();
         }

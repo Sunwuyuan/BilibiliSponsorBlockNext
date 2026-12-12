@@ -18,7 +18,7 @@ import { acquireLock } from "../service/redis/redisLock";
 export async function voteOnPortVideo(req: Request, res: Response): Promise<Response> {
     const UUID = req.body.UUID as portVideoUUID;
     const bvID = req.body.bvID as VideoID;
-    const paramUserID = res.locals.federationUser || req.body.userID as UserID;
+    const paramUserID = res.locals.federationUser || (req.body.userID as UserID);
     const type = req.body.type !== undefined ? parseInt(req.body.type as string) : undefined;
     const ip = getIP(req);
 
@@ -63,9 +63,9 @@ export async function vote(
     paramUserID: UserID,
     type: VoteType,
     ip: IPAddress,
-    verifiedUserID?: HashedUserID
+    verifiedUserID?: HashedUserID,
 ): Promise<{ status: number; message?: string; json?: string }> {
-    const userID = verifiedUserID || (await getHashCache(paramUserID)) as HashedUserID;
+    const userID = verifiedUserID || ((await getHashCache(paramUserID)) as HashedUserID);
     const hashedIP = await getHashedIP(ip);
     const isVip = await isUserVIP(userID);
     const isTempVIP = await isUserTempVIP(userID, bvID);
@@ -90,7 +90,7 @@ export async function vote(
         "get",
         `SELECT * FROM "portVideoVotes" WHERE "UUID" = ? AND "userID" = ?`,
         [UUID, userID],
-        { useReplica: true }
+        { useReplica: true },
     );
 
     // calculate new votes
@@ -141,14 +141,14 @@ export async function vote(
                 "run",
                 `UPDATE "portVideoVotes" SET "type" = ?, "originalVotes" = ?, "originalType" = ?,
                 "hashedIP" = ?, "timeSubmitted" = ? WHERE id = ?`,
-                [type, oldVote, oldType, hashedIP, timeSubmitted, existingVoteRow.id]
+                [type, oldVote, oldType, hashedIP, timeSubmitted, existingVoteRow.id],
             );
         } else {
             await privateDB.prepare(
                 "run",
                 `INSERT INTO "portVideoVotes" ("bvID", "UUID", "type", "originalVotes", "userID",
                 "hashedIP", "timeSubmitted") VALUES(?,?,?,?,?,?,?)`,
-                [bvID, UUID, type, oldVote, userID, hashedIP, timeSubmitted]
+                [bvID, UUID, type, oldVote, userID, hashedIP, timeSubmitted],
             );
         }
 
@@ -156,10 +156,7 @@ export async function vote(
 
         if (newVote <= -2) {
             // mark all segments as hidden
-            await db.prepare("run", `UPDATE "sponsorTimes" SET "hidden" = ? WHERE "portUUID" = ?`, [
-                HiddenType.MismatchHidden,
-                UUID,
-            ]);
+            await db.prepare("run", `UPDATE "sponsorTimes" SET "hidden" = ? WHERE "portUUID" = ?`, [HiddenType.MismatchHidden, UUID]);
             // clear redis cache
             QueryCacher.clearPortVideoCache(bvID, getHash(bvID, 1));
             await invalidateSegmentCachesByVideoID(bvID);

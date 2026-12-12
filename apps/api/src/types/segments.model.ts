@@ -6,9 +6,7 @@ import type { BuiltinCategory } from "../config/categoryDefinitions";
 export type SegmentUUID = string & { __segmentUUIDBrand: unknown };
 export type VideoID = string & { __videoIDBrand: unknown };
 export type VideoDuration = number & { __videoDurationBrand: unknown };
-export type Category = (
-    BuiltinCategory | (string & { __customCategoryBrand: unknown })
-) & { __categoryBrand: unknown };
+export type Category = (BuiltinCategory | (string & { __customCategoryBrand: unknown })) & { __categoryBrand: unknown };
 export type VideoIDHash = VideoID & HashedValue;
 export type IPAddress = string & { __ipAddressBrand: unknown };
 export type HashedIP = IPAddress & HashedValue;
@@ -90,7 +88,6 @@ export interface DBSegment {
     ytbID: VideoID;
     ytbSegmentUUID: SegmentUUID;
     portUUID: portVideoUUID;
-
 }
 
 export interface VideoLabelData {

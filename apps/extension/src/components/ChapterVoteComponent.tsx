@@ -79,7 +79,7 @@ class ChapterVoteComponent extends React.Component<ChapterVoteProps, ChapterVote
                         fill={downvoteButtonColor(
                             this.state.segment ? [this.state.segment] : null,
                             SkipNoticeAction.Downvote,
-                            SkipNoticeAction.Downvote
+                            SkipNoticeAction.Downvote,
                         )}
                         width={this.state.size}
                         height={this.state.size}
@@ -94,7 +94,7 @@ class ChapterVoteComponent extends React.Component<ChapterVoteProps, ChapterVote
         if (this.state.segment) {
             const stopAnimation = AnimationUtils.applyLoadingAnimation(
                 element ?? (event.currentTarget as HTMLElement),
-                0.3
+                0.3,
             );
 
             const response = await this.props.vote(type, this.state.segment.UUID);

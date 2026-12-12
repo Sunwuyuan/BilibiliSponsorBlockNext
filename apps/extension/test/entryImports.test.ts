@@ -28,14 +28,20 @@ test("options 不引入 content、background 或后台请求模块", () => {
     const dependencies = runtimeDependencies("options.ts");
     expect(dependencies.has("content.ts")).toBe(false);
     expect(dependencies.has("background.ts")).toBe(false);
-    expect([...dependencies].filter((file) => file.startsWith("requests/background/") || file === "requests/background-request-proxy.ts")).toEqual([]);
+    expect(
+        [...dependencies].filter(
+            (file) => file.startsWith("requests/background/") || file === "requests/background-request-proxy.ts",
+        ),
+    ).toEqual([]);
 });
 
 test("background 不引入 options、content 或页面渲染模块", () => {
     const dependencies = runtimeDependencies("background.ts");
     expect(dependencies.has("content.ts")).toBe(false);
     expect(dependencies.has("options.ts")).toBe(false);
-    expect([...dependencies].filter((file) => file.startsWith("components/") || file.startsWith("render/"))).toEqual([]);
+    expect([...dependencies].filter((file) => file.startsWith("components/") || file.startsWith("render/"))).toEqual(
+        [],
+    );
 });
 
 test("content 不引入后台 OTA 执行模块", () => {

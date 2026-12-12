@@ -4,12 +4,12 @@ export class YouTubeApiMock {
     // eslint-disable-next-line require-await
     static async listVideos(videoID: string): Promise<APIVideoInfo> {
         const obj = {
-            id: videoID
+            id: videoID,
         };
 
         if (obj.id === "knownWrongID") {
             return {
-                err: "No video found"
+                err: "No video found",
             };
         }
 
@@ -23,12 +23,12 @@ export class YouTubeApiMock {
                         {
                             quality: "maxres",
                             url: "https://sponsor.ajay.app/LogoSponsorBlockSimple256px.png",
-                            second__originalUrl:"https://sponsor.ajay.app/LogoSponsorBlockSimple256px.png",
+                            second__originalUrl: "https://sponsor.ajay.app/LogoSponsorBlockSimple256px.png",
                             width: 1280,
-                            height: 720
+                            height: 720,
                         },
-                    ]
-                } as APIVideoData
+                    ],
+                } as APIVideoData,
             };
         } else if (obj.id === "duration-update") {
             return {
@@ -40,12 +40,12 @@ export class YouTubeApiMock {
                         {
                             quality: "maxres",
                             url: "https://sponsor.ajay.app/LogoSponsorBlockSimple256px.png",
-                            second__originalUrl:"https://sponsor.ajay.app/LogoSponsorBlockSimple256px.png",
+                            second__originalUrl: "https://sponsor.ajay.app/LogoSponsorBlockSimple256px.png",
                             width: 1280,
-                            height: 720
+                            height: 720,
                         },
-                    ]
-                } as APIVideoData
+                    ],
+                } as APIVideoData,
             };
         } else if (obj.id === "channelid-convert") {
             return {
@@ -53,20 +53,20 @@ export class YouTubeApiMock {
                 data: {
                     title: "Video Lookup Title",
                     author: "ChannelAuthor",
-                    authorId: "ChannelID"
-                } as APIVideoData
+                    authorId: "ChannelID",
+                } as APIVideoData,
             };
         } else if (obj.id === "duration-changed") {
             return {
                 err: false,
                 data: {
                     lengthSeconds: 100,
-                } as APIVideoData
+                } as APIVideoData,
             };
         } else if (obj.id === "private-video") {
             return {
                 err: false,
-                data: {} as APIVideoData
+                data: {} as APIVideoData,
             };
         } else {
             return {
@@ -80,12 +80,12 @@ export class YouTubeApiMock {
                         {
                             quality: "maxres",
                             url: "https://sponsor.ajay.app/LogoSponsorBlockSimple256px.png",
-                            second__originalUrl:"https://sponsor.ajay.app/LogoSponsorBlockSimple256px.png",
+                            second__originalUrl: "https://sponsor.ajay.app/LogoSponsorBlockSimple256px.png",
                             width: 1280,
-                            height: 720
+                            height: 720,
                         },
-                    ]
-                } as APIVideoData
+                    ],
+                } as APIVideoData,
             };
         }
     }

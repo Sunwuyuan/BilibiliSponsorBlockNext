@@ -13,13 +13,18 @@ describe("categoryVoteLifecycle", () => {
         await insert("multipart-category-vote", "1", 100, 1);
         let rejectQuery: (error: Error) => void;
         let enteredQuery: () => void;
-        const entered = new Promise<void>((resolve) => { enteredQuery = resolve; });
+        const entered = new Promise<void>((resolve) => {
+            enteredQuery = resolve;
+        });
         const unlock = sinon.spy();
         const lock = sinon.stub(Locks, "acquireLock").resolves({ status: true, unlock });
-        const query = sinon.stub(VoteRepository, "findUserCategoryVote").callsFake(() => new Promise((_, reject) => {
-            rejectQuery = reject;
-            enteredQuery();
-        }));
+        const query = sinon.stub(VoteRepository, "findUserCategoryVote").callsFake(
+            () =>
+                new Promise((_, reject) => {
+                    rejectQuery = reject;
+                    enteredQuery();
+                }),
+        );
         try {
             const pending = voteSegment(ip, "multipart-category-vote" as SegmentUUID, userID, undefined, "intro" as Category);
             await entered;
@@ -27,6 +32,9 @@ describe("categoryVoteLifecycle", () => {
             rejectQuery(new Error("category lookup failed"));
             assert.strictEqual((await pending).status, 500);
             sinon.assert.calledOnce(unlock);
-        } finally { query.restore(); lock.restore(); }
+        } finally {
+            query.restore();
+            lock.restore();
+        }
     });
 });

@@ -4,12 +4,16 @@ import { OtaCache } from "../service/ota";
 import sponsorRegex from "../config/ota/sponsorRegex.json";
 
 const cache = new OtaCache();
-const bundled = JSON.stringify({ schemaVersion: 1, configs: {
-    sponsorRegex,
-    servers: { schemaVersion: 1, data: { version: 1, nodes: [
-        { id: "bsb-next", address: "https://bsb.wuyuan.dev", kind: "primary" }
-    ] } }
-} });
+const bundled = JSON.stringify({
+    schemaVersion: 1,
+    configs: {
+        sponsorRegex,
+        servers: {
+            schemaVersion: 1,
+            data: { version: 1, nodes: [{ id: "bsb-next", address: "https://bsb.wuyuan.dev", kind: "primary" }] },
+        },
+    },
+});
 
 export function warmOtaConfig(): void {
     if (config.ota.enabled && !config.ota.bundled) void cache.get();

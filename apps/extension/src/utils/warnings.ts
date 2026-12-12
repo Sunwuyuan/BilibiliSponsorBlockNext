@@ -39,8 +39,9 @@ export async function openWarningDialog(): Promise<void> {
                     name: chrome.i18n.getMessage("questionButton"),
                     listener: () =>
                         openChat({
-                            displayName: `${userName ? userName : ``}${userName !== publicUserID ? ` | ${publicUserID}` : ``
-                                }`,
+                            displayName: `${userName ? userName : ``}${
+                                userName !== publicUserID ? ` | ${publicUserID}` : ``
+                            }`,
                         }),
                 },
                 {

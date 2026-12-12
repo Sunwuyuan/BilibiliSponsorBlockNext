@@ -75,7 +75,6 @@ test.each([
     expect(isContributionStats({ ...response(), ...change }, "a".repeat(64), 2026)).toBe(false);
 });
 
-
 test("current calendar is a full trailing year ending today", () => {
     const dates = contributionCalendarDates(2026, "2026-10-30");
     expect(dates).toHaveLength(365);
@@ -104,12 +103,21 @@ test("trend starts on the first full collection day without padding unavailable 
     expect(firstFullCollectionDate("2026-10-29T13:42:52Z")).toBe("2026-10-30");
     expect(firstFullCollectionDate("2026-10-29T16:00:00Z")).toBe("2026-10-30");
     expect(firstFullCollectionDate("2026-10-29T15:59:59Z")).toBe("2026-10-30");
-    const data = response();data.collectionStartedAt="2026-10-28T12:00:00Z";
-    expect(contributionTrendPoints(data,90).map(point=>point.date)).toEqual(["2026-10-29","2026-10-30"]);
+    const data = response();
+    data.collectionStartedAt = "2026-10-28T12:00:00Z";
+    expect(contributionTrendPoints(data, 90).map((point) => point.date)).toEqual(["2026-10-29", "2026-10-30"]);
 });
 test("validates optional lifetime and recent-feedback extensions", () => {
-    const data={...response(),lifetime:{submissions:3,skipSegments:2,usedSegments:1,skips:5,savedMs:30000,positiveSegments:1},fullCollectionStart:"2026-10-29",recentSubmissions:[],historicalTopSegments:{bySkips:[],bySavedMs:[]}};
-    expect(isContributionStats(data,"a".repeat(64),2026)).toBe(true);
-    expect(isContributionStats({...data,lifetime:{...data.lifetime,usedSegments:4}},"a".repeat(64),2026)).toBe(false);
-    expect(isContributionStats({...data,recentSubmissions:[{}]},"a".repeat(64),2026)).toBe(false);
+    const data = {
+        ...response(),
+        lifetime: { submissions: 3, skipSegments: 2, usedSegments: 1, skips: 5, savedMs: 30000, positiveSegments: 1 },
+        fullCollectionStart: "2026-10-29",
+        recentSubmissions: [],
+        historicalTopSegments: { bySkips: [], bySavedMs: [] },
+    };
+    expect(isContributionStats(data, "a".repeat(64), 2026)).toBe(true);
+    expect(
+        isContributionStats({ ...data, lifetime: { ...data.lifetime, usedSegments: 4 } }, "a".repeat(64), 2026),
+    ).toBe(false);
+    expect(isContributionStats({ ...data, recentSubmissions: [{}] }, "a".repeat(64), 2026)).toBe(false);
 });

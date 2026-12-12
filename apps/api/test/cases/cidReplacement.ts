@@ -33,16 +33,23 @@ function equivalent(source = preview()): PreviewFingerprint {
 
 describe("CID preview comparison", () => {
     it("accepts recompression noise and an isolated edit outside skip intervals", () => {
-        const old = preview(), next = equivalent(old);
-        next.frames.forEach((f) => { f.pixels = Buffer.from(Buffer.from(f.pixels, "base64").map((x) => Math.min(255, x + 2))).toString("base64"); });
+        const old = preview(),
+            next = equivalent(old);
+        next.frames.forEach((f) => {
+            f.pixels = Buffer.from(Buffer.from(f.pixels, "base64").map((x) => Math.min(255, x + 2))).toString("base64");
+        });
         next.frames[1] = preview(2).frames[1];
         assert.strictEqual(compareCidPreviews(old, next, [{ startTime: 100, endTime: 110 }]).status, "accepted");
     });
 
     it("rejects an observed change inside or immediately beside an inherited interval", () => {
-        const old = preview(), next = equivalent(old);
+        const old = preview(),
+            next = equivalent(old);
         next.frames[20] = preview(2).frames[20];
-        for (const segment of [{ startTime: 100, endTime: 110 }, { startTime: 102, endTime: 103 }]) {
+        for (const segment of [
+            { startTime: 100, endTime: 110 },
+            { startTime: 102, endTime: 103 },
+        ]) {
             assert.notStrictEqual(compareCidPreviews(old, next, [segment]).status, "accepted");
         }
     });
@@ -61,7 +68,8 @@ describe("CID preview comparison", () => {
     });
 
     it("does not let a long local edit pass the overall match fraction", () => {
-        const old = syntheticCidPreview({ duration: 900 }), next = equivalent(old);
+        const old = syntheticCidPreview({ duration: 900 }),
+            next = equivalent(old);
         for (let i = 30; i < 38; i++) next.frames[i].pixels = preview(4).frames[i].pixels;
         const result = compareCidPreviews(old, next);
         assert.ok(result.evidence.matchRatio > 0.9);
@@ -71,13 +79,14 @@ describe("CID preview comparison", () => {
     it("requires diverse content rather than a static picture or black screen", () => {
         for (const pixels of [preview().frames[0].pixels, Buffer.alloc(432).toString("base64")]) {
             const old = preview();
-            old.frames.forEach((f) => f.pixels = pixels);
+            old.frames.forEach((f) => (f.pixels = pixels));
             assert.strictEqual(compareCidPreviews(old, equivalent(old)).status, "inconclusive");
         }
     });
 
     it("requires full-video evidence but tolerates one-second sampling label differences", () => {
-        const old = preview(), next = equivalent(old);
+        const old = preview(),
+            next = equivalent(old);
         old.frames = old.frames.slice(0, 30);
         next.frames = next.frames.slice(0, 30);
         assert.strictEqual(compareCidPreviews(old, next).reason, "insufficient_visual_coverage");
@@ -95,7 +104,9 @@ describe("CID preview comparison", () => {
     });
 
     it("tolerates more scattered changes outside submitted regions", () => {
-        const old = preview(), next = equivalent(old), different = preview(7);
+        const old = preview(),
+            next = equivalent(old),
+            different = preview(7);
         for (const i of [4, 14, 34, 44, 54]) next.frames[i] = different.frames[i];
         const result = compareCidPreviews(old, next, [{ startTime: 100, endTime: 110 }]);
         assert.strictEqual(result.status, "accepted");
@@ -107,8 +118,9 @@ describe("CID preview comparison", () => {
         const old = preview();
         for (const i of [1, 19, 20, 23]) {
             const next = equivalent(old);
-            next.frames[i].pixels = Buffer.from(Buffer.from(next.frames[i].pixels, "base64")
-                .map((x) => Math.min(255, x + 6))).toString("base64");
+            next.frames[i].pixels = Buffer.from(Buffer.from(next.frames[i].pixels, "base64").map((x) => Math.min(255, x + 6))).toString(
+                "base64",
+            );
             const result = compareCidPreviews(old, next, [{ startTime: 100, endTime: 110 }]);
             assert.strictEqual(result.evidence.matchRatio, 1);
             assert.strictEqual(result.status, "accepted");
@@ -131,38 +143,56 @@ describe("CID preview comparison", () => {
     });
 
     it("still rejects unrelated videos even if their submitted region matches", () => {
-        const old = preview(), next = preview(8);
+        const old = preview(),
+            next = preview(8);
         for (let i = 19; i <= 23; i++) next.frames[i] = old.frames[i];
         assert.strictEqual(compareCidPreviews(old, next, [{ startTime: 100, endTime: 110 }]).status, "rejected");
     });
 });
 
-
-(supportsCidMigrationStorage() ? describe : describe.skip)("CID replacement atomic migration", function() {
+(supportsCidMigrationStorage() ? describe : describe.skip)("CID replacement atomic migration", function () {
     this.timeout(15000);
     const videoID = "BV1xx411c7mD" as VideoID;
-    const oldCid = "1001001", newCid = "1001002";
+    const oldCid = "1001001",
+        newCid = "1001002";
     const prefix = getHash(videoID, 1).slice(0, 4) as VideoIDHash;
     const report = { videoID, oldCid, newCid };
     const privateUserID = "cid-migration-test-private-vip";
     const client = httpClient.create({ headers: { Authorization: `Bearer ${privateUserID}` } });
     const ip = "127.0.0.1" as IPAddress;
-    const spec = { service: Service.YouTube, categories: ["sponsor", "selfpromo"] as Category[], actionTypes: [ActionType.Skip, ActionType.Full] };
+    const spec = {
+        service: Service.YouTube,
+        categories: ["sponsor", "selfpromo"] as Category[],
+        actionTypes: [ActionType.Skip, ActionType.Full],
+    };
     let sandbox: SinonSandbox, details: SinonStub, fingerprint: SinonStub;
     let originalMode: typeof config.mode, originalEnabled: boolean, originalRedis: boolean;
     let originalDirectory: string;
-    const metadata = (cid = newCid) => ({ videoId: videoID, authorId: "1", authorName: "test", title: "test", published: 1,
-        page: [{ cid, page: 1, duration: 300, part: "test" }] });
+    const metadata = (cid = newCid) => ({
+        videoId: videoID,
+        authorId: "1",
+        authorName: "test",
+        title: "test",
+        published: 1,
+        page: [{ cid, page: 1, duration: 300, part: "test" }],
+    });
 
     async function insert(cid: string, UUID: string, votes = 0) {
-        await db.prepare("run", `INSERT INTO "sponsorTimes"
+        await db.prepare(
+            "run",
+            `INSERT INTO "sponsorTimes"
             ("videoID", "cid", "startTime", "endTime", "votes", "locked", "UUID", "userID", "timeSubmitted", "views",
             "category", "actionType", "service", "videoDuration", "hidden", "reputation", "shadowHidden", "hashedVideoID", "description")
             VALUES (?, ?, 100, 110, ?, 0, ?, 'cid-test-user', 111, 5, 'sponsor', 'skip', 'YouTube', 300, 0, 1, 0, ?, '')`,
-        [videoID, cid, votes, UUID, getHash(videoID, 1)]);
+            [videoID, cid, votes, UUID, getHash(videoID, 1)],
+        );
     }
-    async function logs() { return await db.prepare("all", `SELECT * FROM "cidMigrationLog" WHERE "videoID" = ?`, [videoID]); }
-    async function privateRows() { return await privateDB.prepare("all", `SELECT "cid", "hashedIP" FROM "sponsorTimes" WHERE "videoID" = ? ORDER BY "cid"`, [videoID]); }
+    async function logs() {
+        return await db.prepare("all", `SELECT * FROM "cidMigrationLog" WHERE "videoID" = ?`, [videoID]);
+    }
+    async function privateRows() {
+        return await privateDB.prepare("all", `SELECT "cid", "hashedIP" FROM "sponsorTimes" WHERE "videoID" = ? ORDER BY "cid"`, [videoID]);
+    }
     async function clear() {
         await db.prepare("run", `DELETE FROM "vipUsers" WHERE "userID" = ?`, [getHash(privateUserID)]);
         if (db instanceof Postgres) {
@@ -178,7 +208,9 @@ describe("CID preview comparison", () => {
         await invalidateSegmentCaches({ videoID });
     }
     beforeEach(async () => {
-        originalMode = config.mode; originalEnabled = config.cidReplacement.enabled; originalRedis = config.redis.enabled;
+        originalMode = config.mode;
+        originalEnabled = config.cidReplacement.enabled;
+        originalRedis = config.redis.enabled;
         originalDirectory = config.cidReplacement.cacheDirectory;
         config.cidReplacement.cacheDirectory = await fs.mkdtemp(path.join(os.tmpdir(), "bsb-cid-migration-test-"));
         config.cidReplacement.enabled = true;
@@ -189,15 +221,25 @@ describe("CID preview comparison", () => {
         fingerprint.withArgs(videoID, newCid).resolves(equivalent());
         await clear();
         await db.prepare("run", `INSERT INTO "vipUsers" ("userID") VALUES (?)`, [getHash(privateUserID)]);
-        await db.prepare("run", `INSERT INTO "videoInfo" ("videoID", "cid", "channelID", "title", "part", "partTitile", "published")
-            VALUES (?, ?, '1', 'test', 1, 'test', 1)`, [videoID, oldCid]);
+        await db.prepare(
+            "run",
+            `INSERT INTO "videoInfo" ("videoID", "cid", "channelID", "title", "part", "partTitile", "published")
+            VALUES (?, ?, '1', 'test', 1, 'test', 1)`,
+            [videoID, oldCid],
+        );
         await insert(oldCid, "cid-old", 10);
         await insert(newCid, "cid-new");
-        await privateDB.prepare("run", `INSERT INTO "sponsorTimes" ("videoID", "cid", "hashedIP", "timeSubmitted", "service")
-            VALUES (?, ?, ?, 111, 'YouTube')`, [videoID, oldCid, getHash(ip + config.globalSalt)]);
+        await privateDB.prepare(
+            "run",
+            `INSERT INTO "sponsorTimes" ("videoID", "cid", "hashedIP", "timeSubmitted", "service")
+            VALUES (?, ?, ?, 111, 'YouTube')`,
+            [videoID, oldCid, getHash(ip + config.globalSalt)],
+        );
     });
     afterEach(async () => {
-        config.mode = originalMode; config.cidReplacement.enabled = originalEnabled; config.redis.enabled = originalRedis;
+        config.mode = originalMode;
+        config.cidReplacement.enabled = originalEnabled;
+        config.redis.enabled = originalRedis;
         sandbox.restore();
         await clear();
         getCidDiskCache().close();
@@ -212,7 +254,10 @@ describe("CID preview comparison", () => {
         }
         for (const Authorization of [undefined, "Bearer ordinary-user", `Bearer ${getHash(privateUserID)}`, "Basic abc", "Bearer"]) {
             for (const method of ["get", "head"] as const) {
-                assert.strictEqual((await httpClient[method]("/api/cidReplacement", { params: report, headers: { Authorization } })).status, 403);
+                assert.strictEqual(
+                    (await httpClient[method]("/api/cidReplacement", { params: report, headers: { Authorization } })).status,
+                    403,
+                );
             }
         }
         assert.strictEqual((await httpClient.post("/api/cidReplacement", {})).status, 403);
@@ -238,7 +283,9 @@ describe("CID preview comparison", () => {
         try {
             assert.strictEqual((await httpClient.post("/api/cidReplacement", { ...report, userID: "cid-temporary-vip" })).status, 403);
             assert.strictEqual(details.callCount, 0);
-        } finally { await redis.del(key); }
+        } finally {
+            await redis.del(key);
+        }
     });
 
     it("accepts a VIP private userID in the POST body without storing or returning it", async () => {
@@ -251,8 +298,16 @@ describe("CID preview comparison", () => {
 
     it("rejects conflicting credentials and does not accept private IDs in query strings", async () => {
         assert.strictEqual((await client.post("/api/cidReplacement", { ...report, userID: "ordinary-user" })).status, 403);
-        assert.strictEqual((await httpClient.post("/api/cidReplacement", { ...report, userID: privateUserID },
-            { headers: { Authorization: "Basic invalid" } })).status, 403);
+        assert.strictEqual(
+            (
+                await httpClient.post(
+                    "/api/cidReplacement",
+                    { ...report, userID: privateUserID },
+                    { headers: { Authorization: "Basic invalid" } },
+                )
+            ).status,
+            403,
+        );
         assert.strictEqual((await httpClient.get("/api/cidReplacement", { params: { ...report, userID: privateUserID } })).status, 403);
         assert.strictEqual(details.callCount, 0);
     });
@@ -274,9 +329,13 @@ describe("CID preview comparison", () => {
     });
 
     it("allows Authorization in browser preflights without requiring credentials", async () => {
-        const response = await httpClient.options("/api/cidReplacement", { headers: {
-            Origin: "https://example.com", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "authorization,content-type",
-        } });
+        const response = await httpClient.options("/api/cidReplacement", {
+            headers: {
+                Origin: "https://example.com",
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "authorization,content-type",
+            },
+        });
         assert.strictEqual(response.status, 200);
         assert.ok(response.headers["access-control-allow-headers"].toLowerCase().includes("authorization"));
     });
@@ -286,8 +345,15 @@ describe("CID preview comparison", () => {
         const response = await client.post("/api/cidReplacement", report);
         assert.strictEqual(response.status, 200);
         assert.strictEqual(response.data.status, "migrated");
-        assert.deepStrictEqual(response.data.migratedSegments.map((s: any) => [s.UUID, s.originCid]), [["cid-old", oldCid]]);
-        const rows = await db.prepare("all", `SELECT "cid", "UUID", "votes", "views", "hidden" FROM "sponsorTimes" WHERE "videoID" = ? ORDER BY "UUID"`, [videoID]);
+        assert.deepStrictEqual(
+            response.data.migratedSegments.map((s: any) => [s.UUID, s.originCid]),
+            [["cid-old", oldCid]],
+        );
+        const rows = await db.prepare(
+            "all",
+            `SELECT "cid", "UUID", "votes", "views", "hidden" FROM "sponsorTimes" WHERE "videoID" = ? ORDER BY "UUID"`,
+            [videoID],
+        );
         assert.deepStrictEqual(rows, [
             { cid: newCid, UUID: "cid-new", votes: 0, views: 5, hidden: 0 },
             { cid: newCid, UUID: "cid-old", votes: 10, views: 5, hidden: 0 },
@@ -296,7 +362,10 @@ describe("CID preview comparison", () => {
         assert.strictEqual((await logs())[0].id, response.data.migrationId);
         assert.strictEqual((await querySegmentsByHash(prefix, { ...spec, cid: newCid }, ip)).videos[videoID].segments.length, 1);
         assert.strictEqual((await querySegmentsByHash(prefix, { ...spec, cid: oldCid }, ip)).videos[videoID], undefined);
-        assert.deepStrictEqual((await privateRows()).map((r: any) => r.cid), [newCid]);
+        assert.deepStrictEqual(
+            (await privateRows()).map((r: any) => r.cid),
+            [newCid],
+        );
     });
 
     it("does not read migration tables or proofs during ordinary segment and label queries", async () => {
@@ -339,8 +408,14 @@ describe("CID preview comparison", () => {
         await db.prepare("run", `UPDATE "sponsorTimes" SET "shadowHidden" = 1 WHERE "UUID" = 'cid-shadow'`);
         await db.prepare("run", `UPDATE "sponsorTimes" SET "portUUID" = 'binding' WHERE "UUID" = 'cid-ported'`);
         const response = await client.post("/api/cidReplacement", report);
-        assert.deepStrictEqual(response.data.migratedSegments.map((s: any) => s.UUID), ["cid-old"]);
-        assert.strictEqual((await db.prepare("get", `SELECT COUNT(*) AS n FROM "sponsorTimes" WHERE "videoID" = ? AND "cid" = ?`, [videoID, oldCid])).n, 3);
+        assert.deepStrictEqual(
+            response.data.migratedSegments.map((s: any) => s.UUID),
+            ["cid-old"],
+        );
+        assert.strictEqual(
+            (await db.prepare("get", `SELECT COUNT(*) AS n FROM "sponsorTimes" WHERE "videoID" = ? AND "cid" = ?`, [videoID, oldCid])).n,
+            3,
+        );
     });
 
     it("revalidates later-unhidden records and appends a new migration batch", async () => {
@@ -350,7 +425,10 @@ describe("CID preview comparison", () => {
         await db.prepare("run", `UPDATE "sponsorTimes" SET "hidden" = 0 WHERE "UUID" = 'cid-hidden'`);
         const second = await client.post("/api/cidReplacement", report);
         assert.strictEqual(second.data.status, "migrated");
-        assert.deepStrictEqual(second.data.migratedSegments.map((s: any) => s.UUID), ["cid-hidden"]);
+        assert.deepStrictEqual(
+            second.data.migratedSegments.map((s: any) => s.UUID),
+            ["cid-hidden"],
+        );
         assert.strictEqual((await logs()).length, 2);
         assert.strictEqual((await privateRows()).length, 1);
         assert.strictEqual(fingerprint.callCount, 2);
@@ -358,14 +436,26 @@ describe("CID preview comparison", () => {
 
     it("rolls back public CIDs and private indexes if the migration log cannot be written", async () => {
         if (db instanceof Postgres) {
-            await db.prepare("run", `CREATE FUNCTION cid_migration_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'test log failure'; END $$`);
-            await db.prepare("run", `CREATE TRIGGER cid_migration_fail BEFORE INSERT ON "cidMigrationLog" FOR EACH ROW EXECUTE FUNCTION cid_migration_fail()`);
+            await db.prepare(
+                "run",
+                `CREATE FUNCTION cid_migration_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'test log failure'; END $$`,
+            );
+            await db.prepare(
+                "run",
+                `CREATE TRIGGER cid_migration_fail BEFORE INSERT ON "cidMigrationLog" FOR EACH ROW EXECUTE FUNCTION cid_migration_fail()`,
+            );
         } else {
-            await db.prepare("run", `CREATE TRIGGER cid_migration_fail BEFORE INSERT ON "cidMigrationLog" BEGIN SELECT RAISE(ABORT, 'test log failure'); END`);
+            await db.prepare(
+                "run",
+                `CREATE TRIGGER cid_migration_fail BEFORE INSERT ON "cidMigrationLog" BEGIN SELECT RAISE(ABORT, 'test log failure'); END`,
+            );
         }
         assert.strictEqual((await client.post("/api/cidReplacement", report, { validateStatus: () => true })).status, 500);
         assert.strictEqual((await db.prepare("get", `SELECT "cid" FROM "sponsorTimes" WHERE "UUID" = 'cid-old'`)).cid, oldCid);
-        assert.deepStrictEqual((await privateRows()).map((r: any) => r.cid), [oldCid]);
+        assert.deepStrictEqual(
+            (await privateRows()).map((r: any) => r.cid),
+            [oldCid],
+        );
         assert.strictEqual((await logs()).length, 0);
     });
 
@@ -381,7 +471,7 @@ describe("CID preview comparison", () => {
         assert.strictEqual((await logs()).length, 0);
     });
 
-    it("rolls back PostgreSQL writes when ownership is lost before COMMIT", async function() {
+    it("rolls back PostgreSQL writes when ownership is lost before COMMIT", async function () {
         if (!(db instanceof Postgres)) this.skip();
         const send = redis.sendCommand.bind(redis);
         let reads = 0;
@@ -397,7 +487,8 @@ describe("CID preview comparison", () => {
 
     it("keeps strict source checks and records failures only in expiring files", async () => {
         await db.prepare("run", `UPDATE "sponsorTimes" SET "startTime" = 120, "endTime" = 130 WHERE "UUID" = 'cid-old'`);
-        const next = equivalent(); next.frames[25] = preview(2).frames[25];
+        const next = equivalent();
+        next.frames[25] = preview(2).frames[25];
         fingerprint.withArgs(videoID, newCid).resolves(next);
         const response = await client.post("/api/cidReplacement", report);
         assert.strictEqual(response.data.reason, "segment_region_changed");
@@ -411,40 +502,64 @@ describe("CID preview comparison", () => {
 
     it("does not let an unrelated target-CID interval veto a verified source UUID", async () => {
         await db.prepare("run", `UPDATE "sponsorTimes" SET "startTime" = 120, "endTime" = 130 WHERE "UUID" = 'cid-new'`);
-        const next = equivalent(); next.frames[25] = preview(2).frames[25];
+        const next = equivalent();
+        next.frames[25] = preview(2).frames[25];
         fingerprint.withArgs(videoID, newCid).resolves(next);
         const response = await client.post("/api/cidReplacement", report);
         assert.strictEqual(response.data.reason, "segments_migrated");
-        assert.deepStrictEqual(response.data.migratedSegments.map((s: any) => s.UUID), ["cid-old"]);
+        assert.deepStrictEqual(
+            response.data.migratedSegments.map((s: any) => s.UUID),
+            ["cid-old"],
+        );
     });
 
     it("retains known video metadata when pagelist supplies only current page data", async () => {
-        await db.prepare("run", `UPDATE "videoInfo" SET "channelID" = 'known-channel', "title" = 'known-title', "published" = 123 WHERE "videoID" = ? AND "cid" = ?`, [videoID, oldCid]);
+        await db.prepare(
+            "run",
+            `UPDATE "videoInfo" SET "channelID" = 'known-channel', "title" = 'known-title', "published" = 123 WHERE "videoID" = ? AND "cid" = ?`,
+            [videoID, oldCid],
+        );
         details.resolves({ videoId: videoID, page: [{ cid: newCid, page: 1, duration: 300, part: "current-part" }] });
         const response = await client.post("/api/cidReplacement", report);
         assert.strictEqual(response.status, 200);
         assert.strictEqual(response.data.status, "migrated");
-        const saved = await db.prepare("get", `SELECT "channelID", "title", "published", "partTitile" FROM "videoInfo" WHERE "videoID" = ? AND "cid" = ?`, [videoID, newCid]);
+        const saved = await db.prepare(
+            "get",
+            `SELECT "channelID", "title", "published", "partTitile" FROM "videoInfo" WHERE "videoID" = ? AND "cid" = ?`,
+            [videoID, newCid],
+        );
         assert.deepStrictEqual(saved, { channelID: "known-channel", title: "known-title", published: 123, partTitile: "current-part" });
     });
 
     it("does not overwrite existing target metadata with historical values", async () => {
-        await db.prepare("run", `INSERT INTO "videoInfo" ("videoID", "cid", "channelID", "title", "part", "partTitile", "published") VALUES (?, ?, 'current-channel', 'current-title', 1, 'current-part', 456)`, [videoID, newCid]);
+        await db.prepare(
+            "run",
+            `INSERT INTO "videoInfo" ("videoID", "cid", "channelID", "title", "part", "partTitile", "published") VALUES (?, ?, 'current-channel', 'current-title', 1, 'current-part', 456)`,
+            [videoID, newCid],
+        );
         details.resolves({ videoId: videoID, page: [{ cid: newCid, page: 1, duration: 300, part: "api-part" }] });
         const response = await client.post("/api/cidReplacement", report);
         assert.strictEqual(response.status, 200);
-        const saved = await db.prepare("get", `SELECT "channelID", "title", "published", "partTitile" FROM "videoInfo" WHERE "videoID" = ? AND "cid" = ?`, [videoID, newCid]);
+        const saved = await db.prepare(
+            "get",
+            `SELECT "channelID", "title", "published", "partTitile" FROM "videoInfo" WHERE "videoID" = ? AND "cid" = ?`,
+            [videoID, newCid],
+        );
         assert.deepStrictEqual(saved, { channelID: "current-channel", title: "current-title", published: 456, partTitile: "current-part" });
     });
 
     it("migrates only passing UUIDs, retaining failed records and both private batch indexes", async () => {
         await insert(oldCid, "cid-retained");
         await db.prepare("run", `UPDATE "sponsorTimes" SET "startTime" = 180, "endTime" = 200 WHERE "UUID" = 'cid-retained'`);
-        const next = equivalent(); next.frames[38] = preview(2).frames[38];
+        const next = equivalent();
+        next.frames[38] = preview(2).frames[38];
         fingerprint.withArgs(videoID, newCid).resolves(next);
         const response = await client.post("/api/cidReplacement", report);
         assert.strictEqual(response.data.reason, "segments_partially_migrated");
-        assert.deepStrictEqual(response.data.migratedSegments.map((s: any) => s.UUID), ["cid-old"]);
+        assert.deepStrictEqual(
+            response.data.migratedSegments.map((s: any) => s.UUID),
+            ["cid-old"],
+        );
         assert.deepStrictEqual((await privateRows()).map((r: any) => r.cid).sort(), [oldCid, newCid].sort());
         const retained = await db.prepare("get", `SELECT "cid", "hidden" FROM "sponsorTimes" WHERE "UUID" = 'cid-retained'`);
         assert.deepStrictEqual(retained, { cid: oldCid, hidden: 0 });
@@ -454,19 +569,24 @@ describe("CID preview comparison", () => {
     });
 
     it("does not reuse a pair-level failure after a new eligible UUID is submitted", async () => {
-        const next = equivalent(); next.frames[20] = preview(2).frames[20];
+        const next = equivalent();
+        next.frames[20] = preview(2).frames[20];
         fingerprint.withArgs(videoID, newCid).resolves(next);
         assert.strictEqual((await client.post("/api/cidReplacement", report)).data.status, "rejected");
         await insert(oldCid, "cid-later");
         await db.prepare("run", `UPDATE "sponsorTimes" SET "startTime" = 200, "endTime" = 210 WHERE "UUID" = 'cid-later'`);
         const response = await client.post("/api/cidReplacement", report);
         assert.strictEqual(response.data.reason, "segments_partially_migrated");
-        assert.deepStrictEqual(response.data.migratedSegments.map((s: any) => s.UUID), ["cid-later"]);
+        assert.deepStrictEqual(
+            response.data.migratedSegments.map((s: any) => s.UUID),
+            ["cid-later"],
+        );
         assert.strictEqual((await db.prepare("get", `SELECT "cid" FROM "sponsorTimes" WHERE "UUID" = 'cid-old'`)).cid, oldCid);
     });
 
     it("does not reuse a failure after the same UUID's interval changes", async () => {
-        const next = equivalent(); next.frames[20] = preview(2).frames[20];
+        const next = equivalent();
+        next.frames[20] = preview(2).frames[20];
         fingerprint.withArgs(videoID, newCid).resolves(next);
         assert.strictEqual((await client.post("/api/cidReplacement", report)).data.status, "rejected");
         await db.prepare("run", `UPDATE "sponsorTimes" SET "startTime" = 200, "endTime" = 210 WHERE "UUID" = 'cid-old'`);
@@ -490,10 +610,14 @@ describe("CID preview comparison", () => {
         assert.ok(ttl > 0 && ttl <= 7 * 86400);
         assert.ok(!writes.getCalls().some((c) => String(c.args[0]).startsWith("cidMigration.")));
         assert.strictEqual(await redis.get(previewKey(videoID, oldCid)), null);
-        const catalog = db instanceof Postgres
-            ? await db.prepare("all", `SELECT tablename AS name FROM pg_tables WHERE schemaname = 'public' AND tablename LIKE 'cid%'`)
-            : await db.prepare("all", `SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'cid%'`);
-        assert.deepStrictEqual(catalog.map((r: any) => r.name), ["cidMigrationLog"]);
+        const catalog =
+            db instanceof Postgres
+                ? await db.prepare("all", `SELECT tablename AS name FROM pg_tables WHERE schemaname = 'public' AND tablename LIKE 'cid%'`)
+                : await db.prepare("all", `SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'cid%'`);
+        assert.deepStrictEqual(
+            catalog.map((r: any) => r.name),
+            ["cidMigrationLog"],
+        );
     });
 
     it("tracks original sources through successive successful replacements", async () => {
@@ -502,16 +626,29 @@ describe("CID preview comparison", () => {
         fingerprint.withArgs(videoID, "1234").resolves({ ...equivalent(), imageUrls: ["https://i0.hdslb.com/third.jpg"] });
         const second = await client.post("/api/cidReplacement", { videoID, oldCid: newCid, newCid: "1234" });
         assert.strictEqual(second.data.status, "migrated");
-        assert.deepStrictEqual(second.data.migratedSegments.map((s: any) => [s.UUID, s.originCid]), [["cid-new", newCid], ["cid-old", oldCid]]);
+        assert.deepStrictEqual(
+            second.data.migratedSegments.map((s: any) => [s.UUID, s.originCid]),
+            [
+                ["cid-new", newCid],
+                ["cid-old", oldCid],
+            ],
+        );
         assert.strictEqual(second.data.evidence.originChecks[0].cid, oldCid);
         assert.strictEqual((await logs()).length, 2);
-        assert.ok((await db.prepare("all", `SELECT "cid" FROM "sponsorTimes" WHERE "videoID" = ?`, [videoID])).every((s: any) => s.cid === "1234"));
+        assert.ok(
+            (await db.prepare("all", `SELECT "cid" FROM "sponsorTimes" WHERE "videoID" = ?`, [videoID])).every(
+                (s: any) => s.cid === "1234",
+            ),
+        );
     });
 
     it("does not accumulate individually acceptable changes without checking the original", async () => {
         const bright = (amount: number, url: string) => {
-            const p = equivalent(); p.imageUrls = [url];
-            p.frames.forEach((f) => f.pixels = Buffer.from(Buffer.from(f.pixels, "base64").map((x) => Math.min(255, x + amount))).toString("base64"));
+            const p = equivalent();
+            p.imageUrls = [url];
+            p.frames.forEach(
+                (f) => (f.pixels = Buffer.from(Buffer.from(f.pixels, "base64").map((x) => Math.min(255, x + amount))).toString("base64")),
+            );
             return p;
         };
         fingerprint.withArgs(videoID, newCid).resolves(bright(22, "https://i0.hdslb.com/second.jpg"));
@@ -520,7 +657,10 @@ describe("CID preview comparison", () => {
         fingerprint.withArgs(videoID, "1234").resolves(bright(44, "https://i0.hdslb.com/third.jpg"));
         const response = await client.post("/api/cidReplacement", { videoID, oldCid: newCid, newCid: "1234" });
         assert.strictEqual(response.data.reason, "segments_partially_migrated");
-        assert.deepStrictEqual(response.data.migratedSegments.map((s: any) => s.UUID), ["cid-new"]);
+        assert.deepStrictEqual(
+            response.data.migratedSegments.map((s: any) => s.UUID),
+            ["cid-new"],
+        );
         assert.ok(response.data.evidence.segmentChecks.find((s: any) => s.UUID === "cid-old").reason.startsWith("origin_"));
         assert.strictEqual((await logs()).length, 2);
         assert.strictEqual((await db.prepare("get", `SELECT "cid" FROM "sponsorTimes" WHERE "UUID" = 'cid-old'`)).cid, newCid);
@@ -538,7 +678,12 @@ describe("CID preview comparison", () => {
     });
 
     it("rejects malformed parameters and unknown historical CIDs before network work", async () => {
-        for (const body of [{ ...report, newCid: oldCid }, { ...report, oldCid: 123 }, { ...report, similarity: 1 }, { ...report, videoID: "invalid" }]) {
+        for (const body of [
+            { ...report, newCid: oldCid },
+            { ...report, oldCid: 123 },
+            { ...report, similarity: 1 },
+            { ...report, videoID: "invalid" },
+        ]) {
             assert.strictEqual((await client.post("/api/cidReplacement", body)).status, 400);
         }
         assert.strictEqual((await client.post("/api/cidReplacement", { ...report, oldCid: "999" })).status, 422);
@@ -585,7 +730,8 @@ describe("CID preview comparison", () => {
     it("honours disabled and read-only service modes", async () => {
         config.cidReplacement.enabled = false;
         assert.strictEqual((await client.post("/api/cidReplacement", report, { validateStatus: () => true })).status, 503);
-        config.cidReplacement.enabled = true; config.mode = "mirror";
+        config.cidReplacement.enabled = true;
+        config.mode = "mirror";
         assert.strictEqual((await client.post("/api/cidReplacement", report)).status, 405);
         assert.strictEqual(details.callCount, 0);
     });

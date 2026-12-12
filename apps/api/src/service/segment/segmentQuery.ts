@@ -42,7 +42,7 @@ async function filterVisibleSegments(
     segments: DBSegment[],
     requesterIP: IPAddress,
     service: Service,
-    cache: RequestVisibilityCache
+    cache: RequestVisibilityCache,
 ): Promise<{ segments: DBSegment[]; includesRequesterOnlySegment: boolean }> {
     const visibility = await Promise.all(
         segments.map(async (segment) => {
@@ -59,7 +59,7 @@ async function filterVisibleSegments(
             cache.requesterHashedIP ??= getHashCache((requesterIP + config.globalSalt) as IPAddress);
             const requesterHashedIP = await cache.requesterHashedIP;
             return belongsToRequester(segmentIPs, requesterHashedIP) ? { segment, requesterOnly: true } : null;
-        })
+        }),
     );
 
     return {
@@ -72,8 +72,8 @@ async function loadCurrentReputations(segments: DBSegment[]): Promise<DBSegment[
     const highLoad = isSegmentDatabaseUnderHighLoad();
     const reputations = await Promise.all(
         segments.map((segment) =>
-            segment.userID && !highLoad ? getReputation(segment.userID).catch((error) => Logger.error(error)) : null
-        )
+            segment.userID && !highLoad ? getReputation(segment.userID).catch((error) => Logger.error(error)) : null,
+        ),
     );
 
     return segments.map((segment, index) => ({
@@ -87,7 +87,7 @@ async function chooseSegments(
     cid: string,
     service: Service,
     segments: DBSegment[],
-    useCache: boolean
+    useCache: boolean,
 ): Promise<DBSegment[]> {
     const buildGroups = async () => buildSegmentGroups(await loadCurrentReputations(segments));
     return chooseSegmentsFromGroups(await getSegmentGroups(videoID, cid, service, buildGroups, useCache));
@@ -110,10 +110,11 @@ function mapSegment(segment: DBSegment): Segment {
 export async function querySegmentsByHash(
     hashedVideoIDPrefix: VideoIDHash,
     spec: SegmentQuerySpec,
-    requesterIP: IPAddress
+    requesterIP: IPAddress,
 ): Promise<SegmentQueryResult> {
-    const candidates = (await getSegmentsByHash(hashedVideoIDPrefix, spec.service))
-        .filter((segment) => supportsCategoryAction(segment.category, segment.actionType));
+    const candidates = (await getSegmentsByHash(hashedVideoIDPrefix, spec.service)).filter((segment) =>
+        supportsCategoryAction(segment.category, segment.actionType),
+    );
     const containsShadowHiddenSegments = candidates.some((segment) => segment.shadowHidden !== Visibility.VISIBLE);
     const segmentsByVideo = new Map<VideoID, Map<string, DBSegment[]>>();
 
@@ -128,7 +129,7 @@ export async function querySegmentsByHash(
 
     const visibilityCache: RequestVisibilityCache = { segmentIPs: new Map() };
     const groups = [...segmentsByVideo.entries()].flatMap(([videoID, cidMap]) =>
-        [...cidMap.entries()].map(([cid, segments]) => ({ videoID, cid, segments }))
+        [...cidMap.entries()].map(([cid, segments]) => ({ videoID, cid, segments })),
     );
     const preparedGroups = await Promise.all(
         groups.map(async ({ videoID, cid, segments }) => {
@@ -140,7 +141,7 @@ export async function querySegmentsByHash(
                     .filter((segment) => spec.categories.includes(segment.category) && spec.actionTypes.includes(segment.actionType))
                     .map(mapSegment),
             };
-        })
+        }),
     );
 
     const videos: Record<string, { segments: Segment[] }> = {};

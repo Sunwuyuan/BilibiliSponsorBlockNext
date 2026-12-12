@@ -9,9 +9,7 @@ import { Logger } from "../utils/logger";
 export class Sqlite implements IDatabase {
     private db: SQLiteDatabase;
 
-    constructor(private config: SqliteConfig)
-    {
-    }
+    constructor(private config: SqliteConfig) {}
 
     // eslint-disable-next-line require-await
     async prepare(type: QueryType, query: string, params: any[] = []): Promise<any | any[]> {
@@ -51,7 +49,7 @@ export class Sqlite implements IDatabase {
 
         if (!this.config.readOnly) {
             // TODO: remove this type casting wrapper
-            const wrapper = (...params: unknown[]) :unknown => {
+            const wrapper = (...params: unknown[]): unknown => {
                 if (typeof params[0] === "string") {
                     return getHash(params[0], 1);
                 }
@@ -63,7 +61,7 @@ export class Sqlite implements IDatabase {
         }
 
         // TODO: remove this type casting wrapper
-        const wrapper = (...params: unknown[]) :unknown => {
+        const wrapper = (...params: unknown[]): unknown => {
             if (params.length == 2 && typeof params[0] === "string" && typeof params[1] === "string") {
                 return params[1].match(params[0]) ? 1 : 0;
             }
@@ -88,16 +86,18 @@ export class Sqlite implements IDatabase {
     atomicBatch(statements: AtomicStatement[]): void {
         if (this.config.readOnly) throw new Error("Database writes are disabled in read-only mode");
         if (!this.supportsAtomicBatch()) throw new Error("cid_migration_requires_rollback_journal");
-        this.db.transaction(() => {
-            for (const statement of statements) {
-                const query = Sqlite.processQuery(statement.query.replace(/\bprivate\.(?=")/g, "privateDB."));
-                const prepared = this.db.prepare(query);
-                if (statement.expected) {
-                    const row = prepared.get(...statement.params) as Record<string, unknown> | undefined;
-                    if (row?.[statement.expected.field] !== statement.expected.value) throw new Error("cid_migration_snapshot_changed");
-                } else prepared.run(...statement.params);
-            }
-        }).immediate();
+        this.db
+            .transaction(() => {
+                for (const statement of statements) {
+                    const query = Sqlite.processQuery(statement.query.replace(/\bprivate\.(?=")/g, "privateDB."));
+                    const prepared = this.db.prepare(query);
+                    if (statement.expected) {
+                        const row = prepared.get(...statement.params) as Record<string, unknown> | undefined;
+                        if (row?.[statement.expected.field] !== statement.expected.value) throw new Error("cid_migration_snapshot_changed");
+                    } else prepared.run(...statement.params);
+                }
+            })
+            .immediate();
     }
 
     supportsAtomicBatch(): boolean {
@@ -105,7 +105,8 @@ export class Sqlite implements IDatabase {
         const databases = this.db.pragma("database_list") as { name: string; file: string }[];
         if (!databases.some((d) => d.name === "privateDB" && d.file)) return false;
         return ["main", "privateDB"].every((name) =>
-            ["delete", "truncate", "persist"].includes(String(this.db.pragma(`${name}.journal_mode`, { simple: true }))));
+            ["delete", "truncate", "persist"].includes(String(this.db.pragma(`${name}.journal_mode`, { simple: true }))),
+        );
     }
 
     private static processQuery(query: string): string {
@@ -125,16 +126,16 @@ export class Sqlite implements IDatabase {
 
     private static upgradeDB(db: Database, fileNamePrefix: string, schemaFolder: string) {
         const versionCodeInfo = db.prepare("SELECT value FROM config WHERE key = ?").get("version");
-        let versionCode = versionCodeInfo ? (versionCodeInfo as {value: any}).value : 0;
+        let versionCode = versionCodeInfo ? (versionCodeInfo as { value: any }).value : 0;
 
-        let path = `${schemaFolder}/_upgrade_${fileNamePrefix}_${(parseInt(versionCode) + 1)}.sql`;
+        let path = `${schemaFolder}/_upgrade_${fileNamePrefix}_${parseInt(versionCode) + 1}.sql`;
         Logger.debug(`db update: trying ${path}`);
         while (fs.existsSync(path)) {
             Logger.debug(`db update: updating ${path}`);
             db.exec(this.processUpgradeQuery(fs.readFileSync(path).toString()));
 
-            versionCode = (db.prepare("SELECT value FROM config WHERE key = ?").get("version") as {value: any}).value;
-            path = `${schemaFolder}/_upgrade_${fileNamePrefix}_${(parseInt(versionCode) + 1)}.sql`;
+            versionCode = (db.prepare("SELECT value FROM config WHERE key = ?").get("version") as { value: any }).value;
+            path = `${schemaFolder}/_upgrade_${fileNamePrefix}_${parseInt(versionCode) + 1}.sql`;
             Logger.debug(`db update: trying ${path}`);
         }
         Logger.debug(`db update: no file ${path}`);
@@ -160,5 +161,5 @@ export interface SqliteConfig {
     fileNamePrefix: string;
     readOnly: boolean;
     createDbIfNotExists: boolean;
-    enableWalCheckpointNumber: boolean
+    enableWalCheckpointNumber: boolean;
 }

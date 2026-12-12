@@ -125,7 +125,7 @@ describe("service modes", () => {
         try {
             await assert.rejects(
                 db.prepare("run", "UPDATE config SET value = value WHERE key = ?", ["version"]),
-                /Database writes are disabled in read-only mode/
+                /Database writes are disabled in read-only mode/,
             );
         } finally {
             databaseConfig.readOnly = originalReadOnly;

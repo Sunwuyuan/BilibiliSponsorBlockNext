@@ -21,7 +21,8 @@ describe("getLockReason", () => {
         await db.prepare("run", insertVipUserNameQuery, [vipUserID1, vipUserName1]);
         await db.prepare("run", insertVipUserNameQuery, [vipUserID2, vipUserName2]);
 
-        const insertLockCategoryQuery = 'INSERT INTO "lockCategories" ("userID", "videoID", "actionType", "category", "reason") VALUES (?, ?, ?, ?, ?)';
+        const insertLockCategoryQuery =
+            'INSERT INTO "lockCategories" ("userID", "videoID", "actionType", "category", "reason") VALUES (?, ?, ?, ?, ?)';
         await db.prepare("run", insertLockCategoryQuery, [vipUserID1, "getLockReason", "skip", "sponsor", "sponsor-reason"]);
         await db.prepare("run", insertLockCategoryQuery, [vipUserID1, "getLockReason", "skip", "interaction", "interaction-reason"]);
         await db.prepare("run", insertLockCategoryQuery, [vipUserID1, "getLockReason", "skip", "preview", "preview-reason"]);
@@ -43,103 +44,107 @@ describe("getLockReason", () => {
     });
 
     it("Should be able to get single reason", (done) => {
-        client.get(endpoint, { params: { videoID: "getLockReason", category: "sponsor" } })
-            .then(res => {
+        client
+            .get(endpoint, { params: { videoID: "getLockReason", category: "sponsor" } })
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
-                const expected = [
-                    { category: "sponsor", locked: 1, reason: "sponsor-reason", userID: vipUserID1, userName: vipUserName1 }
-                ];
+                const expected = [{ category: "sponsor", locked: 1, reason: "sponsor-reason", userID: vipUserID1, userName: vipUserName1 }];
                 assert.deepStrictEqual(res.data, expected);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should be able to get with actionTypes array", (done) => {
-        client.get(endpoint, { params: { videoID: "getLockReason", category: "selfpromo", actionTypes: '["full"]' } })
-            .then(res => {
+        client
+            .get(endpoint, { params: { videoID: "getLockReason", category: "selfpromo", actionTypes: '["full"]' } })
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
                 const expected = [
-                    { category: "selfpromo", locked: 1, reason: "selfpromo-reason", userID: vipUserID2, userName: vipUserName2 }
+                    { category: "selfpromo", locked: 1, reason: "selfpromo-reason", userID: vipUserID2, userName: vipUserName2 },
                 ];
                 assert.deepStrictEqual(res.data, expected);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should be able to get with actionType", (done) => {
-        client.get(endpoint, { params: { videoID: "getLockReason", category: "selfpromo", actionType: "full" } })
-            .then(res => {
+        client
+            .get(endpoint, { params: { videoID: "getLockReason", category: "selfpromo", actionType: "full" } })
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
                 const expected = [
-                    { category: "selfpromo", locked: 1, reason: "selfpromo-reason", userID: vipUserID2, userName: vipUserName2 }
+                    { category: "selfpromo", locked: 1, reason: "selfpromo-reason", userID: vipUserID2, userName: vipUserName2 },
                 ];
                 assert.deepStrictEqual(res.data, expected);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should be able to get with actionType array", (done) => {
-        client.get(endpoint, { params: { videoID: "getLockReason", category: "selfpromo", actionType: ["full"] } })
-            .then(res => {
+        client
+            .get(endpoint, { params: { videoID: "getLockReason", category: "selfpromo", actionType: ["full"] } })
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
                 const expected = [
-                    { category: "selfpromo", locked: 1, reason: "selfpromo-reason", userID: vipUserID2, userName: vipUserName2 }
+                    { category: "selfpromo", locked: 1, reason: "selfpromo-reason", userID: vipUserID2, userName: vipUserName2 },
                 ];
                 assert.deepStrictEqual(res.data, expected);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should be able to get empty locks", (done) => {
-        client.get(endpoint, { params: { videoID: "getLockReason", category: "intro" } })
-            .then(res => {
+        client
+            .get(endpoint, { params: { videoID: "getLockReason", category: "intro" } })
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
-                const expected = [
-                    { category: "intro", locked: 0, reason: "", userID: "", userName: "" }
-                ];
+                const expected = [{ category: "intro", locked: 0, reason: "", userID: "", userName: "" }];
                 assert.deepStrictEqual(res.data, expected);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("should get multiple locks with array", (done) => {
-        client.get(endpoint, { params: { videoID: "getLockReason", categories: `["intro","sponsor","outro"]` } })
-            .then(res => {
+        client
+            .get(endpoint, { params: { videoID: "getLockReason", categories: `["intro","sponsor","outro"]` } })
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
                 const expected = [
                     { category: "intro", locked: 0, reason: "", userID: "", userName: "" },
                     { category: "sponsor", locked: 1, reason: "sponsor-reason", userID: vipUserID1, userName: vipUserName1 },
-                    { category: "outro", locked: 1, reason: "outro-reason", userID: vipUserID2, userName: vipUserName2 }
+                    { category: "outro", locked: 1, reason: "outro-reason", userID: vipUserID2, userName: vipUserName2 },
                 ];
                 assert.deepStrictEqual(res.data, expected);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("should get multiple locks with repeated category", (done) => {
-        client.get(`${endpoint}?videoID=getLockReason&category=interaction&category=music_offtopic&category=intro`)
-            .then(res => {
+        client
+            .get(`${endpoint}?videoID=getLockReason&category=interaction&category=music_offtopic&category=intro`)
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
                 const expected = [
-                    { category: "interaction", locked: 1, reason: "interaction-reason", userID: vipUserID1, userName: vipUserName1  },
-                    { category: "music_offtopic", locked: 1, reason: "nonmusic-reason", userID: vipUserID1, userName: vipUserName1  },
-                    { category: "intro", locked: 0, reason: "", userID: "", userName: "" }
+                    { category: "interaction", locked: 1, reason: "interaction-reason", userID: vipUserID1, userName: vipUserName1 },
+                    { category: "music_offtopic", locked: 1, reason: "nonmusic-reason", userID: vipUserID1, userName: vipUserName1 },
+                    { category: "intro", locked: 0, reason: "", userID: "", userName: "" },
                 ];
                 assert.deepStrictEqual(res.data, expected);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("should return all skip + mute categories if none specified", (done) => {
-        client.get(endpoint, { params: { videoID: "getLockReason" } })
-            .then(res => {
+        client
+            .get(endpoint, { params: { videoID: "getLockReason" } })
+            .then((res) => {
                 assert.strictEqual(res.status, 200);
                 const expected = [
                     { category: "sponsor", locked: 1, reason: "sponsor-reason", userID: vipUserID1, userName: vipUserName1 },
@@ -155,53 +160,58 @@ describe("getLockReason", () => {
                 partialDeepEquals(res.data, expected, false);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 });
 
 describe("getLockReason 400", () => {
     it("Should return 400 with missing videoID", (done) => {
-        client.get(endpoint)
-            .then(res => {
+        client
+            .get(endpoint)
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should return 400 with invalid actionTypes ", (done) => {
-        client.get(endpoint, { params: { videoID: "valid-videoid", actionTypes: 3 } })
-            .then(res => {
+        client
+            .get(endpoint, { params: { videoID: "valid-videoid", actionTypes: 3 } })
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should return 400 with invalid actionTypes JSON ", (done) => {
-        client.get(endpoint, { params: { videoID: "valid-videoid", actionTypes: "{3}" } })
-            .then(res => {
+        client
+            .get(endpoint, { params: { videoID: "valid-videoid", actionTypes: "{3}" } })
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should return 400 with invalid categories", (done) => {
-        client.get(endpoint, { params: { videoID: "valid-videoid", categories: 3 } })
-            .then(res => {
+        client
+            .get(endpoint, { params: { videoID: "valid-videoid", categories: 3 } })
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should return 400 with invalid categories JSON", (done) => {
-        client.get(endpoint, { params: { videoID: "valid-videoid", categories: "{3}" } })
-            .then(res => {
+        client
+            .get(endpoint, { params: { videoID: "valid-videoid", categories: "{3}" } })
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 });

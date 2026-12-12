@@ -67,7 +67,7 @@ class KeybindComponent extends React.Component<KeybindProps, KeybindState> {
             <KeybindDialogComponent
                 option={this.props.option}
                 closeListener={(updateWith) => this.closeEditDialog(updateWith)}
-            />
+            />,
         );
     }
 

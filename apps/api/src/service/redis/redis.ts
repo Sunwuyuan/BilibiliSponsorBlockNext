@@ -16,8 +16,8 @@ export interface RedisStats {
     writeRequests: number;
     avgReadTime: number;
     avgWriteTime: number;
-    memoryCacheHits: number
-    memoryCacheTotalHits: number
+    memoryCacheHits: number;
+    memoryCacheTotalHits: number;
     memoryCacheLength: number;
     memoryCacheSize: number;
     lastInvalidation: number;
@@ -73,18 +73,22 @@ const maxStoredTimes = 200;
 const activeRequestPromises: Record<string, Promise<string>> = Object.create(null);
 // Used to handle race conditions
 const resetKeys: Set<RedisCommandArgument> = new Set();
-const cache = config.redis.clientCacheSize ? new LRUCache<RedisCommandArgument, string>({
-    maxSize: config.redis.clientCacheSize,
-    sizeCalculation: (value) => value.length,
-    ttl: 1000 * 60 * 5,
-    ttlResolution: 1000
-}) : null;
+const cache = config.redis.clientCacheSize
+    ? new LRUCache<RedisCommandArgument, string>({
+          maxSize: config.redis.clientCacheSize,
+          sizeCalculation: (value) => value.length,
+          ttl: 1000 * 60 * 5,
+          ttlResolution: 1000,
+      })
+    : null;
 // Used to cache ttl data
-const ttlCache = config.redis.clientCacheSize ? new LRUCache<RedisCommandArgument, number>({
-    max: config.redis.clientCacheSize / 10 / 4, // 4 byte integer per element
-    ttl: 1000 * 60 * 5,
-    ttlResolution: 1000
-}) : null;
+const ttlCache = config.redis.clientCacheSize
+    ? new LRUCache<RedisCommandArgument, number>({
+          max: config.redis.clientCacheSize / 10 / 4, // 4 byte integer per element
+          ttl: 1000 * 60 * 5,
+          ttlResolution: 1000,
+      })
+    : null;
 
 // For redis
 let cacheConnectionClientId = "";
@@ -92,7 +96,6 @@ let cacheConnectionClientId = "";
 export class TooManyActiveConnectionsError extends Error {}
 
 export let connectionPromise: Promise<unknown> = Promise.resolve();
-
 
 if (config.redis?.enabled) {
     Logger.info("Connected to redis");
@@ -124,40 +127,45 @@ if (config.redis?.enabled) {
             return activeRequestPromises[key as string];
         }
 
-        const request = exportClient.get(createKeyName(key)).then((reply) => {
-            if (reply === null) return null;
+        const request = exportClient
+            .get(createKeyName(key))
+            .then((reply) => {
+                if (reply === null) return null;
 
-            if (config.redis.useCompression) {
-                const decompressed = uncompress(Buffer.from(reply, "base64")).then((decompressed) => decompressed.toString("utf-8"));
-                if (cache && shouldClientCacheKey(key)) {
-                    decompressed.then((d) => {
-                        if (!resetKeys.has(key)) {
-                            cache.set(key, d);
-                        }
+                if (config.redis.useCompression) {
+                    const decompressed = uncompress(Buffer.from(reply, "base64")).then((decompressed) => decompressed.toString("utf-8"));
+                    if (cache && shouldClientCacheKey(key)) {
+                        decompressed
+                            .then((d) => {
+                                if (!resetKeys.has(key)) {
+                                    cache.set(key, d);
+                                }
 
+                                resetKeys.delete(key);
+                            })
+                            .catch(Logger.error);
+                    } else {
                         resetKeys.delete(key);
-                    }).catch(Logger.error);
+                    }
+
+                    return decompressed;
                 } else {
+                    if (cache && shouldClientCacheKey(key)) {
+                        if (!resetKeys.has(key)) {
+                            cache.set(key, reply);
+                        }
+                    }
+
+                    resetKeys.delete(key);
+                    return reply;
+                }
+            })
+            .finally(() => {
+                if (activeRequestPromises[key as string] === request) {
+                    delete activeRequestPromises[key as string];
                     resetKeys.delete(key);
                 }
-
-                return decompressed;
-            } else {
-                if (cache && shouldClientCacheKey(key)) {
-                    if (!resetKeys.has(key)) {
-                        cache.set(key, reply);
-                    }
-                }
-
-                resetKeys.delete(key);
-                return reply;
-            }
-        }).finally(() => {
-            if (activeRequestPromises[key as string] === request) {
-                delete activeRequestPromises[key as string];
-                resetKeys.delete(key);
-            }
-        });
+            });
 
         activeRequestPromises[key as string] = request;
 
@@ -170,7 +178,7 @@ if (config.redis?.enabled) {
 
         if (config.redis.useCompression) {
             return compress(Buffer.from(value as string, "utf-8")).then((compressed) =>
-                exportClient.set(createKeyName(key), compressed.toString("base64"), options)
+                exportClient.set(createKeyName(key), compressed.toString("base64"), options),
             );
         } else {
             return exportClient.set(createKeyName(key), value, options);
@@ -183,7 +191,7 @@ if (config.redis?.enabled) {
 
         if (config.redis.useCompression) {
             return compress(Buffer.from(value as string, "utf-8")).then((compressed) =>
-                exportClient.setEx(createKeyName(key), seconds, compressed.toString("base64"))
+                exportClient.setEx(createKeyName(key), seconds, compressed.toString("base64")),
             );
         } else {
             return exportClient.setEx(createKeyName(key), seconds, value);
@@ -244,53 +252,62 @@ if (config.redis?.enabled) {
 
     const get = client.get.bind(client);
     const getRead = readClient?.get?.bind(readClient);
-    exportClient.get = (key) => new Promise((resolve, reject) => {
-        if (config.redis.maxConnections && activeRequests > config.redis.maxConnections) {
-            reject(new TooManyActiveConnectionsError(`Too many active requests in general: ${activeRequests} over ${config.redis.maxConnections}`));
-            return;
-        }
-
-        // For tracking
-        if (!shouldClientCacheKey(key)) memoryCacheUncachedMisses++;
-
-        const start = Date.now();
-        activeRequests++;
-
-        const shouldUseTimeout = config.redis.getTimeout && db.shouldUseRedisTimeout();
-        const timeout = shouldUseTimeout ? setTimeout(() => reject(), config.redis.getTimeout) : null;
-        const chosenGet = pickChoice(get, getRead);
-        chosenGet(key).then((reply) => {
-            if (timeout !== null) clearTimeout(timeout);
-
-            activeRequests--;
-            resolve(reply);
-
-            const responseTime = Date.now() - start;
-            readResponseTime.push(responseTime);
-            if (readResponseTime.length > maxStoredTimes) readResponseTime.shift();
-            if (config.redis.stopWritingAfterResponseTime
-                    && responseTime > config.redis.stopWritingAfterResponseTime) {
-                Logger.error(`Hit response time limit at ${responseTime}ms`);
-                lastResponseTimeLimit = Date.now();
-            }
-        }).catch((err) => {
-            if (chosenGet === get || chosenGet === cacheClient?.get) {
-                lastClientFail = Date.now();
-            } else {
-                lastReadFail = Date.now();
+    exportClient.get = (key) =>
+        new Promise((resolve, reject) => {
+            if (config.redis.maxConnections && activeRequests > config.redis.maxConnections) {
+                reject(
+                    new TooManyActiveConnectionsError(
+                        `Too many active requests in general: ${activeRequests} over ${config.redis.maxConnections}`,
+                    ),
+                );
+                return;
             }
 
-            activeRequests--;
-            reject(err);
+            // For tracking
+            if (!shouldClientCacheKey(key)) memoryCacheUncachedMisses++;
+
+            const start = Date.now();
+            activeRequests++;
+
+            const shouldUseTimeout = config.redis.getTimeout && db.shouldUseRedisTimeout();
+            const timeout = shouldUseTimeout ? setTimeout(() => reject(), config.redis.getTimeout) : null;
+            const chosenGet = pickChoice(get, getRead);
+            chosenGet(key)
+                .then((reply) => {
+                    if (timeout !== null) clearTimeout(timeout);
+
+                    activeRequests--;
+                    resolve(reply);
+
+                    const responseTime = Date.now() - start;
+                    readResponseTime.push(responseTime);
+                    if (readResponseTime.length > maxStoredTimes) readResponseTime.shift();
+                    if (config.redis.stopWritingAfterResponseTime && responseTime > config.redis.stopWritingAfterResponseTime) {
+                        Logger.error(`Hit response time limit at ${responseTime}ms`);
+                        lastResponseTimeLimit = Date.now();
+                    }
+                })
+                .catch((err) => {
+                    if (chosenGet === get || chosenGet === cacheClient?.get) {
+                        lastClientFail = Date.now();
+                    } else {
+                        lastReadFail = Date.now();
+                    }
+
+                    activeRequests--;
+                    reject(err);
+                });
         });
-    });
 
     const setFun = <T extends Array<any>>(func: (...args: T) => Promise<string>, params: T): Promise<string> =>
         new Promise((resolve, reject) => {
-            if ((config.redis.maxWriteConnections && activeRequests > config.redis.maxWriteConnections)
-                || (config.redis.responseTimePause
-                        && Date.now() - lastResponseTimeLimit < config.redis.responseTimePause)) {
-                reject(`Too many active requests to write due to ${activeRequests} requests and ${Date.now() - lastResponseTimeLimit}ms since last limit. ${(db as Postgres)?.getStats?.()?.activeRequests} active db requests with ${(db as Postgres)?.getStats?.()?.avgReadTime}ms`);
+            if (
+                (config.redis.maxWriteConnections && activeRequests > config.redis.maxWriteConnections) ||
+                (config.redis.responseTimePause && Date.now() - lastResponseTimeLimit < config.redis.responseTimePause)
+            ) {
+                reject(
+                    `Too many active requests to write due to ${activeRequests} requests and ${Date.now() - lastResponseTimeLimit}ms since last limit. ${(db as Postgres)?.getStats?.()?.activeRequests} active db requests with ${(db as Postgres)?.getStats?.()?.avgReadTime}ms`,
+                );
                 return;
             }
 
@@ -298,34 +315,39 @@ if (config.redis?.enabled) {
             activeRequests++;
             writeRequests++;
 
-            func(...params).then((reply) => {
-                activeRequests--;
-                writeRequests--;
-                resolve(reply);
+            func(...params)
+                .then((reply) => {
+                    activeRequests--;
+                    writeRequests--;
+                    resolve(reply);
 
-                writeResponseTime.push(Date.now() - start);
-                if (writeResponseTime.length > maxStoredTimes) writeResponseTime.shift();
-            }).catch((err) => {
-                activeRequests--;
-                writeRequests--;
-                reject(err);
-            });
+                    writeResponseTime.push(Date.now() - start);
+                    if (writeResponseTime.length > maxStoredTimes) writeResponseTime.shift();
+                })
+                .catch((err) => {
+                    activeRequests--;
+                    writeRequests--;
+                    reject(err);
+                });
         });
 
     const set = client.set.bind(client);
     const setEx = client.setEx.bind(client);
     exportClient.set = (key, value, options) => setFun(set, [key, value, options]);
     exportClient.setEx = (key, seconds, value) => setFun(setEx, [key, seconds, value]);
-    exportClient.increment = (key) => new Promise((resolve, reject) =>
-        void client.multi()
-            .incr(key)
-            .expire(key, 60)
-            .exec()
-            .then((reply) => resolve(reply))
-            .catch((err) => reject(err))
-    );
+    exportClient.increment = (key) =>
+        new Promise(
+            (resolve, reject) =>
+                void client
+                    .multi()
+                    .incr(key)
+                    .expire(key, 60)
+                    .exec()
+                    .then((reply) => resolve(reply))
+                    .catch((err) => reject(err)),
+        );
     /* istanbul ignore next */
-    client.on("error", function(error) {
+    client.on("error", function (error) {
         lastClientFail = Date.now();
         Logger.error(`Redis Error: ${error}`);
     });
@@ -334,7 +356,7 @@ if (config.redis?.enabled) {
         Logger.info("Redis: trying to reconnect");
     });
     /* istanbul ignore next */
-    readClient?.on("error", function(error) {
+    readClient?.on("error", function (error) {
         lastReadFail = Date.now();
         Logger.error(`Redis Read-Only Error: ${error}`);
     });
@@ -358,7 +380,7 @@ if (config.redis?.enabled) {
             Logger.info("Redis cache client: trying to reconnect");
             cache?.clear();
 
-            if (cacheClient.isOpen) void cacheClient.disconnect().catch(error => Logger.error(error));
+            if (cacheClient.isOpen) void cacheClient.disconnect().catch((error) => Logger.error(error));
             setTimeout(() => createCacheClient(), 1000);
         });
 
@@ -370,10 +392,12 @@ if (config.redis?.enabled) {
                 await setupCacheClientListener(cacheClient as RedisClientType, cache);
                 await Promise.all([
                     setupCacheClientTracking(client as RedisClientType, cacheClient as RedisClientType),
-                    setupCacheClientTracking(readClient as RedisClientType, cacheClient as RedisClientType)
+                    setupCacheClientTracking(readClient as RedisClientType, cacheClient as RedisClientType),
                 ]);
                 cache?.clear();
-            } catch (error) { Logger.error(error); }
+            } catch (error) {
+                Logger.error(error);
+            }
         });
 
         void cacheClient.connect();
@@ -384,13 +408,17 @@ if (config.redis?.enabled) {
 
         client.on("ready", () => {
             if (cacheClient.isReady) {
-                void setupCacheClientTracking(client as RedisClientType, cacheClient as RedisClientType).catch(error => Logger.error(error));
+                void setupCacheClientTracking(client as RedisClientType, cacheClient as RedisClientType).catch((error) =>
+                    Logger.error(error),
+                );
             }
         });
 
         readClient?.on("ready", () => {
             if (cacheClient.isReady) {
-                void setupCacheClientTracking(readClient as RedisClientType, cacheClient as RedisClientType).catch(error => Logger.error(error));
+                void setupCacheClientTracking(readClient as RedisClientType, cacheClient as RedisClientType).catch((error) =>
+                    Logger.error(error),
+                );
             }
         });
     }
@@ -400,8 +428,7 @@ function pickChoice<T>(client: T, readClient: T): T {
     const readAvailable = !!readClient;
     const ignoreReadDueToFailure = lastReadFail > Date.now() - 1000 * 30;
     const readDueToFailure = lastClientFail > Date.now() - 1000 * 30;
-    if (readAvailable && !ignoreReadDueToFailure && (readDueToFailure ||
-            Math.random() > 1 / (config.redisRead?.weight + 1))) {
+    if (readAvailable && !ignoreReadDueToFailure && (readDueToFailure || Math.random() > 1 / (config.redisRead?.weight + 1))) {
         return readClient;
     } else {
         return client;
@@ -419,43 +446,41 @@ export function getRedisStats(): RedisStats {
         memoryCacheLength: cache?.size ?? 0,
         memoryCacheSize: cache?.calculatedSize ?? 0,
         lastInvalidation,
-        lastInvalidationMessage
+        lastInvalidationMessage,
     };
 }
 
-async function setupCacheClientListener(cacheClient: RedisClientType,
-    cache: LRUCache<RedisCommandArgument, string>) {
-
+async function setupCacheClientListener(cacheClient: RedisClientType, cache: LRUCache<RedisCommandArgument, string>) {
     if (!config.redis.dragonflyMode) {
         cacheConnectionClientId = String(await cacheClient.clientId());
     }
 
-    cacheClient.subscribe("__redis__:invalidate", (message) => {
-        if (message) {
-            lastInvalidationMessage = Date.now();
+    cacheClient
+        .subscribe("__redis__:invalidate", (message) => {
+            if (message) {
+                lastInvalidationMessage = Date.now();
 
-            const keys = Buffer.isBuffer(message) ? [message.toString()] : message;
-            for (let key of keys) {
-                if (config.redis.useCompression) key = key.replace(/\.c$/, "");
+                const keys = Buffer.isBuffer(message) ? [message.toString()] : message;
+                for (let key of keys) {
+                    if (config.redis.useCompression) key = key.replace(/\.c$/, "");
 
-                if (cache.delete(key)) {
-                    lastInvalidation = Date.now();
-                }
+                    if (cache.delete(key)) {
+                        lastInvalidation = Date.now();
+                    }
 
-                ttlCache.delete(key);
+                    ttlCache.delete(key);
 
-                // To tell it to not save the result of this currently running request
-                if (key && activeRequestPromises[key] !== undefined) {
-                    resetKeys.add(key);
+                    // To tell it to not save the result of this currently running request
+                    if (key && activeRequestPromises[key] !== undefined) {
+                        resetKeys.add(key);
+                    }
                 }
             }
-        }
-    }).catch(Logger.error);
+        })
+        .catch(Logger.error);
 }
 
-async function setupCacheClientTracking(client: RedisClientType,
-    cacheClient: RedisClientType) {
-
+async function setupCacheClientTracking(client: RedisClientType, cacheClient: RedisClientType) {
     if (!client || !cacheClient.isReady || !cacheConnectionClientId || config.redis.dragonflyMode) return;
 
     await client.sendCommand(["CLIENT", "TRACKING", "ON", "REDIRECT", cacheConnectionClientId, "BCAST"]);

@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Page } from "@playwright/test";
 
 /** Exercise the legacy switch without changing engine configuration directly. */
 export async function toggleRuleEngine(page: Page): Promise<void> {

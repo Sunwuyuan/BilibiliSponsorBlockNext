@@ -40,7 +40,7 @@ class SubmissionNotice {
                 callback={callback}
                 ref={this.noticeRef}
                 closeListener={() => this.close(false)}
-            />
+            />,
         );
     }
 

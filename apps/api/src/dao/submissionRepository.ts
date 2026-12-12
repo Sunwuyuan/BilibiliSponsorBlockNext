@@ -28,19 +28,26 @@ export function findActiveSubmissionWarnings(userID: HashedUserID, issuedAfter: 
         `SELECT "reason" FROM "warnings"
         WHERE "userID" = ? AND "issueTime" > ? AND enabled = 1 AND type = 0
         ORDER BY "issueTime" DESC`,
-        [userID, issuedAfter]
+        [userID, issuedAfter],
     ) as Promise<{ reason: string }[]>;
 }
 
-export function findUserSubmittedTimes(userID: HashedUserID, videoID: VideoID, cid: string, service: Service): Promise<{
-    startTime: string;
-    endTime: string;
-}[]> {
+export function findUserSubmittedTimes(
+    userID: HashedUserID,
+    videoID: VideoID,
+    cid: string,
+    service: Service,
+): Promise<
+    {
+        startTime: string;
+        endTime: string;
+    }[]
+> {
     return db.prepare(
         "all",
         `SELECT "startTime", "endTime" FROM "sponsorTimes"
         WHERE "userID" = ? AND "videoID" = ? AND "cid" = ? AND "service" = ? AND "votes" > -1 AND "category" != 'padding' AND "hidden" = 0`,
-        [userID, videoID, cid, service]
+        [userID, videoID, cid, service],
     ) as Promise<{ startTime: string; endTime: string }[]>;
 }
 
@@ -52,14 +59,14 @@ export function findDuplicateSegment(
     endTime: number,
     category: Category,
     actionType: ActionType,
-    description: string
+    description: string,
 ): Promise<{ UUID: SegmentUUID }> {
     return db.prepare(
         "get",
         `SELECT "UUID" FROM "sponsorTimes" WHERE "startTime" = ? AND "endTime" = ?
         AND "category" = ? AND "actionType" = ? AND "description" = ?
         AND "videoID" = ? AND "service" = ? AND "cid" = ?`,
-        [startTime, endTime, category, actionType, description, videoID, service, cid]
+        [startTime, endTime, category, actionType, description, videoID, service, cid],
     ) as Promise<{ UUID: SegmentUUID }>;
 }
 
@@ -87,7 +94,7 @@ export function insertSubmittedSegment(segment: SubmittedSegmentRow, connection:
             segment.hashedVideoID,
             segment.userAgent,
             segment.description,
-        ]
+        ],
     ) as Promise<void>;
 }
 
@@ -97,11 +104,11 @@ export function insertPrivateSubmission(
     hashedIP: HashedIP,
     timeSubmitted: number,
     service: Service,
-    connection: QueryExecutor = privateDB
+    connection: QueryExecutor = privateDB,
 ): Promise<void> {
     return connection.prepare(
         "run",
         `INSERT INTO private."sponsorTimes" ("videoID", "cid", "hashedIP", "timeSubmitted", "service") VALUES(?, ?, ?, ?, ?)`,
-        [videoID, cid, hashedIP, timeSubmitted, service]
+        [videoID, cid, hashedIP, timeSubmitted, service],
     ) as Promise<void>;
 }

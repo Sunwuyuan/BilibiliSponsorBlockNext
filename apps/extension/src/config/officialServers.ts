@@ -30,8 +30,12 @@ export function normalizeOfficialServers(config: OfficialServers): OfficialServe
 export function normalizeServerPreferences(preferences: ServerPreferences): ServerPreferences {
     const primary = preferences.primary === null ? null : normalizeServerAddress(preferences.primary);
     const added = [...new Set(preferences.added.map(normalizeServerAddress))];
-    if (primary === preferences.primary && added.length === preferences.added.length &&
-        added.every((address, index) => address === preferences.added[index])) return preferences;
+    if (
+        primary === preferences.primary &&
+        added.length === preferences.added.length &&
+        added.every((address, index) => address === preferences.added[index])
+    )
+        return preferences;
     return { ...preferences, primary, added };
 }
 
@@ -55,20 +59,41 @@ export function isOfficialServers(value: unknown): value is OfficialServers {
         if (typeof address !== "string" || address.length > 2048) return false;
         try {
             const url = new URL(address);
-            return ["https:", "http:"].includes(url.protocol) && !url.username && !url.password &&
-                !url.search && !url.hash && normalizeServerAddress(address) === url.origin;
-        } catch { return false; }
+            return (
+                ["https:", "http:"].includes(url.protocol) &&
+                !url.username &&
+                !url.password &&
+                !url.search &&
+                !url.hash &&
+                normalizeServerAddress(address) === url.origin
+            );
+        } catch {
+            return false;
+        }
     };
     if (!value || typeof value !== "object") return false;
     const config = value as OfficialServers;
-    if ("primary" in config || !Number.isSafeInteger(config.version) || config.version < 1 ||
-        !Array.isArray(config.nodes) || config.nodes.length > 32) return false;
+    if (
+        "primary" in config ||
+        !Number.isSafeInteger(config.version) ||
+        config.version < 1 ||
+        !Array.isArray(config.nodes) ||
+        config.nodes.length > 32
+    )
+        return false;
     const ids = new Set<string>();
     const addresses = new Set<string>();
     return config.nodes.every((node) => {
-        if (!node || typeof node.id !== "string" || !/^[\w-]{1,64}$/.test(node.id) || ids.has(node.id) ||
-            !validAddress(node.address) || addresses.has(normalizeServerAddress(node.address)) ||
-            !["primary", "alias", "mirror"].includes(node.kind)) return false;
+        if (
+            !node ||
+            typeof node.id !== "string" ||
+            !/^[\w-]{1,64}$/.test(node.id) ||
+            ids.has(node.id) ||
+            !validAddress(node.address) ||
+            addresses.has(normalizeServerAddress(node.address)) ||
+            !["primary", "alias", "mirror"].includes(node.kind)
+        )
+            return false;
         ids.add(node.id);
         addresses.add(normalizeServerAddress(node.address));
         return true;
@@ -92,31 +117,42 @@ const LEGACY_SERVERS_0160 = [
 /** Old storage has no provenance. Recognize historical nodes, preserve other addresses. */
 export function migrateServerPreferences(primary: string, mirrors: string[], configured: boolean): ServerPreferences {
     primary = normalizeServerAddress(primary);
-    const officialPrimary = primary === builtinServers.nodes[0]?.address || ["https://www.bsbsb.top", "https://bsbsb.top"].includes(primary);
+    const officialPrimary =
+        primary === builtinServers.nodes[0]?.address ||
+        ["https://www.bsbsb.top", "https://bsbsb.top"].includes(primary);
     const known = new Map<string, { id: string; address: string }>();
     for (const node of LEGACY_SERVERS_0160) {
         for (const address of node.spellings) known.set(address, node);
     }
     const normalized = mirrors.map(normalizeServerAddress);
-    const legacyDefault = officialPrimary && (!configured ||
-        (normalized.length === 1 && normalized[0] === "http://103.236.70.57:9876"));
+    const legacyDefault =
+        officialPrimary && (!configured || (normalized.length === 1 && normalized[0] === "http://103.236.70.57:9876"));
     return {
         migratedFrom: "0.16.0",
-        primary: officialPrimary ? null : known.get(primary)?.address ?? primary,
+        primary: officialPrimary ? null : (known.get(primary)?.address ?? primary),
         followOfficial: officialPrimary,
-        excludedIds: legacyDefault ? [] : LEGACY_SERVERS_0160
-            .filter((node) => !normalized.some((address) => known.get(address)?.id === node.id)).map((node) => node.id),
-        added: configured ? normalized.filter((address) => !officialPrimary || !known.has(address))
-            .map((address) => known.get(address)?.address ?? address) : [],
+        excludedIds: legacyDefault
+            ? []
+            : LEGACY_SERVERS_0160.filter(
+                  (node) => !normalized.some((address) => known.get(address)?.id === node.id),
+              ).map((node) => node.id),
+        added: configured
+            ? normalized
+                  .filter((address) => !officialPrimary || !known.has(address))
+                  .map((address) => known.get(address)?.address ?? address)
+            : [],
     };
 }
 
 export function resolveServers(official: OfficialServers, preferences: ServerPreferences) {
-    const officialAddresses = official.nodes.filter((node) => !preferences.excludedIds.includes(node.id))
+    const officialAddresses = official.nodes
+        .filter((node) => !preferences.excludedIds.includes(node.id))
         .map((node) => normalizeServerAddress(node.address));
-    const primary = preferences.primary === null ? officialAddresses[0] ?? "" : normalizeServerAddress(preferences.primary);
+    const primary =
+        preferences.primary === null ? (officialAddresses[0] ?? "") : normalizeServerAddress(preferences.primary);
     const automatic = preferences.followOfficial ? officialAddresses : [];
-    const mirrors = [...new Set([...automatic, ...preferences.added].map(normalizeServerAddress))]
-        .filter((address) => address !== normalizeServerAddress(primary));
+    const mirrors = [...new Set([...automatic, ...preferences.added].map(normalizeServerAddress))].filter(
+        (address) => address !== normalizeServerAddress(primary),
+    );
     return { primary, mirrors };
 }

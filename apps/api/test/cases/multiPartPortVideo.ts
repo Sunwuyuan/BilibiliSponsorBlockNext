@@ -18,7 +18,11 @@ describe("multiPartPortVideo", () => {
 
     it("hides the port binding rather than an unrelated segment with the same UUID", async () => {
         await insert("multipart-port", "1", 100, 1);
-        await db.prepare("run", `INSERT INTO "portVideo" ("UUID", "bvID", "cid", "ytbID", "userID", "timeSubmitted", "biliDuration", "ytbDuration", "hidden", "votes", "locked", "hashedBvID") VALUES('multipart-port', ?, '1', 'ytb', 'user', 1, 100, 100, 0, 0, 0, ?)`, [videoID, getHash(videoID, 1)]);
+        await db.prepare(
+            "run",
+            `INSERT INTO "portVideo" ("UUID", "bvID", "cid", "ytbID", "userID", "timeSubmitted", "biliDuration", "ytbDuration", "hidden", "votes", "locked", "hashedBvID") VALUES('multipart-port', ?, '1', 'ytb', 'user', 1, 100, 100, 0, 0, 0, ?)`,
+            [videoID, getHash(videoID, 1)],
+        );
         await hidePortVideoByUUID("multipart-port", videoID);
         const port = await db.prepare("get", `SELECT "hidden" FROM "portVideo" WHERE "UUID" = 'multipart-port'`);
         const segment = await db.prepare("get", `SELECT "hidden" FROM "sponsorTimes" WHERE "UUID" = 'multipart-port'`);
@@ -30,9 +34,12 @@ describe("multiPartPortVideo", () => {
         const duration = 100 as SubmissionInput["videoDuration"];
         assert.notStrictEqual(
             getMatchVideoUUID(videoID, videoID, getHash(userID), duration, duration, 1, "1"),
-            getMatchVideoUUID(videoID, videoID, getHash(userID), duration, duration, 1, "2")
+            getMatchVideoUUID(videoID, videoID, getHash(userID), duration, duration, 1, "2"),
         );
-        assert.notStrictEqual(getPortSegmentUUID(videoID, videoID, "ytb-segment", 1, "1"), getPortSegmentUUID(videoID, videoID, "ytb-segment", 1, "2"));
+        assert.notStrictEqual(
+            getPortSegmentUUID(videoID, videoID, "ytb-segment", 1, "1"),
+            getPortSegmentUUID(videoID, videoID, "ytb-segment", 1, "2"),
+        );
     });
 
     it("releases the port submission lock on missing or wrong cid", async () => {
@@ -46,7 +53,11 @@ describe("multiPartPortVideo", () => {
             sinon.assert.calledOnce(unlock);
             assert.strictEqual((await client.post("/api/portVideo", { ...body, cid: "9" })).status, 400);
             sinon.assert.calledTwice(unlock);
-        } finally { youtube.restore(); duration.restore(); lock.restore(); }
+        } finally {
+            youtube.restore();
+            duration.restore();
+            lock.restore();
+        }
     });
 
     it("looks up the port binding for the requested cid", async () => {
@@ -59,6 +70,8 @@ describe("multiPartPortVideo", () => {
             assert.strictEqual(response.status, 200);
             assert.strictEqual(response.data.UUID, "second-binding");
             assert.strictEqual((await client.get("/api/portVideo", { params: { videoID: "BV1xx411c7mD", cid: "3" } })).status, 404);
-        } finally { bindings.restore(); }
+        } finally {
+            bindings.restore();
+        }
     });
 });

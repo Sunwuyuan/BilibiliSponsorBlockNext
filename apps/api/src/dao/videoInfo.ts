@@ -15,7 +15,7 @@ export async function saveVideoInfo(biliVideoDetail: VideoDetail) {
                 page?.page || 0,
                 page?.part || "",
                 biliVideoDetail?.published || 0,
-            ]
+            ],
         );
     }
 }

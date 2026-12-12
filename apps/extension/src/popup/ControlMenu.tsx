@@ -38,11 +38,13 @@ class ControlMenu extends React.Component<ControlMenuProps, ControlMenuState> {
 
     async whitelistChannel() {
         //get the channel info
-        const response = (await this.props.sendTabMessageAsync({ message: "getChannelInfo" })) as import("../messageTypes").GetChannelInfoResponse;
+        const response = (await this.props.sendTabMessageAsync({
+            message: "getChannelInfo",
+        })) as import("../messageTypes").GetChannelInfoResponse;
         if (!response.channelID) {
             this.props.messageApi.error(
                 chrome.i18n.getMessage("channelDataNotFound") +
-                    " https://github.com/hanydd/BilibiliSponsorBlock/issues/1"
+                    " https://github.com/hanydd/BilibiliSponsorBlock/issues/1",
             );
             return;
         }
@@ -83,7 +85,7 @@ class ControlMenu extends React.Component<ControlMenuProps, ControlMenuState> {
         }
 
         //remove this channel
-        const index = whitelistedChannels.findIndex(ch => ch.id === response.channelID);
+        const index = whitelistedChannels.findIndex((ch) => ch.id === response.channelID);
         if (index !== -1) {
             whitelistedChannels.splice(index, 1);
         }
@@ -132,7 +134,7 @@ class ControlMenu extends React.Component<ControlMenuProps, ControlMenuState> {
 
                         <span>
                             {chrome.i18n.getMessage(
-                                this.state.hasWhiteListed ? "removeFromWhitelist" : "whitelistChannel"
+                                this.state.hasWhiteListed ? "removeFromWhitelist" : "whitelistChannel",
                             )}
                         </span>
                     </label>

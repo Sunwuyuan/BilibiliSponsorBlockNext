@@ -20,7 +20,7 @@ export async function setMessageNotice(darkTheme: boolean = false) {
     root.render(
         <ConfigProvider theme={{ algorithm: darkTheme ? theme.darkAlgorithm : theme.defaultAlgorithm }}>
             <MessageApp />
-        </ConfigProvider>
+        </ConfigProvider>,
     );
     document.body.appendChild(container);
 }

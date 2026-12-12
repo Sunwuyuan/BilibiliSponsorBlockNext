@@ -76,14 +76,14 @@ export function setupVideoModule() {
         const navigationListener = (e) =>
             void handleRouteChange(
                 (e as unknown as Record<string, Record<string, string>>).destination.url,
-                "utils/video.navigation"
+                "utils/video.navigation",
             );
         (window as unknown as { navigation: EventTarget }).navigation.addEventListener("navigate", navigationListener);
 
         addCleanupListener(() => {
             (window as unknown as { navigation: EventTarget }).navigation.removeEventListener(
                 "navigate",
-                navigationListener
+                navigationListener,
             );
         });
     }
@@ -120,14 +120,11 @@ export async function checkVideoIDChange(): Promise<boolean> {
 async function handleRouteChange(url: string, source: string): Promise<boolean> {
     const nextPageType = updatePageContext(url, source);
 
-    return await videoIDChange(
-        await getBilibiliVideoID(url),
-        {
-            url,
-            clearVideoOnNull: !pageTypeSupportsVideoID(nextPageType),
-            source,
-        }
-    );
+    return await videoIDChange(await getBilibiliVideoID(url), {
+        url,
+        clearVideoOnNull: !pageTypeSupportsVideoID(nextPageType),
+        source,
+    });
 }
 
 async function videoIDChange(id: NewVideoID | null, options: VideoIDChangeOptions = {}): Promise<boolean> {
@@ -155,7 +152,11 @@ async function videoIDChange(id: NewVideoID | null, options: VideoIDChangeOption
 
     // Refresh content even when ID didn't change (e.g. URL params removed) so segments/UI update
     if ([PageType.Festival, PageType.Anime].includes(getPageType())) {
-        getContentApp().bus.emit(CONTENT_EVENTS.VIDEO_ID_CHANGED, { videoID: id }, { source: "utils/video.videoIDChange.refresh" });
+        getContentApp().bus.emit(
+            CONTENT_EVENTS.VIDEO_ID_CHANGED,
+            { videoID: id },
+            { source: "utils/video.videoIDChange.refresh" },
+        );
     }
     // Element replacement/visibility is handled separately from video identity.
     if (videoID === id) {
@@ -203,7 +204,11 @@ async function videoIDChange(id: NewVideoID | null, options: VideoIDChangeOption
 }
 
 function resetValues() {
-    getContentApp().bus.emit(CONTENT_EVENTS.VIDEO_RESET_REQUESTED, { reason: "videoIDChange" }, { source: "utils/video.resetValues" });
+    getContentApp().bus.emit(
+        CONTENT_EVENTS.VIDEO_RESET_REQUESTED,
+        { reason: "videoIDChange" },
+        { source: "utils/video.resetValues" },
+    );
 
     videoID = null;
     channelIDInfo = {
@@ -217,7 +222,7 @@ function resetValues() {
             type: "sb-reset-media-session-link",
             videoID: null,
         },
-        "/"
+        "/",
     );
 }
 
@@ -265,7 +270,7 @@ export async function whitelistCheck() {
     getContentApp().bus.emit(
         CONTENT_EVENTS.VIDEO_CHANNEL_RESOLVED,
         { channelIDInfo },
-        { source: "utils/video.whitelistCheck" }
+        { source: "utils/video.whitelistCheck" },
     );
 }
 
@@ -349,7 +354,7 @@ function setPageContext(nextPageType: PageType, url: string, source: string): Pa
                     url: pageUrl,
                     previousUrl,
                 },
-                { source }
+                { source },
             );
         } catch (error) {
             // Content app may not exist in isolated unit tests or very early module evaluation.
@@ -416,7 +421,7 @@ async function refreshVideoAttachments(trigger = "unknown"): Promise<void> {
     getContentApp().bus.emit(
         CONTENT_EVENTS.VIDEO_ELEMENT_CHANGED,
         { video },
-        { source: "utils/video.refreshVideoAttachments" }
+        { source: "utils/video.refreshVideoAttachments" },
     );
     waitingForVideoListeners.forEach((l) => l(newVideo));
     waitingForVideoListeners.length = 0;
@@ -434,8 +439,8 @@ async function refreshVideoAttachments(trigger = "unknown"): Promise<void> {
                 () => e,
                 undefined,
                 undefined,
-                (e) => e.getAttribute("href") !== embedLastUrl && !!e.getAttribute("href") && !!e.textContent
-            )
+                (e) => e.getAttribute("href") !== embedLastUrl && !!e.getAttribute("href") && !!e.textContent,
+            ),
         );
 
         void waiting.catch(() => (waitingForEmbed = false));
@@ -489,7 +494,10 @@ function windowListenerHandler(event: MessageEvent): void {
 
 function addPageListeners(): void {
     const manifest = chrome.runtime.getManifest();
-    if (manifest.manifest_version === 2 && !manifest.content_scripts?.some(script => script.js?.includes("js/document.js"))) {
+    if (
+        manifest.manifest_version === 2 &&
+        !manifest.content_scripts?.some((script) => script.js?.includes("js/document.js"))
+    ) {
         injectDocumentScript();
     }
 

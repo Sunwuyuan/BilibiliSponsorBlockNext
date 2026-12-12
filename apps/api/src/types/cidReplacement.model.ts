@@ -132,9 +132,15 @@ export interface SemanticSkipEvidence {
     thirds: number[];
     strictAnchors: number;
     maximumOffset: number;
-    boundaries: { time: number; bracketed: boolean; gap: number; exteriorAnchors: number;
-        before: { oldTime: number; newTime: number } | null; after: { oldTime: number; newTime: number } | null;
-        crossings: { oldTime: number; newTime: number }[] }[];
+    boundaries: {
+        time: number;
+        bracketed: boolean;
+        gap: number;
+        exteriorAnchors: number;
+        before: { oldTime: number; newTime: number } | null;
+        after: { oldTime: number; newTime: number } | null;
+        crossings: { oldTime: number; newTime: number }[];
+    }[];
 }
 
 export interface CidReplacement {

@@ -53,7 +53,7 @@ class SelectorComponent extends React.Component<SelectorProps, SelectorState> {
                     key={option.label}
                 >
                     {option.label}
-                </div>
+                </div>,
             );
         }
 

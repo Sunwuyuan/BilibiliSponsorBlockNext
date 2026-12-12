@@ -91,7 +91,8 @@ class SkipNoticeStack {
 
     constructor(private player: HTMLElement) {
         this.host.className = "sponsorSkipStack";
-        for (const [name, duration] of Object.entries(stackMotion)) this.host.style.setProperty(`--sb-${name}-duration`, `${duration}ms`);
+        for (const [name, duration] of Object.entries(stackMotion))
+            this.host.style.setProperty(`--sb-${name}-duration`, `${duration}ms`);
         this.body.className = "sponsorSkipStackBody";
         this.host.append(this.body);
         player.prepend(this.host);
@@ -113,11 +114,18 @@ class SkipNoticeStack {
         this.host.addEventListener("click", (event) => {
             if ((event.target as Element).closest(".sponsorSkipStackCount")) this.review(event.detail === 0);
         });
-        this.disposeSurfaces = observePlayerSurfaces(surface => {
-            const doc = surface.document, win = surface.window;
-            const up = () => { if (this.player.ownerDocument === doc) this.up(); };
-            const blur = () => { if (this.player.ownerDocument === doc) this.blur(); };
-            const focus = () => { if (this.player.ownerDocument === doc) this.windowFocus(); };
+        this.disposeSurfaces = observePlayerSurfaces((surface) => {
+            const doc = surface.document,
+                win = surface.window;
+            const up = () => {
+                if (this.player.ownerDocument === doc) this.up();
+            };
+            const blur = () => {
+                if (this.player.ownerDocument === doc) this.blur();
+            };
+            const focus = () => {
+                if (this.player.ownerDocument === doc) this.windowFocus();
+            };
             doc.addEventListener("pointerup", up);
             win.addEventListener("blur", blur);
             win.addEventListener("focus", focus);
@@ -150,7 +158,9 @@ class SkipNoticeStack {
     }
 
     private duration(milliseconds: number): number {
-        return getPlayerSurface(this.player).window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : milliseconds;
+        return getPlayerSurface(this.player).window.matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? 0
+            : milliseconds;
     }
 
     add(card: StackCard, wrapper: HTMLElement): () => void {
@@ -159,7 +169,12 @@ class SkipNoticeStack {
             defaultExpanded: card.expanded,
             header: card.element.querySelector(".sponsorSkipStackHeader"),
             detail: card.element.querySelector(".sponsorSkipStackDetailInner"),
-            gap: 0, offset: 0, visible: false, positioned: false, shown: false, closing: false,
+            gap: 0,
+            offset: 0,
+            visible: false,
+            positioned: false,
+            shown: false,
+            closing: false,
         };
         // Incoming notices wait above the current working set during interaction.
         if (this.pointer || this.focus || this.busy) {
@@ -186,7 +201,9 @@ class SkipNoticeStack {
     }
 
     private lookup(target: EventTarget): Entry | undefined {
-        return target ? this.entries.find((entry) => !entry.closing && entry.element.contains(target as Node)) : undefined;
+        return target
+            ? this.entries.find((entry) => !entry.closing && entry.element.contains(target as Node))
+            : undefined;
     }
 
     private move = (event: PointerEvent): void => {
@@ -261,9 +278,10 @@ class SkipNoticeStack {
     };
 
     private updateTimer(entry: Entry): void {
-        entry.setPaused(!this.windowFocused || !entry.visible || !!this.pointer || !!this.focus || !!this.busy || this.reviewing);
+        entry.setPaused(
+            !this.windowFocused || !entry.visible || !!this.pointer || !!this.focus || !!this.busy || this.reviewing,
+        );
     }
-
 
     private focusIn = (event: FocusEvent): void => {
         if (this.pressed) return; // Pointer focus follows hover; keyboard focus pins details.
@@ -313,11 +331,21 @@ class SkipNoticeStack {
         if (this.reviewing || this.busy || this.pressed || (!this.pointer && !this.focus)) return;
         this.collapseTimer = this.later(() => {
             const protectedIndex = Math.max(this.entries.indexOf(this.pointer), this.entries.indexOf(this.focus));
-            if (protectedIndex < 0 || this.reviewing || this.busy || this.pressed || !this.player.ownerDocument.hasFocus()) return;
+            if (
+                protectedIndex < 0 ||
+                this.reviewing ||
+                this.busy ||
+                this.pressed ||
+                !this.player.ownerDocument.hasFocus()
+            )
+                return;
             this.visibleLimit = this.entries.filter((entry) => entry.visible).length;
             // Only gaps ABOVE the highest protected card may shrink. Lower gaps support its position.
             this.entries.forEach((entry, index) => {
-                if (index > protectedIndex && !entry.defaultExpanded) { entry.expanded = false; entry.gap = 0; }
+                if (index > protectedIndex && !entry.defaultExpanded) {
+                    entry.expanded = false;
+                    entry.gap = 0;
+                }
             });
             this.layout();
         }, 800);
@@ -326,7 +354,8 @@ class SkipNoticeStack {
     private detailHeight(entry: Entry): number {
         // The bottom card can grow into the space below the usual stack boundary
         // without moving its header. Only content exceeding the player needs to scroll.
-        const room = entry === this.entries[0] ? this.bottomReserve + this.below : this.available - entry.header.offsetHeight;
+        const room =
+            entry === this.entries[0] ? this.bottomReserve + this.below : this.available - entry.header.offsetHeight;
         return Math.min(entry.detail.getBoundingClientRect().height, Math.max(0, room));
     }
 
@@ -334,10 +363,15 @@ class SkipNoticeStack {
     private freeze(): void {
         const visible = this.entries.filter((entry) => entry.visible && !entry.closing);
         const win = getPlayerSurface(this.player).window;
-        const offsets = visible.map((entry) => -new DOMMatrixReadOnly(win.getComputedStyle(entry.element).transform).m42 + this.bottomInset);
+        const offsets = visible.map(
+            (entry) => -new DOMMatrixReadOnly(win.getComputedStyle(entry.element).transform).m42 + this.bottomInset,
+        );
         visible.forEach((entry, index) => {
             if (index > 0) {
-                const gap = Math.max(0, offsets[index] - offsets[index - 1] - visible[index - 1].header.offsetHeight - GAP);
+                const gap = Math.max(
+                    0,
+                    offsets[index] - offsets[index - 1] - visible[index - 1].header.offsetHeight - GAP,
+                );
                 if (Math.abs(gap - entry.gap) > 0.01) entry.expanded = false;
                 entry.gap = gap;
             }
@@ -357,13 +391,19 @@ class SkipNoticeStack {
         const firstHidden = this.entries.find((entry) => !entry.visible);
         this.layout();
         // Reveal the next real card, keeping the same card DOM and action controls.
-        if (firstHidden) this.host.scrollTop = Math.max(0,
-            this.previousHeight - this.topInset - firstHidden.offset - firstHidden.header.offsetHeight - 12);
+        if (firstHidden)
+            this.host.scrollTop = Math.max(
+                0,
+                this.previousHeight - this.topInset - firstHidden.offset - firstHidden.header.offsetHeight - 12,
+            );
         if (focusFirst) firstHidden?.header.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
     }
 
     dismiss(entry: Entry, dispose: () => void): void {
-        if (this.disposed) { dispose(); return; }
+        if (this.disposed) {
+            dispose();
+            return;
+        }
         if (entry.closing) return;
         entry.finishClose = dispose;
         this.stateAnchor = undefined;
@@ -404,7 +444,8 @@ class SkipNoticeStack {
             this.windowFocused = surface.document.hasFocus();
             this.screenObserver.disconnect();
             this.screenObserver.observe(this.player.closest(".bpx-player-container") || this.player, {
-                attributes: true, attributeFilter: ["data-screen"],
+                attributes: true,
+                attributeFilter: ["data-screen"],
             });
             this.cancel(this.collapseTimer);
             this.cancel(this.leaveTimer);
@@ -432,8 +473,11 @@ class SkipNoticeStack {
         const spacing = parseFloat(detailStyle.borderSpacing.split(" ").pop()) || 0;
         // Reserve the feedback row and one editing row before any interaction.
         // Opening editing/category controls must not move the bottom card's buttons.
-        const feedbackHeight = (feedback?.offsetHeight || 25) + spacing * 2 +
-            parseFloat(detailStyle.paddingTop) + parseFloat(detailStyle.paddingBottom);
+        const feedbackHeight =
+            (feedback?.offsetHeight || 25) +
+            spacing * 2 +
+            parseFloat(detailStyle.paddingTop) +
+            parseFloat(detailStyle.paddingBottom);
         // Feedback can replace the icon row with shorter text. Keep the reserve
         // stable throughout an interaction, including asynchronous vote responses.
         const reserve = anchor && this.bottomReserve ? this.bottomReserve : feedbackHeight * 2;
@@ -445,32 +489,42 @@ class SkipNoticeStack {
         const previousBottomInset = this.bottomInset;
         const anchorTop = anchor?.visible ? anchor.header.getBoundingClientRect().top - hostTop : undefined;
         const previousVisible = new Set(this.entries.filter((entry) => entry.visible));
-        const transforms = new Map(this.entries.map((entry) => [entry,
-            new DOMMatrixReadOnly(surface.window.getComputedStyle(entry.element).transform).m42]));
+        const transforms = new Map(
+            this.entries.map((entry) => [
+                entry,
+                new DOMMatrixReadOnly(surface.window.getComputedStyle(entry.element).transform).m42,
+            ]),
+        );
         // Keep the animation's swept area until its transition finishes. Otherwise
         // shrinking the viewport would clip a moving card before it reaches its slot.
-        const movingBounds = this.entries.filter(entry => entry.visible && entry.positioned).map(entry => {
-            const card = entry.element.getBoundingClientRect();
-            const detail = entry.element.querySelector(".sponsorSkipStackDetail").getBoundingClientRect();
-            return { top: card.top - hostTop, bottom: Math.max(card.bottom, detail.bottom) - hostTop };
-        });
+        const movingBounds = this.entries
+            .filter((entry) => entry.visible && entry.positioned)
+            .map((entry) => {
+                const card = entry.element.getBoundingClientRect();
+                const detail = entry.element.querySelector(".sponsorSkipStackDetail").getBoundingClientRect();
+                return { top: card.top - hostTop, bottom: Math.max(card.bottom, detail.bottom) - hostTop };
+            });
 
-        const measurements = this.entries.map(entry => {
+        const measurements = this.entries.map((entry) => {
             if (entry.expanded) entry.gap = this.detailHeight(entry);
             return { header: entry.header.offsetHeight, detailGap: entry.gap };
         });
         const offsets = stackOffsets(measurements, this.bottomReserve, GAP);
-        this.entries.forEach((entry, index) => { entry.offset = offsets[index]; });
+        this.entries.forEach((entry, index) => {
+            entry.offset = offsets[index];
+        });
         // Moving the scroll surface and the active card together keeps its header stationary.
         // The occupied viewport may extend below the usual control-bar boundary.
-        let origin = (this.reviewing || this.busy || this.suppressHover) ? Math.max(this.available, oldOrigin) : this.available;
+        let origin =
+            this.reviewing || this.busy || this.suppressHover ? Math.max(this.available, oldOrigin) : this.available;
         if (anchorTop !== undefined) origin = anchorTop + anchor.offset + anchor.header.offsetHeight;
         let count = 0;
         let folded = false;
         for (const entry of this.entries) {
             const protectedCard = entry === this.pointer || entry === this.focus;
             const fits = entry.offset + entry.header.offsetHeight <= origin - 20;
-            entry.visible = this.reviewing || (!folded && (protectedCard || (fits && count < this.visibleLimit))) || count === 0;
+            entry.visible =
+                this.reviewing || (!folded && (protectedCard || (fits && count < this.visibleLimit))) || count === 0;
             if (entry.visible) count++;
             else folded = true;
             entry.element.style.setProperty("--sb-detail-height", `${entry.expanded ? this.detailHeight(entry) : 0}px`);
@@ -485,16 +539,23 @@ class SkipNoticeStack {
         const hidden = this.entries.filter((entry) => !entry.visible);
         const highest = this.entries.filter((entry) => entry.visible).pop();
         const contentHeight = highest ? highest.offset + highest.header.offsetHeight + 20 : 0;
-        const height = Math.max(this.available, origin, contentHeight,
-            (this.reviewing || this.busy) ? this.previousHeight : 0);
-        const bounds = this.entries.filter(entry => entry.visible).map(entry => ({
-            top: origin - entry.offset - entry.header.offsetHeight,
-            bottom: origin - entry.offset + (entry.expanded ? this.detailHeight(entry) : 0),
-        }));
-        if (highest && hidden.length) bounds.push({
-            top: origin - highest.offset - highest.header.offsetHeight - Math.min(hidden.length, 2) * 8,
-            bottom: origin - highest.offset,
-        });
+        const height = Math.max(
+            this.available,
+            origin,
+            contentHeight,
+            this.reviewing || this.busy ? this.previousHeight : 0,
+        );
+        const bounds = this.entries
+            .filter((entry) => entry.visible)
+            .map((entry) => ({
+                top: origin - entry.offset - entry.header.offsetHeight,
+                bottom: origin - entry.offset + (entry.expanded ? this.detailHeight(entry) : 0),
+            }));
+        if (highest && hidden.length)
+            bounds.push({
+                top: origin - highest.offset - highest.header.offsetHeight - Math.min(hidden.length, 2) * 8,
+                bottom: origin - highest.offset,
+            });
         const insets = occupiedViewport(this.available, [...bounds, ...movingBounds], this.below);
         this.topInset = insets.top;
         this.bottomInset = insets.bottom;
@@ -515,12 +576,15 @@ class SkipNoticeStack {
             void this.body.offsetHeight;
             previousVisible.forEach((entry) => entry.element.style.removeProperty("transition"));
         }
-        const entering = this.entries.filter((entry) => !entry.positioned ||
-            (entry.visible && !previousVisible.has(entry) && !entry.shown));
+        const entering = this.entries.filter(
+            (entry) => !entry.positioned || (entry.visible && !previousVisible.has(entry) && !entry.shown),
+        );
         // Establish the outer slot before starting the inner downward entrance animation.
         // Otherwise its transform transitions from zero (the stack bottom) up to the slot,
         // overpowering the child's downward animation. Cards already seen simply move slots.
-        entering.forEach((entry) => { entry.element.style.transition = "none"; });
+        entering.forEach((entry) => {
+            entry.element.style.transition = "none";
+        });
         this.entries.forEach((entry) => {
             const badge = entry.element.querySelector<HTMLElement>(".sponsorSkipStackCount");
             badge.textContent = entry === highest && hidden.length ? `+${hidden.length}` : "";
@@ -533,14 +597,18 @@ class SkipNoticeStack {
                     entry.shown = true;
                     if (entry.animateArrival) {
                         entry.element.classList.add("sponsorSkipStackArriving");
-                        this.later(() => entry.element.classList.remove("sponsorSkipStackArriving"), this.duration(stackMotion.move));
+                        this.later(
+                            () => entry.element.classList.remove("sponsorSkipStackArriving"),
+                            this.duration(stackMotion.move),
+                        );
                     }
                 }
             } else {
                 const index = hidden.indexOf(entry);
                 entry.element.style.visibility = index < 2 ? "visible" : "hidden";
                 entry.element.style.clipPath = "inset(0 0 calc(100% - 10px) 0)";
-                const peekOffset = highest.offset + highest.header.offsetHeight + (index + 1) * 8 - entry.header.offsetHeight;
+                const peekOffset =
+                    highest.offset + highest.header.offsetHeight + (index + 1) * 8 - entry.header.offsetHeight;
                 entry.element.style.transform = `translateY(${this.bottomInset - peekOffset}px)`;
                 entry.element.style.setProperty("--sb-detail-height", "0px");
             }
@@ -559,7 +627,7 @@ class SkipNoticeStack {
         if (this.disposed) return;
         this.disposed = true;
         activeStacks.delete(this);
-        [...this.entries].forEach((entry) => entry.finishClose ? entry.finishClose() : entry.close());
+        [...this.entries].forEach((entry) => (entry.finishClose ? entry.finishClose() : entry.close()));
         this.timers.forEach(clearTimeout);
         this.observer.disconnect();
         this.screenObserver.disconnect();

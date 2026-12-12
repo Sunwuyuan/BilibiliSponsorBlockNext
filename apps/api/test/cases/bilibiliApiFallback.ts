@@ -57,7 +57,10 @@ describe("Bilibili API regional fallback", () => {
         assert.strictEqual(mock.history.get[0].httpsAgent, axios.defaults.httpsAgent);
         assert.strictEqual(mock.history.get[0].proxy, axios.defaults.proxy);
         assert.strictEqual(result.cid, 101);
-        assert.deepStrictEqual(mock.history.get.map((request) => request.url), [`${primaryApiURL}${viewPath}`]);
+        assert.deepStrictEqual(
+            mock.history.get.map((request) => request.url),
+            [`${primaryApiURL}${viewPath}`],
+        );
     });
 
     it("uses the fallback when the primary API returns a regional error", async () => {
@@ -72,10 +75,10 @@ describe("Bilibili API regional fallback", () => {
 
         assert.strictEqual(result.title, "Fallback");
         assert.strictEqual(result.cid, 202);
-        assert.deepStrictEqual(mock.history.get.map((request) => request.url), [
-            `${primaryApiURL}${viewPath}`,
-            `${fallbackApiURL}${viewPath}`,
-        ]);
+        assert.deepStrictEqual(
+            mock.history.get.map((request) => request.url),
+            [`${primaryApiURL}${viewPath}`, `${fallbackApiURL}${viewPath}`],
+        );
     });
 
     it("uses the fallback when the primary transport fails", async () => {
@@ -96,17 +99,14 @@ describe("Bilibili API regional fallback", () => {
         mock.onGet(`${primaryApiURL}${viewPath}`).reply(200, { code: -404, message: "primary unavailable" });
         mock.onGet(`${fallbackApiURL}${viewPath}`).reply(200, { code: -404, message: "fallback unavailable" });
 
-        await assert.rejects(
-            BilibiliAPI.getVideoDetailView(videoID),
-            (error: BilibiliApiError) => {
-                assert.ok(error instanceof BilibiliApiError);
-                assert.deepStrictEqual(error.attempts, [
-                    { route: "primary", code: -404, message: "primary unavailable" },
-                    { route: "fallback", code: -404, message: "fallback unavailable" },
-                ]);
-                return true;
-            }
-        );
+        await assert.rejects(BilibiliAPI.getVideoDetailView(videoID), (error: BilibiliApiError) => {
+            assert.ok(error instanceof BilibiliApiError);
+            assert.deepStrictEqual(error.attempts, [
+                { route: "primary", code: -404, message: "primary unavailable" },
+                { route: "fallback", code: -404, message: "fallback unavailable" },
+            ]);
+            return true;
+        });
     });
 
     it("does not retry when the fallback is disabled", async () => {
@@ -125,6 +125,9 @@ describe("Bilibili API regional fallback", () => {
         mock.reset();
         mock.onGet(`${fallbackApiURL}${viewPath}`).reply(503);
         await assert.rejects(BilibiliAPI.getVideoDetailView(videoID), BilibiliApiError);
-        assert.deepStrictEqual(mock.history.get.map((r) => r.url), [`${fallbackApiURL}${viewPath}`]);
+        assert.deepStrictEqual(
+            mock.history.get.map((r) => r.url),
+            [`${fallbackApiURL}${viewPath}`],
+        );
     });
 });

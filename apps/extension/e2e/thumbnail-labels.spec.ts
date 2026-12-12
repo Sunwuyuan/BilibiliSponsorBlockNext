@@ -24,10 +24,8 @@ test("labels native home cards without touching SSR DOM before hydration", async
     extensionPage,
 }) => {
     const labelRequests: string[] = [];
-    await routeMockVideoLabels(
-        extensionContext,
-        [{ videoID: hydratedHomeBvid, category: "sponsor" }],
-        (url) => labelRequests.push(url)
+    await routeMockVideoLabels(extensionContext, [{ videoID: hydratedHomeBvid, category: "sponsor" }], (url) =>
+        labelRequests.push(url),
     );
     await routeMockBilibiliHomePage(extensionPage, {
         hydrationDelayMs: 1_200,
@@ -61,7 +59,7 @@ test("keeps native labels working and labels a delayed Bewly shadow root", async
             { videoID: initialHomeBvid, category: "sponsor" },
             { videoID: bewlyHomeBvid, category: "selfpromo" },
         ],
-        (url) => labelRequests.push(url)
+        (url) => labelRequests.push(url),
     );
     await routeMockBilibiliHomePage(extensionPage, {
         hydrationDelayMs: 100,
@@ -80,7 +78,7 @@ test("keeps native labels working and labels a delayed Bewly shadow root", async
                 labels: host.shadowRoot?.querySelectorAll(".sponsorThumbnailLabelVisible").length ?? 0,
                 styles: host.shadowRoot?.querySelectorAll("link[data-bsb-thumbnail-styles]").length ?? 0,
                 iconDefinitions: host.shadowRoot?.querySelectorAll("[data-bsb-icon-definition]").length ?? 0,
-            }))
+            })),
         )
         .toEqual({
             bvid: bewlyHomeBvid,
@@ -91,10 +89,7 @@ test("keeps native labels working and labels a delayed Bewly shadow root", async
     expect(labelRequests).toHaveLength(2);
 });
 
-test("reattaches after the native thumbnail container is replaced", async ({
-    extensionContext,
-    extensionPage,
-}) => {
+test("reattaches after the native thumbnail container is replaced", async ({ extensionContext, extensionPage }) => {
     await routeMockVideoLabels(extensionContext, [
         { videoID: initialHomeBvid, category: "sponsor" },
         { videoID: replacementHomeBvid, category: "selfpromo" },
@@ -104,7 +99,7 @@ test("reattaches after the native thumbnail container is replaced", async ({
     await extensionPage.goto("https://www.bilibili.com/");
     await expect(extensionPage.locator('[data-e2e-generation="ssr"]')).toHaveAttribute(
         "data-bsb-bvid",
-        initialHomeBvid
+        initialHomeBvid,
     );
 
     await replaceNativeHomeContainer(extensionPage, replacementHomeBvid);
@@ -151,7 +146,7 @@ test("relabels a reused card when its link changes during an in-flight request",
     await expect(card).toHaveAttribute("data-bsb-bvid", replacementHomeBvid);
     await expect(card.locator(`${labelSelector}.sponsorThumbnailLabelVisible`)).toHaveAttribute(
         "data-category",
-        "selfpromo"
+        "selfpromo",
     );
     expect(requestCount).toBeGreaterThanOrEqual(2);
 });

@@ -7,7 +7,7 @@ import { createRequest } from "../mocks/mockExpressRequest";
 describe("getIP", () => {
     let modeStub: sinon.SinonStub;
 
-    beforeEach(() => modeStub = sinon.stub(config, "mode").value("production"));
+    beforeEach(() => (modeStub = sinon.stub(config, "mode").value("production")));
     afterEach(() => modeStub.restore());
 
     it("reads the normalized X-Forwarded-For header", () => {

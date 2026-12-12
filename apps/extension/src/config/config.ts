@@ -41,7 +41,7 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
         syncDefaults: T,
         localDefaults: U,
         migrateOldSyncFormats: (config: T, initialSyncKeys: ReadonlySet<string>) => void,
-        inDeArrow = false
+        inDeArrow = false,
     ) {
         this.syncDefaults = syncDefaults;
         this.localDefaults = localDefaults;
@@ -56,9 +56,12 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
     configProxy(): StorageObjects<T, U> {
         const pendingSync = new Map<string, { value: unknown }>();
         const writeSync = (items: Map<string, { value: unknown }>) => {
-            const values = Object.fromEntries([...items].map(([key, entry]) => [key, this.serializeSyncValue(key, entry.value)]));
+            const values = Object.fromEntries(
+                [...items].map(([key, entry]) => [key, this.serializeSyncValue(key, entry.value)]),
+            );
             chrome.storage.sync.set(values, () => {
-                if (chrome.runtime.lastError) console.error("Could not save settings:", chrome.runtime.lastError.message);
+                if (chrome.runtime.lastError)
+                    console.error("Could not save settings:", chrome.runtime.lastError.message);
                 for (const [key, entry] of items) {
                     if (pendingSync.get(key) === entry) pendingSync.delete(key);
                 }
@@ -76,9 +79,10 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
                     currentChanges[key] = { ...changes[key], newValue };
                 }
 
-                if (Object.keys(currentChanges).length) for (const callback of this.configSyncListeners) {
-                    callback(currentChanges);
-                }
+                if (Object.keys(currentChanges).length)
+                    for (const callback of this.configSyncListeners) {
+                        callback(currentChanges);
+                    }
             } else if (areaName === "local") {
                 for (const key in changes) {
                     // skip bsb_cache
@@ -192,7 +196,9 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
     }
 
     syncStorageValues(values: Partial<T>): Record<string, unknown> {
-        return Object.fromEntries(Object.entries(values).map(([key, value]) => [key, this.serializeSyncValue(key, value)]));
+        return Object.fromEntries(
+            Object.entries(values).map(([key, value]) => [key, this.serializeSyncValue(key, value)]),
+        );
     }
 
     forceLocalUpdate(prop: string): void {
@@ -226,7 +232,7 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
                                     this.inDeArrow ? `\n\n${chrome.i18n.getMessage("syncDisabledWarningDeArrow")}` : ``
                                 }${
                                     isFirefox() ? `\n\n${chrome.i18n.getMessage("syncDisabledFirefoxSuggestions")}` : ``
-                                }`
+                                }`,
                             );
                         }
                     }
@@ -246,7 +252,7 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
     }
 
     async setupConfig(
-        migrateOldSyncFormats: (config: T, initialSyncKeys: ReadonlySet<string>) => void
+        migrateOldSyncFormats: (config: T, initialSyncKeys: ReadonlySet<string>) => void,
     ): Promise<StorageObjects<T, U>> {
         if (typeof chrome === "undefined") return null as unknown as StorageObjects<T, U>;
 
@@ -259,7 +265,10 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
             const normalized = this.normalizeSyncValue(key, stored);
             if (normalized === stored) continue;
             this.cachedSyncConfig![key] = normalized;
-            if (initialSyncKeys.has(key) && JSON.stringify(this.serializeSyncValue(key, normalized)) !== JSON.stringify(stored)) {
+            if (
+                initialSyncKeys.has(key) &&
+                JSON.stringify(this.serializeSyncValue(key, normalized)) !== JSON.stringify(stored)
+            ) {
                 result.sync[key] = normalized;
             }
         }

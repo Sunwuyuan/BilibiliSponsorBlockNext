@@ -2,7 +2,13 @@ import { ConfigProvider, message, theme } from "antd";
 import * as React from "react";
 import Config from "../config";
 import { StorageChangesObject } from "../config/config";
-import { IsChannelWhitelistedResponse, IsInfoFoundMessageResponse, Message, PageLogsResponse, PopupMessage } from "../messageTypes";
+import {
+    IsChannelWhitelistedResponse,
+    IsInfoFoundMessageResponse,
+    Message,
+    PageLogsResponse,
+    PopupMessage,
+} from "../messageTypes";
 import { NewVideoID, PortVideo, SponsorTime } from "../types";
 import { waitFor } from "../utils/index";
 import ControlMenu from "./ControlMenu";
@@ -124,7 +130,7 @@ function app() {
         } else {
             if (request.status) {
                 videoInfoRef.current.displayVideoWithMessage(
-                    chrome.i18n.getMessage("connectionError") + request.status
+                    chrome.i18n.getMessage("connectionError") + request.status,
                 );
             } else {
                 videoInfoRef.current.displayVideoWithMessage(chrome.i18n.getMessage("segmentsStillLoading"));
@@ -214,7 +220,7 @@ function app() {
             },
             (tabs) => {
                 messageHandler.sendMessage(tabs[0].id, data, callback);
-            }
+            },
         );
     }
 

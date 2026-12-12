@@ -9,31 +9,30 @@ import { genRandomValue } from "../utils/getRandom";
 import sinon from "sinon";
 
 interface LockCategory {
-    category: Category,
-    reason: string,
-    videoID: VideoID,
-    userID: UserID
+    category: Category;
+    reason: string;
+    videoID: VideoID;
+    userID: UserID;
 }
 const endpoint = "/api/lockCategories";
 const lockUser = genUser("lockCategoriesHttp", "vip");
-const checkLockCategories = (videoID: string): Promise<LockCategory[]> => db.prepare("all", 'SELECT * FROM "lockCategories"  WHERE "videoID" = ?', [videoID]);
+const checkLockCategories = (videoID: string): Promise<LockCategory[]> =>
+    db.prepare("all", 'SELECT * FROM "lockCategories"  WHERE "videoID" = ?', [videoID]);
 
 const goodResponse = (): any => ({
     videoID: "test-videoid",
     userID: "not-vip-test-userid",
     categories: ["sponsor"],
-    actionTypes: ["skip"]
+    actionTypes: ["skip"],
 });
 
 const errTest = (method = "POST", override: any): Promise<void> => {
     const data = { ...goodResponse(), ...override };
-    return client(endpoint, { method, data })
-        .then(res => assert.strictEqual(res.status, 400));
+    return client(endpoint, { method, data }).then((res) => assert.strictEqual(res.status, 400));
 };
 
 const statusTest = (method = "POST", data: any, status: number): Promise<void> =>
-    client(endpoint, { method, data })
-        .then(res => assert.strictEqual(res.status, status));
+    client(endpoint, { method, data }).then((res) => assert.strictEqual(res.status, status));
 
 describe("POST lockCategories HTTP submitting", () => {
     before(async () => {
@@ -41,32 +40,32 @@ describe("POST lockCategories HTTP submitting", () => {
     });
 
     it("should be able to add poi type category by type poi", () => {
-        const videoID = genRandomValue("video","lockCategoriesHttp");
+        const videoID = genRandomValue("video", "lockCategoriesHttp");
         const json = {
             videoID,
             userID: lockUser.privID,
             categories: ["poi_highlight"],
-            actionTypes: ["poi"]
+            actionTypes: ["poi"],
         };
         return statusTest("POST", json, 200)
             .then(() => checkLockCategories(videoID))
-            .then(result => {
+            .then((result) => {
                 assert.strictEqual(result.length, 1);
                 assert.strictEqual(result[0].category, "poi_highlight");
             });
     });
 
     it("Should not add lock of invalid type", () => {
-        const videoID = genRandomValue("video","lockCategoriesHttp");
+        const videoID = genRandomValue("video", "lockCategoriesHttp");
         const json = {
             videoID,
             userID: lockUser.privID,
             categories: ["future_unused_invalid_type"],
-            actionTypes: ["skip"]
+            actionTypes: ["skip"],
         };
         return statusTest("POST", json, 200)
             .then(() => checkLockCategories(videoID))
-            .then(result => assert.strictEqual(result.length, 0));
+            .then((result) => assert.strictEqual(result.length, 0));
     });
 });
 
@@ -111,10 +110,14 @@ describe("DELETE lockCategories 403/400 tests", () => {
     });
 
     it("Should return 400 for an explicitly empty actionTypes array", () => {
-        return statusTest("DELETE", {
-            ...goodResponse(),
-            actionTypes: [],
-        }, 400);
+        return statusTest(
+            "DELETE",
+            {
+                ...goodResponse(),
+                actionTypes: [],
+            },
+            400,
+        );
     });
 
     it("does not expose the retired noSegments alias", async () => {
@@ -174,11 +177,9 @@ describe("manual DELETE/POST lockCategories 400 tests", () => {
                 categories: ["sponsor"],
             },
         });
-        const remaining = await db.prepare(
-            "all",
-            'SELECT "actionType" FROM "lockCategories" WHERE "videoID" = ? ORDER BY "actionType"',
-            [videoID]
-        );
+        const remaining = await db.prepare("all", 'SELECT "actionType" FROM "lockCategories" WHERE "videoID" = ? ORDER BY "actionType"', [
+            videoID,
+        ]);
 
         assert.strictEqual(response.status, 200);
         assert.deepStrictEqual(remaining, [{ actionType: "full" }]);
@@ -186,11 +187,9 @@ describe("manual DELETE/POST lockCategories 400 tests", () => {
 });
 
 describe("array of DELETE/POST lockCategories 400 tests", () => {
-    for (const key of [ "videoID", "userID", "categories" ]) {
+    for (const key of ["videoID", "userID", "categories"]) {
         for (const method of ["DELETE", "POST"]) {
-            it(`${method} - Should return 400 for invalid ${key}`, () =>
-                errTest(method, { [key]: null })
-            );
+            it(`${method} - Should return 400 for invalid ${key}`, () => errTest(method, { [key]: null }));
         }
     }
 });

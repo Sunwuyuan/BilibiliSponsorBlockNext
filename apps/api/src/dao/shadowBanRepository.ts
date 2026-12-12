@@ -3,11 +3,9 @@ import { Category, Service, VideoID, VideoIDHash } from "../types/segments.model
 import { UserID } from "../types/user.model";
 
 export function countShadowBans(userID: UserID): Promise<{ userCount: number }> {
-    return db.prepare(
-        "get",
-        `SELECT count(*) AS "userCount" FROM "shadowBannedUsers" WHERE "userID" = ?`,
-        [userID]
-    ) as Promise<{ userCount: number }>;
+    return db.prepare("get", `SELECT count(*) AS "userCount" FROM "shadowBannedUsers" WHERE "userID" = ?`, [userID]) as Promise<{
+        userCount: number;
+    }>;
 }
 
 export function insertShadowBan(userID: UserID): Promise<void> {
@@ -28,19 +26,19 @@ export async function updateSubmissionShadowVisibility(categories: Category[], u
         "sponsorTimes"."videoID" = "lockCategories"."videoID"
         AND "sponsorTimes"."service" = "lockCategories"."service"
         AND "sponsorTimes"."category" = "lockCategories"."category")`,
-        [visibility, userID, ...categories]
+        [visibility, userID, ...categories],
     );
 }
 
-export function findVideosSubmittedByUser(userID: UserID): Promise<{
-    videoID: VideoID;
-    hashedVideoID: VideoIDHash;
-    service: Service;
-    userID: UserID;
-}[]> {
-    return db.prepare(
-        "all",
-        `SELECT "videoID", "hashedVideoID", "service", "userID" FROM "sponsorTimes" WHERE "userID" = ?`,
-        [userID]
-    ) as Promise<{ videoID: VideoID; hashedVideoID: VideoIDHash; service: Service; userID: UserID }[]>;
+export function findVideosSubmittedByUser(userID: UserID): Promise<
+    {
+        videoID: VideoID;
+        hashedVideoID: VideoIDHash;
+        service: Service;
+        userID: UserID;
+    }[]
+> {
+    return db.prepare("all", `SELECT "videoID", "hashedVideoID", "service", "userID" FROM "sponsorTimes" WHERE "userID" = ?`, [
+        userID,
+    ]) as Promise<{ videoID: VideoID; hashedVideoID: VideoIDHash; service: Service; userID: UserID }[]>;
 }

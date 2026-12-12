@@ -31,14 +31,21 @@ test.beforeEach(async ({ extensionServiceWorker }) => {
 
 for (const url of ["https://t.bilibili.com/", "https://space.bilibili.com/21302388/dynamic"]) {
     test(`dynamic labels wait for hydration and survive list replacement without a player: ${url}`, async ({
-        extensionPage: page, extensionContext, sendContentMessage,
+        extensionPage: page,
+        extensionContext,
+        sendContentMessage,
     }) => {
         await routeMockVideoLabels(extensionContext, [{ videoID: bvid, category: "sponsor" }]);
-        await page.route(url, route => route.fulfill({ contentType: "text/html", body: `<!DOCTYPE html>
+        await page.route(url, (route) =>
+            route.fulfill({
+                contentType: "text/html",
+                body: `<!DOCTYPE html>
             <html><body><div id="app"><div class="bili-dyn-list"><div class="bili-dyn-list__items">${card("ssr")}
-            </div></div></div></body></html>` }));
+            </div></div></div></body></html>`,
+            }),
+        );
         await page.goto(url);
-        await page.locator('[data-generation="ssr"]').evaluate(item => {
+        await page.locator('[data-generation="ssr"]').evaluate((item) => {
             item["__vue__"] = { author: { mid: 123, type: "AUTHOR_TYPE_NORMAL" } };
         });
         await getLifecycleLogs(sendContentMessage);
@@ -69,26 +76,34 @@ for (const url of ["https://t.bilibili.com/", "https://space.bilibili.com/213023
         await expect(page.locator(".bili-dyn-item__avatar")).toHaveAttribute("bilisponsor-userid", "456");
         await expect(page.locator(".sponsorThumbnailLabelVisible")).toHaveCount(1);
 
-        await page.locator(".bili-dyn-list__items").evaluate((list, html) => list.insertAdjacentHTML("beforeend", html), card("added"));
+        await page
+            .locator(".bili-dyn-list__items")
+            .evaluate((list, html) => list.insertAdjacentHTML("beforeend", html), card("added"));
         await expect(page.locator("#dynamicSponsorLabel")).toHaveCount(2);
         await expect(page.locator(".sponsorThumbnailLabelVisible")).toHaveCount(2);
         await expect(page.locator("video, #bsbPlayerButtonContainer, #previewbar")).toHaveCount(0);
         const logs = await getLifecycleLogs(sendContentMessage);
         expect(findLifecycleIndex(logs, "pageReady/ready")).toBeGreaterThanOrEqual(0);
         expect(findLifecycleIndex(logs, "playerUI/ready")).toBe(-1);
-        expect(logs.some(entry => entry.stage === "video/wait" &&
-            entry.details.action === "refreshAttachments")).toBe(false);
+        expect(
+            logs.some((entry) => entry.stage === "video/wait" && entry.details.action === "refreshAttachments"),
+        ).toBe(false);
     });
 }
 
 test("opus comments wait for page hydration and keep observing nested components without a player", async ({
-    extensionPage: page, extensionServiceWorker, sendContentMessage,
+    extensionPage: page,
+    extensionServiceWorker,
+    sendContentMessage,
 }) => {
     await writeSyncStorage(extensionServiceWorker, {
         dynamicSponsorSelections: [{ name: "dynamicSponsor_sponsor", option: 2 }],
     });
     const url = "https://www.bilibili.com/opus/1129722427782201345";
-    await page.route(url, route => route.fulfill({ contentType: "text/html", body: `<!DOCTYPE html>
+    await page.route(url, (route) =>
+        route.fulfill({
+            contentType: "text/html",
+            body: `<!DOCTYPE html>
         <html><body><div id="app"></div><script>
         const add = (tag, parent, html = '') => {
             const host = document.createElement(tag);
@@ -104,20 +119,24 @@ test("opus comments wait for page hydration and keep observing nested components
             add('bili-comment-action-buttons-renderer', comment.shadowRoot, '<button id="reply">Reply</button>');
         };
         window.addComment(true);
-        </script></body></html>` }));
+        </script></body></html>`,
+        }),
+    );
     await page.goto(url);
     await getLifecycleLogs(sendContentMessage);
     await page.waitForTimeout(1200);
     await expect(page.locator("bili-comments #commentSponsorLabel")).toHaveCount(0);
     await expect(page.locator("bili-comments #content")).toBeVisible();
-    await page.evaluate(() => { document.querySelector("#app")["__vue_app__"] = {}; });
+    await page.evaluate(() => {
+        document.querySelector("#app")["__vue_app__"] = {};
+    });
     await expect(page.locator("bili-comments #commentSponsorLabel")).toHaveCount(1);
     await expect(page.locator("bili-comments #content")).toBeHidden();
 
     await page.evaluate(() => window["addComment"](false));
     const late = page.locator("bili-comments").last();
     await expect(late.locator("#content")).toBeVisible();
-    await late.locator("bili-rich-text").evaluate(host => {
+    await late.locator("bili-rich-text").evaluate((host) => {
         host.shadowRoot.innerHTML = '<a data-type="goods">Late product</a>';
     });
     await expect(late.locator("#commentSponsorLabel")).toHaveCount(1);

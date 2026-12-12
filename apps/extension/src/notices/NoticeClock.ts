@@ -4,7 +4,10 @@ export class NoticeClock {
     private sampledAt: number;
     private paused = false;
 
-    constructor(milliseconds: number, private now: () => number = () => performance.now()) {
+    constructor(
+        milliseconds: number,
+        private now: () => number = () => performance.now(),
+    ) {
         this.reset(milliseconds);
     }
 
@@ -27,6 +30,9 @@ export class NoticeClock {
 }
 
 /** Never extrapolate across pauses, buffering or seeks. The media clock is authoritative. */
-export function secondsUntilSegment(video: Pick<HTMLVideoElement, "currentTime" | "playbackRate">, start: number): number {
+export function secondsUntilSegment(
+    video: Pick<HTMLVideoElement, "currentTime" | "playbackRate">,
+    start: number,
+): number {
     return Math.ceil(Math.max(0, start - video.currentTime) / Math.max(0.01, video.playbackRate));
 }

@@ -38,7 +38,7 @@ const thumbnailSelectors: { [key: string]: ThumbnailSelector } = {
         // 播放页推荐
         containerSelector: ".right-container",
         thumbnailSelector: ".video-page-card-small",
-        labelAnchorSelector: ".b-img img"
+        labelAnchorSelector: ".b-img img",
     },
     "listPlayerSideRecommendation": {
         // 列表播放页推荐
@@ -165,7 +165,7 @@ const thumbnailSelectors: { [key: string]: ThumbnailSelector } = {
         containerSelector: ".video-sections",
         thumbnailSelector: ".video-episode-card",
         labelAnchorSelector: ".activity-image-card__image",
-    }
+    },
 };
 
 const commonSelector = ["dynamicPopup", "favPopup", "historyPopup", "bewlybewlyPoppu"];
@@ -174,7 +174,12 @@ const pageTypeSepecialSelector: { [key in PageType]: string[] } = {
     [PageType.History]: ["history", "bewlybewlyHistory&WatchLater"],
     [PageType.OldHistory]: ["oldHistory"],
     [PageType.Video]: ["playerSideRecommendation", "playerListPod", "playerListPodVideo"],
-    [PageType.List]: ["listPlayerSideRecommendation", "listPlayerListCard", "bewlybewlyHistory&WatchLater", "bewlybewlyFavorites"],
+    [PageType.List]: [
+        "listPlayerSideRecommendation",
+        "listPlayerListCard",
+        "bewlybewlyHistory&WatchLater",
+        "bewlybewlyFavorites",
+    ],
     [PageType.Search]: ["search", "bewlybewlySearch"],
     [PageType.Dynamic]: ["dynamic"],
     [PageType.Channel]: ["oldSpaceMain", "spaceMain", "oldSpaceUpload", "spaceUpload", "channelDynamic"],

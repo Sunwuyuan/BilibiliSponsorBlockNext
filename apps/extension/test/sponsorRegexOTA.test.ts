@@ -52,15 +52,20 @@ function cloneRules<T extends DynamicSponsorRegexRule>(rules: T[]): T[] {
 
 describe("isRulesConfig", () => {
     test("接受合法配置（多余字段不影响）", () => {
-        expect(isRulesConfig({ comment: "随便什么说明", rules: [{ ...rule("delivery", "美团外卖", false), note: "extra" }] })).toBe(true);
+        expect(
+            isRulesConfig({
+                comment: "随便什么说明",
+                rules: [{ ...rule("delivery", "美团外卖", false), note: "extra" }],
+            }),
+        ).toBe(true);
     });
 
     test("locales 只要求 en，缺失的其它语言回退到 en", () => {
         expect(isRulesConfig({ rules: [{ ...rule("a", "b", true, 1), locales: { en: "a" } }] })).toBe(true);
         expect(isRulesConfig({ rules: [{ ...rule("a", "b", true, 1), locales: { en: "a", zh_CN: "a" } }] })).toBe(true);
-        expect(
-            isRulesConfig({ rules: [{ ...rule("a", "b", true, 1), locales: { en: "a", ja: "デリバリー" } }] })
-        ).toBe(true);
+        expect(isRulesConfig({ rules: [{ ...rule("a", "b", true, 1), locales: { en: "a", ja: "デリバリー" } }] })).toBe(
+            true,
+        );
     });
 
     test("拒绝异常结构", () => {
@@ -74,18 +79,16 @@ describe("isRulesConfig", () => {
         expect(isRulesConfig({ rules: [{ ...rule("a", "b"), version: 0 }] })).toBe(false);
         expect(isRulesConfig({ rules: [{ ...rule("a", "b"), version: 1.5 }] })).toBe(false);
         expect(isRulesConfig({ rules: [{ ...rule("a", "b", true, 1), locales: {} }] })).toBe(false);
+        expect(isRulesConfig({ rules: [{ ...rule("a", "b", true, 1), locales: { en: "a", zh_TW: "" } }] })).toBe(false);
         expect(
-            isRulesConfig({ rules: [{ ...rule("a", "b", true, 1), locales: { en: "a", zh_TW: "" } }] })
+            isRulesConfig({ rules: [{ ...rule("a", "b", true, 1), locales: { en: "", zh_CN: "a", zh_TW: "a" } }] }),
         ).toBe(false);
         expect(
-            isRulesConfig({ rules: [{ ...rule("a", "b", true, 1), locales: { en: "", zh_CN: "a", zh_TW: "a" } }] })
+            isRulesConfig({ rules: [{ ...rule("a", "b", true, 1), updateAt: { year: 2026, month: 13, day: 1 } }] }),
         ).toBe(false);
-        expect(
-            isRulesConfig({ rules: [{ ...rule("a", "b", true, 1), updateAt: { year: 2026, month: 13, day: 1 } }] })
-        ).toBe(false);
-        expect(
-            isRulesConfig({ rules: [{ ...rule("a", "b", true, 1), updateAt: { year: 2026, month: 10 } }] })
-        ).toBe(false);
+        expect(isRulesConfig({ rules: [{ ...rule("a", "b", true, 1), updateAt: { year: 2026, month: 10 } }] })).toBe(
+            false,
+        );
     });
 });
 

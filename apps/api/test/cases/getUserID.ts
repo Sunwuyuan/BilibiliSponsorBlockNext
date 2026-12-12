@@ -9,18 +9,16 @@ const endpoint = "/api/userID";
 const getUserName = (username: string, exact: any = false): Promise<AxiosResponse> => client.get(endpoint, { params: { username, exact } });
 
 const validateSearch = (query: string, users: UsernameUser[], exact: number | boolean = false): Promise<void> =>
-    getUserName(query, exact)
-        .then(res => {
-            assert.strictEqual(res.status, 200);
-            const expected = users.map(user => ({
-                userName: user.username,
-                userID: user.pubID
-            }));
-            assert.deepStrictEqual(res.data, expected);
-        });
+    getUserName(query, exact).then((res) => {
+        assert.strictEqual(res.status, 200);
+        const expected = users.map((user) => ({
+            userName: user.username,
+            userID: user.pubID,
+        }));
+        assert.deepStrictEqual(res.data, expected);
+    });
 
-const validateSearchWithUser = (user: UsernameUser, exact = false): Promise<void> =>
-    validateSearch(user.username, [user], exact);
+const validateSearchWithUser = (user: UsernameUser, exact = false): Promise<void> => validateSearch(user.username, [user], exact);
 
 const cases = new Map([
     ["fuzzy_1", "fuzzy user 01"],
@@ -46,15 +44,10 @@ describe("getUserID", () => {
     });
 
     // status tests
-    it("Should be able to get a 200", () =>
-        getUserName("fuzzy user 01")
-            .then(res => assert.strictEqual(res.status, 200))
-    );
+    it("Should be able to get a 200", () => getUserName("fuzzy user 01").then((res) => assert.strictEqual(res.status, 200)));
 
     it("Should be able to get a 200 (username is public id)", () =>
-        getUserName(users["public_1"].username)
-            .then(res => assert.strictEqual(res.status, 200))
-    );
+        getUserName(users["public_1"].username).then((res) => assert.strictEqual(res.status, 200)));
 
     // individual user tests
     it("Should be able to get single username", () => validateSearchWithUser(users["fuzzy_1"]));
@@ -68,50 +61,33 @@ describe("getUserID", () => {
 
     // fuzzy tests
     it("Should be able to get multiple fuzzy user info from start", () =>
-        validateSearch("fuzzy user",
-            [users["fuzzy_1"], users["fuzzy_2"]]
-        )
-    );
+        validateSearch("fuzzy user", [users["fuzzy_1"], users["fuzzy_2"]]));
 
     it("Should be able to get multiple fuzzy user info from middle", () => {
-        validateSearch("user",
-            [users["fuzzy_1"], users["fuzzy_2"], users["specific_1"]]
-        );
+        validateSearch("user", [users["fuzzy_1"], users["fuzzy_2"], users["specific_1"]]);
     });
 
     it("Should be able to get with fuzzy public ID", () => {
-        const userID = users["public_1"].pubID.substring(0,60);
-        return validateSearch(userID,
-            [users["public_1"]]
-        );
+        const userID = users["public_1"].pubID.substring(0, 60);
+        return validateSearch(userID, [users["public_1"]]);
     });
 
-    it("Should be able to get repeating username", () =>
-        validateSearch("repeating", [users["repeating_1"], users["repeating_2"]])
-    );
+    it("Should be able to get repeating username", () => validateSearch("repeating", [users["repeating_1"], users["repeating_2"]]));
 
-    it("Should be able to get repeating fuzzy username", () =>
-        validateSearch("peat", [users["repeating_1"], users["repeating_2"]])
-    );
+    it("Should be able to get repeating fuzzy username", () => validateSearch("peat", [users["repeating_1"], users["repeating_2"]]));
 
     it("Should be able to get repeating username with exact username", () =>
-        validateSearch("repeating", [users["repeating_1"], users["repeating_2"]], true)
-    );
+        validateSearch("repeating", [users["repeating_1"], users["repeating_2"]], true));
 
     it("Should not get exact unless explicitly set to true", () =>
-        validateSearch("user", [users["fuzzy_1"], users["fuzzy_2"], users["specific_1"]], 1)
-    );
+        validateSearch("user", [users["fuzzy_1"], users["fuzzy_2"], users["specific_1"]], 1));
 });
 
 describe("getUserID 400/ 404", () => {
-    const validateStatus = (query: string, status: number) =>
-        getUserName(query)
-            .then(res => assert.strictEqual(res.status, status));
+    const validateStatus = (query: string, status: number) => getUserName(query).then((res) => assert.strictEqual(res.status, status));
 
     it("Should be able to get a 400 (No username parameter)", () =>
-        client.get(endpoint)
-            .then(res => assert.strictEqual(res.status, 400))
-    );
+        client.get(endpoint).then((res) => assert.strictEqual(res.status, 400)));
 
     it("Should not allow usernames more than 64 characters", () => validateStatus("0".repeat(65), 400));
     it("Should not allow usernames less than 3 characters", () => validateStatus("aa", 400));

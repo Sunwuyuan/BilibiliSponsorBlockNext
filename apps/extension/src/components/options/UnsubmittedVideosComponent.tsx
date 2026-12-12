@@ -21,7 +21,7 @@ class UnsubmittedVideosComponent extends React.Component<UnsubmittedVideosProps,
         const videoCount = Object.keys(Config.local.unsubmittedSegments).length;
         const segmentCount = Object.values(Config.local.unsubmittedSegments).reduce(
             (acc: number, vid: Array<unknown>) => acc + vid.length,
-            0
+            0,
         );
 
         return (
@@ -34,14 +34,14 @@ class UnsubmittedVideosComponent extends React.Component<UnsubmittedVideosProps,
                               .replace(
                                   "{0}",
                                   `${segmentCount} ${chrome.i18n.getMessage(
-                                      "unsubmittedSegments" + (segmentCount == 1 ? "Singular" : "Plural")
-                                  )}`
+                                      "unsubmittedSegments" + (segmentCount == 1 ? "Singular" : "Plural"),
+                                  )}`,
                               )
                               .replace(
                                   "{1}",
                                   `${videoCount} ${chrome.i18n.getMessage(
-                                      "videos" + (videoCount == 1 ? "Singular" : "Plural")
-                                  )}`
+                                      "videos" + (videoCount == 1 ? "Singular" : "Plural"),
+                                  )}`,
                               )}
                 </div>
                 {videoCount > 0 && (
@@ -50,7 +50,7 @@ class UnsubmittedVideosComponent extends React.Component<UnsubmittedVideosProps,
                         onClick={() => this.setState({ tableVisible: !this.state.tableVisible })}
                     >
                         {chrome.i18n.getMessage(
-                            this.state.tableVisible ? "hideUnsubmittedSegments" : "showUnsubmittedSegments"
+                            this.state.tableVisible ? "hideUnsubmittedSegments" : "showUnsubmittedSegments",
                         )}
                     </div>
                 )}{" "}

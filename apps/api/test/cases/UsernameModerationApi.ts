@@ -16,13 +16,13 @@ describe("UsernameModerationApi", () => {
 
         const postStub = sandbox.stub(axios, "post").resolves({
             data: Readable.from([
-                "data: {\"choices\":[{\"delta\":{\"role\":\"assistant\"}}]}\n",
+                'data: {"choices":[{"delta":{"role":"assistant"}}]}\n',
                 "\n",
-                "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"分析中\"}}]}\n",
+                'data: {"choices":[{"delta":{"reasoning_content":"分析中"}}]}\n',
                 "\n",
-                "data: {\"choices\":[{\"delta\":{\"content\":\"tr\"}}]}\n",
+                'data: {"choices":[{"delta":{"content":"tr"}}]}\n',
                 "\n",
-                "data: {\"choices\":[{\"delta\":{\"content\":\"ue\"}}]}\n",
+                'data: {"choices":[{"delta":{"content":"ue"}}]}\n',
                 "\n",
                 "data: [DONE]\n",
                 "\n",
@@ -50,9 +50,9 @@ describe("UsernameModerationApi", () => {
 
         sandbox.stub(axios, "post").resolves({
             data: Readable.from([
-                "data: {\"choices\":[{\"delta\":{\"content\":\"fa\"}}]}\n",
+                'data: {"choices":[{"delta":{"content":"fa"}}]}\n',
                 "\n",
-                "data: {\"choices\":[{\"delta\":{\"content\":\"lse\"}}]}\n",
+                'data: {"choices":[{"delta":{"content":"lse"}}]}\n',
                 "\n",
                 "data: [DONE]\n",
                 "\n",
@@ -72,10 +72,7 @@ describe("UsernameModerationApi", () => {
         const postStub = sandbox.stub(axios, "post");
         postStub.onFirstCall().rejects(new Error("temporary failure"));
         postStub.onSecondCall().resolves({
-            data: Readable.from([
-                "data: {\"choices\":[{\"delta\":{\"content\":\"true\"}}]}\n",
-                "data: [DONE]\n",
-            ]),
+            data: Readable.from(['data: {"choices":[{"delta":{"content":"true"}}]}\n', "data: [DONE]\n"]),
         } as never);
 
         const result = await UsernameModerationApi.checkNickname("normal_user");

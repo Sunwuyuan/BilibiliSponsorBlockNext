@@ -1,7 +1,11 @@
 import Config from "../config";
 import {
-    builtinServers, isOfficialServers, normalizeOfficialServers, normalizeServerPreferences,
-    resolveServers, OfficialServers,
+    builtinServers,
+    isOfficialServers,
+    normalizeOfficialServers,
+    normalizeServerPreferences,
+    resolveServers,
+    OfficialServers,
 } from "./officialServers";
 import { normalizeServerAddress } from "./serverConfig";
 
@@ -22,10 +26,12 @@ export function setPrimaryServer(address: string | null): void {
     if (address !== null) address = normalizeServerAddress(address);
     const preferences = Config.config.serverPreferences;
     const official = getOfficialServers();
-    const isOfficial = address === null || official.nodes.map((node) => normalizeServerAddress(node.address))
-        .includes(normalizeServerAddress(address));
+    const isOfficial =
+        address === null ||
+        official.nodes.map((node) => normalizeServerAddress(node.address)).includes(normalizeServerAddress(address));
     Config.config.serverPreferences = normalizeServerPreferences({
-        ...preferences, primary: address,
+        ...preferences,
+        primary: address,
         followOfficial: isOfficial,
     });
 }
@@ -33,7 +39,8 @@ export function setPrimaryServer(address: string | null): void {
 export function addServer(address: string): void {
     const preferences = Config.config.serverPreferences;
     Config.config.serverPreferences = normalizeServerPreferences({
-        ...preferences, added: [...new Set([...preferences.added, normalizeServerAddress(address)])],
+        ...preferences,
+        added: [...new Set([...preferences.added, normalizeServerAddress(address)])],
     });
 }
 
@@ -50,7 +57,9 @@ export function removeServer(address: string): void {
 
 export function resetServerList(): void {
     Config.config.serverPreferences = {
-        ...Config.config.serverPreferences, followOfficial: true, excludedIds: [], added: [],
+        ...Config.config.serverPreferences,
+        followOfficial: true,
+        excludedIds: [],
+        added: [],
     };
 }
-

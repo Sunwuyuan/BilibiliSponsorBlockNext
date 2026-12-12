@@ -4,7 +4,9 @@ import { parseOtaConfig, OtaConfig, OTA_MAX_FILES, OTA_MAX_FILE_BYTES } from "..
 
 /** 校验与后端约定的平铺 JSON 目录，并复用客户端的已知配置类型校验。 */
 export function validateOtaDirectory(directory: string): OtaConfig {
-    const files = readdirSync(directory).filter((file) => file.endsWith(".json")).sort();
+    const files = readdirSync(directory)
+        .filter((file) => file.endsWith(".json"))
+        .sort();
     if (!files.length || files.length > OTA_MAX_FILES) throw new Error("Invalid OTA file count");
     const configs: OtaConfig["configs"] = {};
     for (const file of files) {

@@ -12,13 +12,17 @@ import { canSubmit } from "../utils/permissions";
 import { getReputation } from "../service/reputationService";
 const maxRewardTime = config.maxRewardTimePerSegmentInSeconds;
 
-async function dbGetSubmittedSegmentSummary(userID: HashedUserID): Promise<{ minutesSaved: number, segmentCount: number }> {
+async function dbGetSubmittedSegmentSummary(userID: HashedUserID): Promise<{ minutesSaved: number; segmentCount: number }> {
     try {
-        const countShadowHidden = await isUserBanned(userID) ? 2 : 1; // if shadowbanned, count shadowhidden as well
-        const row = await db.prepare("get",
+        const countShadowHidden = (await isUserBanned(userID)) ? 2 : 1; // if shadowbanned, count shadowhidden as well
+        const row = await db.prepare(
+            "get",
             `SELECT SUM(CASE WHEN "shadowHidden"=1 THEN 0 ELSE ((CASE WHEN "endTime" - "startTime" > ? THEN ? ELSE "endTime" - "startTime" END) / 60) * "views" END) as "minutesSaved",
             count(*) as "segmentCount" FROM "sponsorTimes"
-            WHERE "userID" = ? AND "votes" > -2 AND "shadowHidden" != ?`, [maxRewardTime, maxRewardTime, userID, countShadowHidden], { useReplica: true });
+            WHERE "userID" = ? AND "votes" > -2 AND "shadowHidden" != ?`,
+            [maxRewardTime, maxRewardTime, userID, countShadowHidden],
+            { useReplica: true },
+        );
         if (row.minutesSaved != null) {
             return {
                 minutesSaved: row.minutesSaved,
@@ -37,7 +41,12 @@ async function dbGetSubmittedSegmentSummary(userID: HashedUserID): Promise<{ min
 
 async function dbGetIgnoredSegmentCount(userID: HashedUserID): Promise<number> {
     try {
-        const row = await db.prepare("get", `SELECT COUNT(*) as "ignoredSegmentCount" FROM "sponsorTimes" WHERE "userID" = ? AND ( "votes" <= -2 OR "shadowHidden" = 1 )`, [userID], { useReplica: true });
+        const row = await db.prepare(
+            "get",
+            `SELECT COUNT(*) as "ignoredSegmentCount" FROM "sponsorTimes" WHERE "userID" = ? AND ( "votes" <= -2 OR "shadowHidden" = 1 )`,
+            [userID],
+            { useReplica: true },
+        );
         return row?.ignoredSegmentCount ?? 0;
     } catch (err) /* istanbul ignore next */ {
         return null;
@@ -55,7 +64,12 @@ async function dbGetUsername(userID: HashedUserID) {
 
 async function dbGetViewsForUser(userID: HashedUserID) {
     try {
-        const row = await db.prepare("get", `SELECT SUM("views") as "viewCount" FROM "sponsorTimes" WHERE "userID" = ? AND "votes" > -2 AND "shadowHidden" != 1`, [userID], { useReplica: true });
+        const row = await db.prepare(
+            "get",
+            `SELECT SUM("views") as "viewCount" FROM "sponsorTimes" WHERE "userID" = ? AND "votes" > -2 AND "shadowHidden" != 1`,
+            [userID],
+            { useReplica: true },
+        );
         return row?.viewCount ?? 0;
     } catch (err) /* istanbul ignore next */ {
         return false;
@@ -64,7 +78,12 @@ async function dbGetViewsForUser(userID: HashedUserID) {
 
 async function dbGetIgnoredViewsForUser(userID: HashedUserID) {
     try {
-        const row = await db.prepare("get", `SELECT SUM("views") as "ignoredViewCount" FROM "sponsorTimes" WHERE "userID" = ? AND ( "votes" <= -2 OR "shadowHidden" = 1 )`, [userID], { useReplica: true });
+        const row = await db.prepare(
+            "get",
+            `SELECT SUM("views") as "ignoredViewCount" FROM "sponsorTimes" WHERE "userID" = ? AND ( "votes" <= -2 OR "shadowHidden" = 1 )`,
+            [userID],
+            { useReplica: true },
+        );
         return row?.ignoredViewCount ?? 0;
     } catch (err) /* istanbul ignore next */ {
         return false;
@@ -73,7 +92,12 @@ async function dbGetIgnoredViewsForUser(userID: HashedUserID) {
 
 async function dbGetWarningsForUser(userID: HashedUserID): Promise<number> {
     try {
-        const row = await db.prepare("get", `SELECT COUNT(*) as total FROM "warnings" WHERE "userID" = ? AND "enabled" = 1 AND "type" = 0`, [userID], { useReplica: true });
+        const row = await db.prepare(
+            "get",
+            `SELECT COUNT(*) as total FROM "warnings" WHERE "userID" = ? AND "enabled" = 1 AND "type" = 0`,
+            [userID],
+            { useReplica: true },
+        );
         return row?.total ?? 0;
     } catch (err) /* istanbul ignore next */ {
         Logger.error(`Couldn't get warnings for user ${userID}. returning 0`);
@@ -83,7 +107,9 @@ async function dbGetWarningsForUser(userID: HashedUserID): Promise<number> {
 
 async function dbGetDeArrowWarningReasonForUser(userID: HashedUserID): Promise<number> {
     try {
-        const row = await db.prepare("get", `SELECT reason FROM "warnings" WHERE "userID" = ? AND "enabled" = 1 AND "type" = 1`, [userID], { useReplica: true });
+        const row = await db.prepare("get", `SELECT reason FROM "warnings" WHERE "userID" = ? AND "enabled" = 1 AND "type" = 1`, [userID], {
+            useReplica: true,
+        });
         return row?.reason ?? 0;
     } catch (err) /* istanbul ignore next */ {
         Logger.error(`Couldn't get warnings for user ${userID}. returning 0`);
@@ -93,7 +119,12 @@ async function dbGetDeArrowWarningReasonForUser(userID: HashedUserID): Promise<n
 
 async function dbGetLastSegmentForUser(userID: HashedUserID): Promise<SegmentUUID> {
     try {
-        const row = await db.prepare("get", `SELECT "UUID" FROM "sponsorTimes" WHERE "userID" = ? ORDER BY "timeSubmitted" DESC LIMIT 1`, [userID], { useReplica: true });
+        const row = await db.prepare(
+            "get",
+            `SELECT "UUID" FROM "sponsorTimes" WHERE "userID" = ? ORDER BY "timeSubmitted" DESC LIMIT 1`,
+            [userID],
+            { useReplica: true },
+        );
         return row?.UUID ?? null;
     } catch (err) /* istanbul ignore next */ {
         return null;
@@ -102,7 +133,12 @@ async function dbGetLastSegmentForUser(userID: HashedUserID): Promise<SegmentUUI
 
 async function dbGetActiveWarningReasonForUser(userID: HashedUserID): Promise<string> {
     try {
-        const row = await db.prepare("get", `SELECT reason FROM "warnings" WHERE "userID" = ? AND "enabled" = 1 AND "type" = 0 ORDER BY "issueTime" DESC LIMIT 1`, [userID], { useReplica: true });
+        const row = await db.prepare(
+            "get",
+            `SELECT reason FROM "warnings" WHERE "userID" = ? AND "enabled" = 1 AND "type" = 0 ORDER BY "issueTime" DESC LIMIT 1`,
+            [userID],
+            { useReplica: true },
+        );
         return row?.reason ?? "";
     } catch (err) /* istanbul ignore next */ {
         Logger.error(`Couldn't get reason for user ${userID}. returning blank`);
@@ -127,16 +163,14 @@ async function getPermissions(userID: HashedUserID): Promise<Record<string, bool
     return result;
 }
 
-type cases = Record<string, any>
+type cases = Record<string, any>;
 
-const executeIfFunction = (f: any) =>
-    typeof f === "function" ? f() : f;
+const executeIfFunction = (f: any) => (typeof f === "function" ? f() : f);
 
 const objSwitch = (cases: cases) => (defaultCase: string) => (key: string) =>
     Object.prototype.hasOwnProperty.call(cases, key) ? cases[key] : defaultCase;
 
-const functionSwitch = (cases: cases) => (defaultCase: string) => (key: string) =>
-    executeIfFunction(objSwitch(cases)(defaultCase)(key));
+const functionSwitch = (cases: cases) => (defaultCase: string) => (key: string) => executeIfFunction(objSwitch(cases)(defaultCase)(key));
 
 const dbGetValue = (userID: HashedUserID, property: string): Promise<string | SegmentUUID | number> => {
     return functionSwitch({
@@ -158,24 +192,42 @@ const dbGetValue = (userID: HashedUserID, property: string): Promise<string | Se
 
 async function getUserInfo(req: Request, res: Response): Promise<Response> {
     const userID = req.query.userID as UserID;
-    const hashedUserID: HashedUserID = userID ? await getHashCache(userID) : req.query.publicUserID as HashedUserID;
-    const defaultProperties: string[] = ["userID", "userName", "minutesSaved", "segmentCount", "ignoredSegmentCount",
-        "viewCount", "ignoredViewCount", "warnings", "warningReason", "reputation",
-        "vip", "lastSegmentID"];
-    const allProperties: string[] = [...defaultProperties, "banned", "permissions",
-        "ignoredSegmentCount", "titleSubmissionCount", "thumbnailSubmissionCount", "deArrowWarningReason"];
+    const hashedUserID: HashedUserID = userID ? await getHashCache(userID) : (req.query.publicUserID as HashedUserID);
+    const defaultProperties: string[] = [
+        "userID",
+        "userName",
+        "minutesSaved",
+        "segmentCount",
+        "ignoredSegmentCount",
+        "viewCount",
+        "ignoredViewCount",
+        "warnings",
+        "warningReason",
+        "reputation",
+        "vip",
+        "lastSegmentID",
+    ];
+    const allProperties: string[] = [
+        ...defaultProperties,
+        "banned",
+        "permissions",
+        "ignoredSegmentCount",
+        "titleSubmissionCount",
+        "thumbnailSubmissionCount",
+        "deArrowWarningReason",
+    ];
     let paramValues: string[] = req.query.values
         ? JSON.parse(req.query.values as string)
         : req.query.value
-            ? Array.isArray(req.query.value)
-                ? req.query.value
-                : [req.query.value]
-            : defaultProperties;
+          ? Array.isArray(req.query.value)
+              ? req.query.value
+              : [req.query.value]
+          : defaultProperties;
     if (!Array.isArray(paramValues)) {
         return res.status(400).send("Invalid values");
     }
     // filter array to only include from allProperties
-    paramValues = paramValues.filter(param => allProperties.includes(param));
+    paramValues = paramValues.filter((param) => allProperties.includes(param));
     if (paramValues.length === 0) {
         // invalid values
         return res.status(400).send("No valid values specified");
@@ -210,7 +262,8 @@ export async function endpoint(req: Request, res: Response): Promise<Response> {
     try {
         return await getUserInfo(req, res);
     } catch (err) /* istanbul ignore next */ {
-        if (err instanceof SyntaxError) { // catch JSON.parse error
+        if (err instanceof SyntaxError) {
+            // catch JSON.parse error
             return res.status(400).send("Invalid values JSON");
         } else return res.sendStatus(500);
     }

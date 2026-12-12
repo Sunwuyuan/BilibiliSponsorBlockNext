@@ -33,7 +33,7 @@ export class YouTubeAPI {
                 `${config.newLeafURLs[Math.floor(Math.random() * config.newLeafURLs.length)]}/api/v1/videos/${videoID}`,
                 {
                     timeout: 3500,
-                }
+                },
             );
 
             if (result.status === 200) {
@@ -61,7 +61,8 @@ export class YouTubeAPI {
         if (config.youtubeDataApiKey) {
             try {
                 const { data } = await axios.get("https://www.googleapis.com/youtube/v3/videos", {
-                    params: { id: videoID, part: "contentDetails", key: config.youtubeDataApiKey }, timeout: 5000,
+                    params: { id: videoID, part: "contentDetails", key: config.youtubeDataApiKey },
+                    timeout: 5000,
                 });
                 const item = data.items?.find((video: { id: string }) => video.id === videoID);
                 const duration = parseISODurationToVideoDuration(item?.contentDetails?.duration || "");

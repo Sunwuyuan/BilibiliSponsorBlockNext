@@ -2,10 +2,7 @@ import { NextFunction, Request, Response } from "express";
 import { config } from "../config";
 import { getServiceRole, isMirrorMode } from "../utils/serviceMode";
 
-const sideEffectingGetPaths = new Set([
-    "/api/voteOnSponsorTime",
-    "/api/viewedVideoSponsorTime",
-]);
+const sideEffectingGetPaths = new Set(["/api/voteOnSponsorTime", "/api/viewedVideoSponsorTime"]);
 
 export function serviceModeMiddleware(req: Request, res: Response, next: NextFunction): void | Response {
     const role = getServiceRole(config.mode);
@@ -16,14 +13,25 @@ export function serviceModeMiddleware(req: Request, res: Response, next: NextFun
         return;
     }
 
-    if (req.method === "POST"
-            && req.path === "/api/mirror/report"
-            && config.mirrorStatus.collector.enabled) {
+    if (req.method === "POST" && req.path === "/api/mirror/report" && config.mirrorStatus.collector.enabled) {
         next();
         return;
     }
 
-    if (process.env.BSB_FEDERATION_ORIGIN && req.method === "POST" && ["/api/federation/announce", "/api/federation/auth", "/api/federation/link", "/api/federation/admin/peers", "/api/federation/admin/permissions"].includes(req.path)) { next(); return; }
+    if (
+        process.env.BSB_FEDERATION_ORIGIN &&
+        req.method === "POST" &&
+        [
+            "/api/federation/announce",
+            "/api/federation/auth",
+            "/api/federation/link",
+            "/api/federation/admin/peers",
+            "/api/federation/admin/permissions",
+        ].includes(req.path)
+    ) {
+        next();
+        return;
+    }
     const safeMethod = req.method === "GET" || req.method === "HEAD";
     if (!safeMethod || sideEffectingGetPaths.has(req.path)) {
         res.setHeader("Allow", "GET, HEAD, OPTIONS");

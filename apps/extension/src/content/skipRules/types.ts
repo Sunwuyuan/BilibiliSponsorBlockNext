@@ -1,6 +1,6 @@
 /** Rule inputs contain values only: no Config, DOM, timers or network. */
-export type Policy = 'auto' | 'manual' | 'mark' | 'ignore';
-export type SegmentAction = 'skip' | 'mute' | 'poi' | 'full';
+export type Policy = "auto" | "manual" | "mark" | "ignore";
+export type SegmentAction = "skip" | "mute" | "poi" | "full";
 export interface PolicySettings {
     autoSkipOnMusicVideos: boolean;
     manualSkipOnFullVideo: boolean;
@@ -23,8 +23,8 @@ export interface RuleSegment {
     draft?: boolean;
     policyTrace?: readonly RuleTrace[];
 }
-export type CardPhase = 'preview' | 'pending' | 'speeding' | 'speed-paused' | 'muted' | 'completed';
-export type RuleCardClock = { kind: 'media'; boundary: 'start' | 'end'; deadline: number } | { kind: 'display' };
+export type CardPhase = "preview" | "pending" | "speeding" | "speed-paused" | "muted" | "completed";
+export type RuleCardClock = { kind: "media"; boundary: "start" | "end"; deadline: number } | { kind: "display" };
 export interface RuleCard {
     show: boolean;
     clock: RuleCardClock;
@@ -40,9 +40,9 @@ export interface Visit {
     auto: boolean;
     /** Effective permission after policy, visit intent and overlap restrictions. */
     automatic?: boolean;
-    manual?: 'mute' | 'speed';
-    resumeFrom?: 'pending' | 'speed' | 'explicit';
-    excluded?: 'dismiss' | 'cancel' | 'undo' | 'pause-speed' | 'user-rate';
+    manual?: "mute" | "speed";
+    resumeFrom?: "pending" | "speed" | "explicit";
+    excluded?: "dismiss" | "cancel" | "undo" | "pause-speed" | "user-rate";
     /** An explicit action on this visit can override protection from another segment. */
     overlapOverride?: boolean;
     phase?: CardPhase;
@@ -53,12 +53,16 @@ export interface RuleState {
     time?: number;
     visits: Record<string, Visit>;
     /** User-created review scopes, keyed by the segment being reviewed. */
-    reviews?: Record<string, { action: 'skip' | 'mute' }>;
+    reviews?: Record<string, { action: "skip" | "mute" }>;
 }
 export type RuleEvent =
-    | { kind: 'time' | 'seek' | 'resume' | 'data' | 'pause' | 'handoff' | 'edit-end' }
-    | { kind: 'dismiss' | 'undo' | 'skip' | 'pause-speed' | 'resume-speed' | 'allow' | 'deny'; id: string; forceSeek?: boolean }
-    | { kind: 'applied' | 'user-rate'; ids: string[] };
+    | { kind: "time" | "seek" | "resume" | "data" | "pause" | "handoff" | "edit-end" }
+    | {
+          kind: "dismiss" | "undo" | "skip" | "pause-speed" | "resume-speed" | "allow" | "deny";
+          id: string;
+          forceSeek?: boolean;
+      }
+    | { kind: "applied" | "user-rate"; ids: string[] };
 export interface RuleInput {
     policySettings?: PolicySettings;
     videoFacts?: VideoPolicyFacts;
@@ -68,8 +72,8 @@ export interface RuleInput {
     disabled: boolean;
     speedUp: boolean;
     skipOnEntry: boolean;
-    resumeAction?: 'continue' | 'manual';
-    speedUpResumeAction?: 'continue' | 'manual';
+    resumeAction?: "continue" | "manual";
+    speedUpResumeAction?: "continue" | "manual";
     previewLead: number;
     showNotices?: boolean;
     editing: boolean;
@@ -77,11 +81,16 @@ export interface RuleInput {
     previewId?: string;
     segments: readonly RuleSegment[];
 }
-export interface RuleTrace { id: string; rule: string; result: string; relatedIds?: readonly string[] }
+export interface RuleTrace {
+    id: string;
+    rule: string;
+    result: string;
+    relatedIds?: readonly string[];
+}
 export interface RulePlan {
     state: RuleState;
     cards: Record<string, RuleCard>;
-    seek?: { time: number; ids: string[]; reason: 'skip' | 'undo' };
+    seek?: { time: number; ids: string[]; reason: "skip" | "undo" };
     poi?: string;
     speed: string[];
     mute: string[];
@@ -91,7 +100,9 @@ export interface RulePlan {
     protectedBy: Record<string, readonly string[]>;
     trace: RuleTrace[];
 }
-export function emptyRuleState(): RuleState { return { visits: {} }; }
-export function contains(segment: Pick<RuleSegment, 'start' | 'end'>, time: number): boolean {
+export function emptyRuleState(): RuleState {
+    return { visits: {} };
+}
+export function contains(segment: Pick<RuleSegment, "start" | "end">, time: number): boolean {
     return time >= segment.start && time < segment.end;
 }

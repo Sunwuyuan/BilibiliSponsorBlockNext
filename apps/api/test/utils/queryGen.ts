@@ -18,8 +18,7 @@ export const insertVipUser = async (db: IDatabase, user: User) => {
     await insertVip(db, user.pubID);
 };
 export const insertVipBulk = async (db: IDatabase, users: userArray) => {
-    for (const user of Object.values(users))
-        await insertVip(db, user.pubID);
+    for (const user of Object.values(users)) await insertVip(db, user.pubID);
 };
 
 // userFeatures
@@ -28,8 +27,7 @@ export const grantFeature = async (db: IDatabase, target: HashedUserID, feature:
     await db.prepare("run", query, [target, feature, issuer, time]);
 };
 export const bulkGrantFeature = async (db: IDatabase, users: userArray, feature: Feature, issuer: User, time = 0) => {
-    for (const user of Object.values(users))
-        await grantFeature(db, user.pubID, feature, issuer.pubID, time);
+    for (const user of Object.values(users)) await grantFeature(db, user.pubID, feature, issuer.pubID, time);
 };
 
 // usernames
@@ -39,8 +37,7 @@ export const insertUsername = async (db: IDatabase, userID: HashedUserID, userNa
     await db.prepare("run", query, [userID, userName, lockedValue]);
 };
 export const insertUsernameBulk = async (db: IDatabase, users: usernameUserArray) => {
-    for (const user of Object.values(users))
-        await insertUsername(db, user.pubID, user.username, false);
+    for (const user of Object.values(users)) await insertUsername(db, user.pubID, user.username, false);
 };
 
 // videoInfo
@@ -50,21 +47,27 @@ export const insertVideoInfo = async (db: IDatabase, videoID: string, channelID:
 };
 
 interface lockParams {
-    videoID?: string,
-    userID?: HashedUserID | "",
-    actionType?: ActionType | string,
-    category?: Category | string,
-    hashedVideoID?: VideoIDHash | "",
-    reason?: string,
-    service?: Service | string
+    videoID?: string;
+    userID?: HashedUserID | "";
+    actionType?: ActionType | string;
+    category?: Category | string;
+    hashedVideoID?: VideoIDHash | "";
+    reason?: string;
+    service?: Service | string;
 }
 
-export const insertLock = async(db: IDatabase, overrides: lockParams = {}) => {
-    const query = 'INSERT INTO "lockCategories" ("videoID", "userID", "actionType", "category", "hashedVideoID", "reason", "service") VALUES (?, ?, ?, ?, ?, ?, ?)';
+export const insertLock = async (db: IDatabase, overrides: lockParams = {}) => {
+    const query =
+        'INSERT INTO "lockCategories" ("videoID", "userID", "actionType", "category", "hashedVideoID", "reason", "service") VALUES (?, ?, ?, ?, ?, ?, ?)';
     const identifier = "lock";
     const defaults = {
-        videoID: genRandomValue("video", identifier), userID: genRandomValue("user", identifier),
-        actionType: "skip", category: "sponsor", hashedVideoID: "", reason: "", service: Service.YouTube
+        videoID: genRandomValue("video", identifier),
+        userID: genRandomValue("user", identifier),
+        actionType: "skip",
+        category: "sponsor",
+        hashedVideoID: "",
+        reason: "",
+        service: Service.YouTube,
     };
     const params = { ...defaults, ...overrides };
     params.hashedVideoID = getHash(params.videoID);
@@ -73,13 +76,13 @@ export const insertLock = async(db: IDatabase, overrides: lockParams = {}) => {
 
 // warning
 type warningParams = {
-    userID?: HashedUserID,
-    issueTime?: number,
-    issuerUserID?: HashedUserID,
-    enabled?: boolean | number,
-    reason?: string,
-    type?: number
-}
+    userID?: HashedUserID;
+    issueTime?: number;
+    issuerUserID?: HashedUserID;
+    enabled?: boolean | number;
+    reason?: string;
+    type?: number;
+};
 export const insertWarning = async (db: IDatabase, userID: HashedUserID, overrides: warningParams = {}) => {
     const defaults = { userID, issueTime: 0, issuerUserID: "vip-user", enabled: true, reason: "default-warn-reason", type: 0 };
     const params = { ...defaults, ...overrides };

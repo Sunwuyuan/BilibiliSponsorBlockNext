@@ -43,17 +43,25 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function hasSafeKeys(value: unknown, depth = 0): boolean {
     if (depth > 32) return false;
     if (value === null || typeof value !== "object") return true;
-    return Object.entries(value).every(([key, item]) =>
-        !["__proto__", "prototype", "constructor"].includes(key) && hasSafeKeys(item, depth + 1)
+    return Object.entries(value).every(
+        ([key, item]) => !["__proto__", "prototype", "constructor"].includes(key) && hasSafeKeys(item, depth + 1),
     );
 }
 
 export function isOtaConfig(value: unknown): value is OtaConfig {
     if (!isRecord(value) || value.schemaVersion !== 1 || !isRecord(value.configs) || !hasSafeKeys(value)) return false;
     const entries = Object.entries(value.configs);
-    return entries.length > 0 && entries.length <= OTA_MAX_FILES && entries.every(([name, config]) =>
-        /^[a-z][a-zA-Z0-9]{0,63}$/.test(name) && isRecord(config) &&
-        Number.isInteger(config.schemaVersion) && Number(config.schemaVersion) >= 1 && isRecord(config.data) &&
-        new TextEncoder().encode(JSON.stringify(config)).length <= OTA_MAX_FILE_BYTES
+    return (
+        entries.length > 0 &&
+        entries.length <= OTA_MAX_FILES &&
+        entries.every(
+            ([name, config]) =>
+                /^[a-z][a-zA-Z0-9]{0,63}$/.test(name) &&
+                isRecord(config) &&
+                Number.isInteger(config.schemaVersion) &&
+                Number(config.schemaVersion) >= 1 &&
+                isRecord(config.data) &&
+                new TextEncoder().encode(JSON.stringify(config)).length <= OTA_MAX_FILE_BYTES,
+        )
     );
 }

@@ -12,12 +12,15 @@ test("@real popup follows wide mode on the real Bilibili player", async ({
     testInfo.setTimeout(120_000);
     await page.setViewportSize({ width: 1440, height: 1080 });
     await writeSyncStorage(extensionServiceWorker, { autoHideInfoButton: false });
-    await openRealBilibiliPage(page, testInfo,
-        process.env.BSB_E2E_REAL_VIDEO_URL?.trim() || "https://www.bilibili.com/video/BV1JfLg6qEtf/");
+    await openRealBilibiliPage(
+        page,
+        testInfo,
+        process.env.BSB_E2E_REAL_VIDEO_URL?.trim() || "https://www.bilibili.com/video/BV1JfLg6qEtf/",
+    );
     await waitForBilibiliContentScript(page, sendContentMessage);
     const player = page.locator(".bpx-player-container");
     const wideButton = page.locator(".bpx-player-ctrl-wide");
-    if (await player.getAttribute("data-screen") === "wide") await wideButton.click({ force: true });
+    if ((await player.getAttribute("data-screen")) === "wide") await wideButton.click({ force: true });
     await expect(player).toHaveAttribute("data-screen", "normal");
     const popup = await openEmbeddedPopup(page);
     const container = page.locator("#sponsorBlockPopupContainer");
@@ -31,12 +34,20 @@ test("@real popup follows wide mode on the real Bilibili player", async ({
     await expect(popup.locator("#mainControls")).toBeVisible();
     for (const width of [1440, 1920]) {
         await page.setViewportSize({ width, height: 1080 });
-        await expect.poll(async () => {
-            const panel = await container.boundingBox();
-            const video = await page.locator(".bpx-player-video-area").boundingBox();
-            return panel && video && panel.x >= video.x && panel.x + panel.width <= video.x + video.width
-                && panel.y >= video.y && panel.y + panel.height <= video.y + video.height;
-        }).toBe(true);
+        await expect
+            .poll(async () => {
+                const panel = await container.boundingBox();
+                const video = await page.locator(".bpx-player-video-area").boundingBox();
+                return (
+                    panel &&
+                    video &&
+                    panel.x >= video.x &&
+                    panel.x + panel.width <= video.x + video.width &&
+                    panel.y >= video.y &&
+                    panel.y + panel.height <= video.y + video.height
+                );
+            })
+            .toBe(true);
         await page.screenshot({ path: testInfo.outputPath(`wide-${width}.png`) });
     }
     // The live site's redraw may discard extension-inserted children.

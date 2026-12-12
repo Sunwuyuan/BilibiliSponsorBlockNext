@@ -150,34 +150,49 @@ export interface ContentCommandMap {
     "segment/isCreationInProgress": ContentCommandDefinition<void, boolean>;
     "segment/getRealCurrentTime": ContentCommandDefinition<void, number>;
     "segment/resetSubmissionNotice": ContentCommandDefinition<{ callRef?: boolean }, void>;
-    "segment/vote": ContentCommandDefinition<{
-        type: number;
-        UUID: SegmentUUID;
-        category?: Category;
-        skipNotice?: SkipNoticeComponent;
-    }, VoteResponse>;
-    "segment/voteAsync": ContentCommandDefinition<{ type: number; UUID: SegmentUUID; category?: Category }, VoteResponse | undefined>;
-    "segments/lookup": ContentCommandDefinition<{
-        keepOldSubmissions?: boolean;
-        ignoreServerCache?: boolean;
-        forceUpdatePreviewBar?: boolean;
-    }, void>;
+    "segment/vote": ContentCommandDefinition<
+        {
+            type: number;
+            UUID: SegmentUUID;
+            category?: Category;
+            skipNotice?: SkipNoticeComponent;
+        },
+        VoteResponse
+    >;
+    "segment/voteAsync": ContentCommandDefinition<
+        { type: number; UUID: SegmentUUID; category?: Category },
+        VoteResponse | undefined
+    >;
+    "segments/lookup": ContentCommandDefinition<
+        {
+            keepOldSubmissions?: boolean;
+            ignoreServerCache?: boolean;
+            forceUpdatePreviewBar?: boolean;
+        },
+        void
+    >;
     "segments/updateSubmitting": ContentCommandDefinition<{ getFromConfig?: boolean }, void>;
     "segments/addSubmitting": ContentCommandDefinition<{ segment: SponsorTime; source?: string }, void>;
-    "segments/replaceSubmitting": ContentCommandDefinition<{
-        segments: SponsorTime[];
-        source?: string;
-        getFromConfig?: boolean;
-    }, void>;
+    "segments/replaceSubmitting": ContentCommandDefinition<
+        {
+            segments: SponsorTime[];
+            source?: string;
+            getFromConfig?: boolean;
+        },
+        void
+    >;
     "segments/removeSubmitting": ContentCommandDefinition<{ index: number; source?: string }, void>;
     "segments/clearSubmitting": ContentCommandDefinition<{ source?: string; resetNotice?: boolean }, void>;
     "segments/import": ContentCommandDefinition<{ importedSegments: SponsorTime[] }, void>;
     "segments/select": ContentCommandDefinition<{ UUID: SegmentUUID | null }, void>;
-    "skip/startSchedule": ContentCommandDefinition<{
-        includeIntersectingSegments?: boolean;
-        currentTime?: number;
-        includeNonIntersectingSegments?: boolean;
-    }, void>;
+    "skip/startSchedule": ContentCommandDefinition<
+        {
+            includeIntersectingSegments?: boolean;
+            currentTime?: number;
+            includeNonIntersectingSegments?: boolean;
+        },
+        void
+    >;
     "skip/closeNotices": ContentCommandDefinition<{ includeAdvance?: boolean; dismiss?: boolean }, void>;
     "skip/closeNoticesForSegments": ContentCommandDefinition<{ segments: SponsorTime[] }, void>;
     "skip/dontShowNoticeAgain": ContentCommandDefinition<void, void>;

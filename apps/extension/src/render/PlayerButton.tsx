@@ -1,6 +1,8 @@
 import * as React from "react";
 import { createRoot, Root } from "react-dom/client";
-import PlayerButtonGroupComponent, { PlayerButtonGroupHandle } from "../components/playerButtons/PlayerButtonGroupComponent";
+import PlayerButtonGroupComponent, {
+    PlayerButtonGroupHandle,
+} from "../components/playerButtons/PlayerButtonGroupComponent";
 import Config from "../config";
 import { PlayerUIReadySnapshot, waitForPlayerUiReady } from "../content/playerUi";
 import { AnimationUtils } from "../utils/animationUtils";
@@ -34,7 +36,7 @@ export class PlayerButton {
         cancelSegmentCallback: () => void,
         deleteCallback: () => void,
         submitCallback: () => void,
-        infoCallback: () => void
+        infoCallback: () => void,
     ) {
         const existingContainer = document.getElementById(containerId);
         if (existingContainer) {
@@ -50,8 +52,11 @@ export class PlayerButton {
 
     public async createButtons(snapshot?: PlayerUIReadySnapshot): Promise<PlayerButtons> {
         if (!snapshot && this.creationPromise) return this.creationPromise;
-        const { rightControls } = snapshot ?? await (this.readiness ??= waitForPlayerUiReady()
-            .finally(() => { this.readiness = null; }));
+        const { rightControls } =
+            snapshot ??
+            (await (this.readiness ??= waitForPlayerUiReady().finally(() => {
+                this.readiness = null;
+            })));
         // A host can be replaced between resolving readiness and resuming a caller.
         if (!rightControls.isConnected) return this.createButtons();
 
@@ -66,16 +71,23 @@ export class PlayerButton {
                         ref={(component) => {
                             this.buttonRef.current = component;
                             if (!component || this.playerButtons) return;
-                            this.playerButtons = Object.fromEntries(["submit", "info"].map(id => [id, {
-                                button: this.container.querySelector<HTMLButtonElement>(`#${id}Button`),
-                                image: this.container.querySelector<HTMLImageElement>(`#${id}Image`),
-                            }]));
+                            this.playerButtons = Object.fromEntries(
+                                ["submit", "info"].map((id) => [
+                                    id,
+                                    {
+                                        button: this.container.querySelector<HTMLButtonElement>(`#${id}Button`),
+                                        image: this.container.querySelector<HTMLImageElement>(`#${id}Image`),
+                                    },
+                                ]),
+                            );
                             component.setSetgments(this.segments);
                             if (Config.config.autoHideInfoButton) {
                                 AnimationUtils.setupAutoHideAnimation(this.playerButtons.info.button, this.container);
                             }
                             logUiLifecycle("playerButtons", "ready", {
-                                target: "buttons", debugId: this.debugId, container: this.container,
+                                target: "buttons",
+                                debugId: this.debugId,
+                                container: this.container,
                             });
                             resolve(this.playerButtons);
                         }}
@@ -84,7 +96,7 @@ export class PlayerButton {
                         deleteCallback={this.deleteCallback}
                         submitCallback={this.submitCallback}
                         infoCallback={this.infoCallback}
-                    />
+                    />,
                 );
             });
         }
@@ -93,7 +105,9 @@ export class PlayerButton {
         if (this.container.parentElement !== rightControls) {
             rightControls.prepend(this.container);
             logUiLifecycle("playerButtons", "attach", {
-                action: "mount", debugId: this.debugId, controlsContainer: rightControls,
+                action: "mount",
+                debugId: this.debugId,
+                controlsContainer: rightControls,
             });
         }
         return this.creationPromise;

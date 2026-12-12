@@ -291,7 +291,7 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
                             className="sponsorTimeEditButton"
                             {...(Config.config.previewKeybind && {
                                 title: `${chrome.i18n.getMessage("preview")} (${keybindToString(
-                                    Config.config.previewKeybind
+                                    Config.config.previewKeybind,
                                 )})`,
                             })}
                             onClick={(e) => this.previewTime(e.ctrlKey, e.shiftKey)}
@@ -465,7 +465,7 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
             elements.push(
                 <option value={category} key={category} className={this.getCategoryLockedClass(category)}>
                     {chrome.i18n.getMessage("category_" + category)}
-                </option>
+                </option>,
             );
         }
 
@@ -485,7 +485,9 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
         // See if show more categories was pressed
         if (
             chosenCategory !== DEFAULT_CATEGORY &&
-            !Config.config.categorySelections.some((category) => category.name === chosenCategory && isCategoryEnabled(category))
+            !Config.config.categorySelections.some(
+                (category) => category.name === chosenCategory && isCategoryEnabled(category),
+            )
         ) {
             event.target.value = DEFAULT_CATEGORY;
 
@@ -494,7 +496,7 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
                 confirm(
                     chrome.i18n
                         .getMessage("enableThisCategoryFirst")
-                        .replace("{0}", chrome.i18n.getMessage("category_" + chosenCategory))
+                        .replace("{0}", chrome.i18n.getMessage("category_" + chosenCategory)),
                 )
             ) {
                 // Open options page
@@ -539,7 +541,7 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
                 this.props
                     .contentContainer()
                     .sponsorTimesSubmitting.some(
-                        (segment, i) => segment.category === category && i !== this.props.index
+                        (segment, i) => segment.category === category && i !== this.props.index,
                     )
             ) {
                 showMessage(chrome.i18n.getMessage("poiOnlyOneSegment"), "warning");
@@ -603,7 +605,7 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
             {
                 sponsorTimeEdits: this.getFormattedSponsorTimesEdits(nextSponsorTime),
             },
-            () => this.saveEditTimes()
+            () => this.saveEditTimes(),
         );
     }
 
@@ -648,12 +650,10 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
         this.lastEditTime = Date.now();
         this.editTimeTimeout = null;
 
-        const sponsorTimesSubmitting = this.props
-            .contentContainer()
-            .sponsorTimesSubmitting.map((segment) => ({
-                ...segment,
-                segment: [...segment.segment] as SponsorTime["segment"],
-            }));
+        const sponsorTimesSubmitting = this.props.contentContainer().sponsorTimesSubmitting.map((segment) => ({
+            ...segment,
+            segment: [...segment.segment] as SponsorTime["segment"],
+        }));
         const sponsorTime = sponsorTimesSubmitting[this.props.index];
         if (!sponsorTime) return;
 
@@ -676,11 +676,7 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
                 // Only start time is valid, still an incomplete segment
                 sponsorTime.segment[0] = startTime;
             }
-        } else if (
-            this.state.sponsorTimeEdits[1] === null &&
-            category === "outro" &&
-            !sponsorTime.segment[1]
-        ) {
+        } else if (this.state.sponsorTimeEdits[1] === null && category === "outro" && !sponsorTime.segment[1]) {
             sponsorTime.segment[1] = getVideo().duration;
             this.props.contentContainer().updateEditButtonsOnPlayer();
         }
@@ -719,7 +715,7 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
     private getNextActionType(category: Category, actionType: ActionType): ActionType {
         return actionType && CompileConfig.categorySupport[category]?.includes(actionType)
             ? actionType
-            : CompileConfig.categorySupport[category]?.[0] ?? ActionType.Skip;
+            : (CompileConfig.categorySupport[category]?.[0] ?? ActionType.Skip);
     }
 
     previewTime(ctrlPressed = false, shiftPressed = false, skipToEndTime = false): void {

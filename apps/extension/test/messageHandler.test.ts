@@ -189,7 +189,7 @@ describe("content message handler", () => {
             handleContentMessage(
                 { message: "hideSegment", UUID: "test-segment" as SegmentUUID, type: 1 },
                 null,
-                sendResponse
+                sendResponse,
             );
 
             expect(segment.hidden).toBe(1);

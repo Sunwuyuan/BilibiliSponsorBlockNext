@@ -117,7 +117,7 @@ class KeybindDialogComponent extends React.Component<KeybindDialogProps, Keybind
                         shift: this.state.key.shift,
                     },
                 },
-                () => this.setState({ error: this.isKeybindAvailable() })
+                () => this.setState({ error: this.isKeybindAvailable() }),
             );
         }
     };
@@ -136,7 +136,7 @@ class KeybindDialogComponent extends React.Component<KeybindDialogProps, Keybind
                     shift: id == "change-keybind-shift" ? val : this.state.key.shift,
                 },
             },
-            () => this.setState({ error: this.isKeybindAvailable() })
+            () => this.setState({ error: this.isKeybindAvailable() }),
         );
     };
 

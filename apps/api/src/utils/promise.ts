@@ -55,21 +55,23 @@ export function oneOf<T>(promises: Promise<T>[]): Promise<T> {
     return new Promise((resolve, reject) => {
         let fulfilments = 0;
         for (const promise of promises) {
-            promise.then((result) => {
-                fulfilments++;
+            promise
+                .then((result) => {
+                    fulfilments++;
 
-                if (result || fulfilments === promises.length) {
-                    resolve(result);
-                }
-            }).catch((err) => {
-                fulfilments++;
+                    if (result || fulfilments === promises.length) {
+                        resolve(result);
+                    }
+                })
+                .catch((err) => {
+                    fulfilments++;
 
-                if (fulfilments === promises.length) {
-                    reject(err);
-                } else {
-                    Logger.error(`oneOf ignore error (promise): ${err}`);
-                }
-            });
+                    if (fulfilments === promises.length) {
+                        reject(err);
+                    } else {
+                        Logger.error(`oneOf ignore error (promise): ${err}`);
+                    }
+                });
         }
     });
 }

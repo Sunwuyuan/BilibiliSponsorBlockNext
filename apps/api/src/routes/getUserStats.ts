@@ -17,23 +17,30 @@ async function dbGetUserSummary(userID: HashedUserID, fetchCategoryStats: boolea
     const aggregateParams: string[] = [];
     let additionalQuery = "";
     if (fetchCategoryStats) {
-        additionalQuery += categories.map((name, index) => `SUM(CASE WHEN "category" = ? THEN 1 ELSE 0 END) as "category${index}",`).join("\n");
+        additionalQuery += categories
+            .map((name, index) => `SUM(CASE WHEN "category" = ? THEN 1 ELSE 0 END) as "category${index}",`)
+            .join("\n");
         aggregateParams.push(...categories);
     }
     if (fetchActionTypeStats) {
-        additionalQuery += actionTypes.map((type, index) => `SUM(CASE WHEN "actionType" = ? THEN 1 ELSE 0 END) as "action${index}",`).join("\n");
+        additionalQuery += actionTypes
+            .map((type, index) => `SUM(CASE WHEN "actionType" = ? THEN 1 ELSE 0 END) as "action${index}",`)
+            .join("\n");
         aggregateParams.push(...actionTypes);
     }
     try {
-        const countShadowHidden = await isUserBanned(userID) ? 2 : 1; // if shadowbanned, count shadowhidden as well
-        const row = await db.prepare("get", `
+        const countShadowHidden = (await isUserBanned(userID)) ? 2 : 1; // if shadowbanned, count shadowhidden as well
+        const row = await db.prepare(
+            "get",
+            `
             SELECT SUM(CASE WHEN "shadowHidden"=1 THEN 0 ELSE ((CASE WHEN "endTime" - "startTime" > ? THEN ? ELSE "endTime" - "startTime" END) / 60) * "views" END) as "minutesSaved",
             ${additionalQuery}
             count(*) as "segmentCount"
             FROM "sponsorTimes"
             WHERE "userID" = ? AND "votes" > -2 AND "shadowHidden" != ?`,
-        [maxRewardTimePerSegmentInSeconds, maxRewardTimePerSegmentInSeconds, ...aggregateParams, userID, countShadowHidden]);
-        const source = (row.minutesSaved != null) ? row : {};
+            [maxRewardTimePerSegmentInSeconds, maxRewardTimePerSegmentInSeconds, ...aggregateParams, userID, countShadowHidden],
+        );
+        const source = row.minutesSaved != null ? row : {};
         const handler = { get: (target: Record<string, any>, name: string) => target?.[name] || 0 };
         const proxy = new Proxy(source, handler);
         const result = {} as nestedObj;
@@ -66,7 +73,7 @@ async function dbGetUsername(userID: HashedUserID) {
 
 export async function getUserStats(req: Request, res: Response): Promise<Response> {
     const userID = req.query.userID as UserID;
-    const hashedUserID: HashedUserID = userID ? await getHashCache(userID) : req.query.publicUserID as HashedUserID;
+    const hashedUserID: HashedUserID = userID ? await getHashCache(userID) : (req.query.publicUserID as HashedUserID);
     const fetchCategoryStats = req.query.fetchCategoryStats == "true";
     const fetchActionTypeStats = req.query.fetchActionTypeStats == "true";
 

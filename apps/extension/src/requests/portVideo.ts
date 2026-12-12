@@ -13,7 +13,7 @@ export async function getPortVideoByHash(videoId: NewVideoID, options: RequestOp
     const { bvId, cid } = parseBvidAndCidFromVideoId(videoId);
     const hashedPrefix = (await getHash(bvId, 1)).slice(0, 4);
     const response = await asyncRequestToServer("GET", `/api/portVideo/${hashedPrefix}`, options?.bypassCache).catch(
-        (e) => e
+        (e) => e,
     );
     if (response && response?.ok) {
         const responseData = JSON.parse(response?.responseText) as PortVideo[];

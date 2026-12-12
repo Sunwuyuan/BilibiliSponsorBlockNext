@@ -17,7 +17,7 @@ export async function submitVote(type: number, UUID: string, category: string) {
     try {
         const response = await callAPI(
             "POST",
-            "/api/voteOnSponsorTime?UUID=" + UUID + "&userID=" + userID + typeSection
+            "/api/voteOnSponsorTime?UUID=" + UUID + "&userID=" + userID + typeSection,
         );
 
         if (response.ok) {

@@ -7,8 +7,6 @@ describe("dbUpgrade", () => {
         const dbVersion = (await db.prepare("get", "SELECT key, value FROM config where key = ?", ["version"])).value;
         const privateVersion = (await privateDB.prepare("get", "SELECT key, value FROM config where key = ?", ["version"])).value;
 
-        assert(
-            dbVersion >= 1 && privateVersion >= 1,
-            `Versions are not at least 1. db is ${dbVersion}, private is ${privateVersion}`);
+        assert(dbVersion >= 1 && privateVersion >= 1, `Versions are not at least 1. db is ${dbVersion}, private is ${privateVersion}`);
     });
 });

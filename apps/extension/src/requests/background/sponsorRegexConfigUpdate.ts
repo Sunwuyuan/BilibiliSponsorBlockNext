@@ -16,22 +16,29 @@ let inFlight: Promise<SponsorRegexCheckResult> | null = null;
 
 async function fetchAndApplyOtaConfig(): Promise<SponsorRegexCheckResult> {
     try {
-        const response = await callAPI("GET", "/api/ota", {}, false, {}, {
-            httpsOnly: true,
-            retry: true,
-            maxResponseBytes: OTA_MAX_BYTES,
-            recordFailure: false,
-            switchOnRetrySuccess: false,
-            validateResponse: (response) => {
-                if (!response.ok) return false;
-                try {
-                    parseOtaConfig(response.responseText);
-                    return true;
-                } catch {
-                    return false;
-                }
+        const response = await callAPI(
+            "GET",
+            "/api/ota",
+            {},
+            false,
+            {},
+            {
+                httpsOnly: true,
+                retry: true,
+                maxResponseBytes: OTA_MAX_BYTES,
+                recordFailure: false,
+                switchOnRetrySuccess: false,
+                validateResponse: (response) => {
+                    if (!response.ok) return false;
+                    try {
+                        parseOtaConfig(response.responseText);
+                        return true;
+                    } catch {
+                        return false;
+                    }
+                },
             },
-        });
+        );
         if (!response.ok) return { status: "failed" };
 
         // ok 为 true 表示正文已通过上述 OTA 校验；只解码最终响应，不重复校验规则。
@@ -79,7 +86,8 @@ export async function checkSponsorRegexConfigUpdate(force = false): Promise<Spon
  * 仅删除规则不会触发替换；发布删除操作时需同时提高至少一条保留规则的版本。
  */
 export function applyRulesConfig(remote: RulesConfig): SponsorRegexCheckResult {
-    const current: DynamicSponsorRegexRule[] = Config.local.sponsorRegexRemoteConfig?.rules ?? shippedSponsorRegexFile.data.rules;
+    const current: DynamicSponsorRegexRule[] =
+        Config.local.sponsorRegexRemoteConfig?.rules ?? shippedSponsorRegexFile.data.rules;
     const byId = new Map(current.map((rule) => [rule.id, rule]));
 
     let updated = false;

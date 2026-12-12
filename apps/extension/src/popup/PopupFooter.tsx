@@ -25,7 +25,11 @@ class PopupFooter extends React.Component<PopupFooterProps, PopupFooterState> {
                     {chrome.i18n.getMessage("viewLeaderboard")}
                 </a>
                 <br />
-                <a href="https://github.com/Sunwuyuan/BilibiliSponsorBlockNext" target="_blank" rel="noopener noreferrer">
+                <a
+                    href="https://github.com/Sunwuyuan/BilibiliSponsorBlockNext"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
                     {chrome.i18n.getMessage("projectRepo")}
                 </a>
                 <a href="https://bsb.wuyuan.dev/api/ready" target="_blank" rel="noopener noreferrer">
@@ -43,10 +47,7 @@ class PopupFooter extends React.Component<PopupFooterProps, PopupFooterState> {
                         {chrome.i18n.getMessage("Donate")}
                     </a>
                 )}
-                <button
-                    className="sbFooterButton"
-                    onClick={() => void this.props.copyPageLogs()}
-                >
+                <button className="sbFooterButton" onClick={() => void this.props.copyPageLogs()}>
                     {chrome.i18n.getMessage("copyPageLogs")}
                 </button>
 

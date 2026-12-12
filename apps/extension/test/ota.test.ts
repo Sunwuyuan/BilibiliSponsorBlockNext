@@ -13,9 +13,18 @@ jest.mock("../src/config", () => ({
 }));
 jest.mock("../src/requests/background-request-proxy", () => ({ callAPI: jest.fn() }));
 
-const rule = { id: "test", locales: { en: "Test" }, pattern: "推广", enabled: true, version: 2,
-    updateAt: { year: 2026, month: 10, day: 12 } };
-const packageFor = (data: unknown = { rules: [rule] }) => ({ schemaVersion: 1, configs: { sponsorRegex: { schemaVersion: 1, data } } });
+const rule = {
+    id: "test",
+    locales: { en: "Test" },
+    pattern: "推广",
+    enabled: true,
+    version: 2,
+    updateAt: { year: 2026, month: 10, day: 12 },
+};
+const packageFor = (data: unknown = { rules: [rule] }) => ({
+    schemaVersion: 1,
+    configs: { sponsorRegex: { schemaVersion: 1, data } },
+});
 const requestApi = callAPI as jest.Mock;
 
 beforeEach(() => {
@@ -54,7 +63,8 @@ test("正则与官方地址共用一次后台 OTA 请求，用户设置保持不
     expect(requestApi).toHaveBeenCalledTimes(1);
     expect(Config.local.sponsorRegexRemoteConfig.rules).toEqual([rule]);
     expect(getEffectiveServers()).toEqual({
-        primary: servers.nodes[0].address, mirrors: [servers.nodes[1].address, "https://user.test"],
+        primary: servers.nodes[0].address,
+        mirrors: [servers.nodes[1].address, "https://user.test"],
     });
     expect(JSON.stringify(Config.config.serverPreferences)).toBe(preferences);
 });
@@ -121,10 +131,20 @@ test("拉取通用配置包，应用已注册配置", async () => {
     expect(Config.local.sponsorRegexRemoteConfig.rules).toEqual([rule]);
     expect(Config.local.lastSponsorRegexConfigCheckFailed).toBe(false);
     expect(Config.local.lastSponsorRegexConfigCheck).toBeGreaterThan(0);
-    expect(requestApi).toHaveBeenCalledWith("GET", "/api/ota", {}, false, {}, expect.objectContaining({
-        retry: true, maxResponseBytes: OTA_MAX_BYTES, recordFailure: false, switchOnRetrySuccess: false,
-        validateResponse: expect.any(Function),
-    }));
+    expect(requestApi).toHaveBeenCalledWith(
+        "GET",
+        "/api/ota",
+        {},
+        false,
+        {},
+        expect.objectContaining({
+            retry: true,
+            maxResponseBytes: OTA_MAX_BYTES,
+            recordFailure: false,
+            switchOnRetrySuccess: false,
+            validateResponse: expect.any(Function),
+        }),
+    );
 });
 
 test("有效配置无更新时结束，不继续尝试源", async () => {
@@ -139,7 +159,8 @@ test("未知配置不写入用户设置", async () => {
     const value = { schemaVersion: 1, configs: { userID: { schemaVersion: 1, data: { value: "attacker" } } } };
     requestApi.mockImplementation(async (_type, _endpoint, _data, _skip, _headers, { validateResponse: validate }) => {
         const response = { ok: true, status: 200, responseText: JSON.stringify(value) };
-        validate(response); return response;
+        validate(response);
+        return response;
     });
     const snapshot = Config.local.sponsorRegexRemoteConfig;
     expect(await checkSponsorRegexConfigUpdate(true)).toEqual({ status: "up-to-date" });
@@ -151,17 +172,24 @@ test("坏正则、重复 ID、未知 schema、原型污染和超大响应全部�
     const badRegex = packageFor({ rules: [{ ...rule, pattern: "(" }] });
     const duplicates = packageFor({ rules: [rule, rule] });
     const invalidName = packageFor({ rules: [{ ...rule, name: 42 }] });
-    const wrongSchema = packageFor(); wrongSchema.configs.sponsorRegex.schemaVersion = 2;
+    const wrongSchema = packageFor();
+    wrongSchema.configs.sponsorRegex.schemaVersion = 2;
     for (const value of [badRegex, duplicates, invalidName, wrongSchema, { schemaVersion: 2, configs: {} }]) {
         expect(() => parseOtaConfig(JSON.stringify(value))).toThrow();
     }
-    expect(() => parseOtaConfig('{"schemaVersion":1,"configs":{"userID":{"schemaVersion":1,"data":{"__proto__":{"x":1}}}}}')).toThrow();
+    expect(() =>
+        parseOtaConfig('{"schemaVersion":1,"configs":{"userID":{"schemaVersion":1,"data":{"__proto__":{"x":1}}}}}'),
+    ).toThrow();
     expect(() => parseOtaConfig(" ".repeat(OTA_MAX_BYTES + 1))).toThrow();
 });
 
 test("坏响应保持现有配置并记录失败", async () => {
     requestApi.mockImplementation(async (_type, _endpoint, _data, _skip, _headers, { validateResponse: validate }) => {
-        const response = { ok: true, status: 200, responseText: JSON.stringify(packageFor({ rules: [{ ...rule, pattern: "(" }] })) };
+        const response = {
+            ok: true,
+            status: 200,
+            responseText: JSON.stringify(packageFor({ rules: [{ ...rule, pattern: "(" }] })),
+        };
         expect(validate(response)).toBe(false);
         return { ...response, ok: false };
     });
@@ -200,7 +228,12 @@ test("24 小时节流，失败后 6 小时重试，手动检查有 5 分钟冷�
 
 test("自动检查与手动检查同时发生时只发送一个请求", async () => {
     let finish: () => void;
-    requestApi.mockImplementation(() => new Promise((resolve) => { finish = () => resolve({ ok: false }); }));
+    requestApi.mockImplementation(
+        () =>
+            new Promise((resolve) => {
+                finish = () => resolve({ ok: false });
+            }),
+    );
     const first = checkSponsorRegexConfigUpdate();
     const second = checkSponsorRegexConfigUpdate(true);
     await Promise.resolve();
@@ -214,10 +247,23 @@ test("自动检查与手动检查同时发生时只发送一个请求", async ()
 
 test("读取真实字节数，支持分块 UTF-8，超限时中止", async () => {
     const bytes = new TextEncoder().encode("推广");
-    const response = new Response(new ReadableStream({ start(controller) {
-        controller.enqueue(bytes.slice(0, 2)); controller.enqueue(bytes.slice(2)); controller.close();
-    } }));
+    const response = new Response(
+        new ReadableStream({
+            start(controller) {
+                controller.enqueue(bytes.slice(0, 2));
+                controller.enqueue(bytes.slice(2));
+                controller.close();
+            },
+        }),
+    );
     expect(await readResponseText(response, OTA_MAX_BYTES)).toBe("推广");
-    await expect(readResponseText(new Response("x".repeat(OTA_MAX_BYTES + 1)), OTA_MAX_BYTES)).rejects.toThrow("too large");
-    await expect(readResponseText(new Response("x", { headers: { "content-length": String(OTA_MAX_BYTES + 1) } }), OTA_MAX_BYTES)).rejects.toThrow("too large");
+    await expect(readResponseText(new Response("x".repeat(OTA_MAX_BYTES + 1)), OTA_MAX_BYTES)).rejects.toThrow(
+        "too large",
+    );
+    await expect(
+        readResponseText(
+            new Response("x", { headers: { "content-length": String(OTA_MAX_BYTES + 1) } }),
+            OTA_MAX_BYTES,
+        ),
+    ).rejects.toThrow("too large");
 });

@@ -13,7 +13,7 @@ export class ThumbnailObserver {
     constructor(
         readonly container: Element,
         private readonly containerType: string,
-        onContainerRemoved: () => void
+        onContainerRemoved: () => void,
     ) {
         this.selector = getThumbnailSelectors(containerType);
         // The viewport root also respects clipping by nested playlist scroll containers.
@@ -45,9 +45,13 @@ export class ThumbnailObserver {
                 if (target?.closest(".sponsorThumbnailLabel")) continue;
                 if (mutation.type === "childList") {
                     nodesRemoved ||= mutation.removedNodes.length > 0;
-                    if (!mutation.removedNodes.length && [...mutation.addedNodes].every(
-                        (node) => node instanceof Element && node.matches(".sponsorThumbnailLabel")
-                    )) continue;
+                    if (
+                        !mutation.removedNodes.length &&
+                        [...mutation.addedNodes].every(
+                            (node) => node instanceof Element && node.matches(".sponsorThumbnailLabel"),
+                        )
+                    )
+                        continue;
 
                     for (const node of mutation.addedNodes) {
                         if (node instanceof HTMLElement) this.observeCards(node);
@@ -116,7 +120,12 @@ export class ThumbnailObserver {
     }
 
     private labelVisibleCard(card: HTMLElement): void {
-        if (this.dirtyCards.has(card) && this.visibleCards.has(card) && card.isConnected && this.container.contains(card)) {
+        if (
+            this.dirtyCards.has(card) &&
+            this.visibleCards.has(card) &&
+            card.isConnected &&
+            this.container.contains(card)
+        ) {
             // Leaving the viewport retains the label, including a cached "no label" result.
             // Only card mutations or an explicit settings refresh make it dirty again.
             this.dirtyCards.delete(card);

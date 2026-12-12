@@ -154,13 +154,15 @@ describe("skip scheduler player events", () => {
         registerSkipScheduler();
         app.bus.on(CONTENT_EVENTS.SKIP_NOTICE_REQUESTED, (payload) => notices.push({ autoSkip: payload.autoSkip }));
 
-        contentState.sponsorTimes = [{
-            segment: [5, 20],
-            UUID: "uuid-seek-in-segment",
-            category: "sponsor",
-            actionType: ActionType.Skip,
-            source: 0,
-        } as SponsorTime];
+        contentState.sponsorTimes = [
+            {
+                segment: [5, 20],
+                UUID: "uuid-seek-in-segment",
+                category: "sponsor",
+                actionType: ActionType.Skip,
+                source: 0,
+            } as SponsorTime,
+        ];
         video.currentTime = 6;
 
         // seek 进段内（登记 intersecting 意图）→ 缓冲打断调度 → PLAYING 重启（不带 intersecting）。

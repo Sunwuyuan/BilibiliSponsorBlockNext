@@ -10,9 +10,14 @@ const selfpromo = "BV1inJc6jERA";
 const url = (id: string) => `https://www.bilibili.com/video/${id}/`;
 const labels = [
     { videoID: plain, segments: [] },
-    ...[[sponsor, "sponsor"], [selfpromo, "selfpromo"]].map(([videoID, category]) => ({
-        videoID, segments: [{ UUID: videoID, cid: defaultMockCid, segment: [0, 0], category,
-            actionType: "full", videoDuration: 120 }],
+    ...[
+        [sponsor, "sponsor"],
+        [selfpromo, "selfpromo"],
+    ].map(([videoID, category]) => ({
+        videoID,
+        segments: [
+            { UUID: videoID, cid: defaultMockCid, segment: [0, 0], category, actionType: "full", videoDuration: 120 },
+        ],
     })),
 ];
 const visiblePill = (page: Page) => page.locator("h1 .sponsorBlockCategoryPill:visible");
@@ -24,9 +29,12 @@ async function expectLabel(page: Page, category?: string) {
     }
 }
 async function api(context: BrowserContext) {
-    await context.route("https://bsbsb.top/api/skipSegments/**", route => route.fulfill({
-        contentType: "application/json", body: JSON.stringify(labels),
-    }));
+    await context.route("https://bsbsb.top/api/skipSegments/**", (route) =>
+        route.fulfill({
+            contentType: "application/json",
+            body: JSON.stringify(labels),
+        }),
+    );
 }
 async function open(page: Page, id: string, hydration = 0) {
     await routeMockBilibiliVideoPage(page, { bvid: id, title: id, vueHydrationDelayMs: hydration });
@@ -48,7 +56,8 @@ async function installRouter(page: Page) {
                     document.querySelector("h1").replaceWith(h1);
                 } else document.querySelector("h1").textContent = id;
             };
-            if (delay) setTimeout(render, delay); else render();
+            if (delay) setTimeout(render, delay);
+            else render();
         };
         window.addEventListener("popstate", () => w.changePillRoute(location.pathname.split("/")[2], 0, false, false));
     });
@@ -57,13 +66,18 @@ async function installRouter(page: Page) {
     await page.waitForTimeout(300);
 }
 async function route(page: Page, id: string, delay = 0, replace = false) {
-    await page.evaluate(({ id, delay, replace }) => {
-        (window as any).changePillRoute(id, delay, replace); // eslint-disable-line @typescript-eslint/no-explicit-any
-    }, { id, delay, replace });
+    await page.evaluate(
+        ({ id, delay, replace }) => {
+            (window as any).changePillRoute(id, delay, replace); // eslint-disable-line @typescript-eslint/no-explicit-any
+        },
+        { id, delay, replace },
+    );
 }
 
 test("full-video label loads its SVG logo and previous-version PNG URLs", async ({
-    extensionPage: page, extensionContext, extensionId,
+    extensionPage: page,
+    extensionContext,
+    extensionId,
 }) => {
     await api(extensionContext);
     await open(page, sponsor);
@@ -74,16 +88,18 @@ test("full-video label loads its SVG logo and previous-version PNG URLs", async 
 
     // An already-open tab can retain PNG URLs after the extension updates to SVG.
     const previousLogos = await page.evaluate(async (extensionId) => {
-        const results = await Promise.all(["IconSponsorBlocker256px.png", "LogoSponsorBlocker256px.png"].map(async (name) => {
-            const image = new Image();
-            image.src = `chrome-extension://${extensionId}/icons/${name}`;
-            try {
-                await image.decode();
-                return { name, loaded: image.naturalWidth > 0 };
-            } catch {
-                return { name, loaded: false };
-            }
-        }));
+        const results = await Promise.all(
+            ["IconSponsorBlocker256px.png", "LogoSponsorBlocker256px.png"].map(async (name) => {
+                const image = new Image();
+                image.src = `chrome-extension://${extensionId}/icons/${name}`;
+                try {
+                    await image.decode();
+                    return { name, loaded: image.naturalWidth > 0 };
+                } catch {
+                    return { name, loaded: false };
+                }
+            }),
+        );
         return results;
     }, extensionId);
     expect(previousLogos).toEqual([
@@ -93,7 +109,11 @@ test("full-video label loads its SVG logo and previous-version PNG URLs", async 
 });
 
 for (const mode of ["legacy", "rules"] as const) {
-    test(`${mode}: SPA transitions, title rewrites/replacement, back and forward`, async ({ extensionPage: page, extensionContext, extensionServiceWorker }) => {
+    test(`${mode}: SPA transitions, title rewrites/replacement, back and forward`, async ({
+        extensionPage: page,
+        extensionContext,
+        extensionServiceWorker,
+    }) => {
         await writeSyncStorage(extensionServiceWorker, { skipEngineMode: mode });
         await api(extensionContext);
         await open(page, plain, 1000);
@@ -119,14 +139,25 @@ for (const mode of ["legacy", "rules"] as const) {
             const video = document.querySelector("video");
             video.replaceWith(video.cloneNode(true));
         });
-        await expect.poll(() => page.locator("video").evaluate((video: HTMLVideoElement) => video.readyState)).toBeGreaterThanOrEqual(1);
+        await expect
+            .poll(() => page.locator("video").evaluate((video: HTMLVideoElement) => video.readyState))
+            .toBeGreaterThanOrEqual(1);
         await expectLabel(page, "selfpromo");
     });
 
-    test(`${mode}: full document navigation and reload clear or restore labels`, async ({ extensionPage: page, extensionContext, extensionServiceWorker }) => {
+    test(`${mode}: full document navigation and reload clear or restore labels`, async ({
+        extensionPage: page,
+        extensionContext,
+        extensionServiceWorker,
+    }) => {
         await writeSyncStorage(extensionServiceWorker, { skipEngineMode: mode });
         await api(extensionContext);
-        for (const [id, category] of [[sponsor, "sponsor"], [selfpromo, "selfpromo"], [plain, undefined], [sponsor, "sponsor"]]) {
+        for (const [id, category] of [
+            [sponsor, "sponsor"],
+            [selfpromo, "selfpromo"],
+            [plain, undefined],
+            [sponsor, "sponsor"],
+        ]) {
             await open(page, id);
             await expect(page.locator("#categoryPill")).toHaveCount(1);
             await expectLabel(page, category);
@@ -136,7 +167,11 @@ for (const mode of ["legacy", "rules"] as const) {
         }
     });
 
-    test(`${mode}: multipart SPA navigation clears a label belonging to another CID`, async ({ extensionPage: page, extensionContext, extensionServiceWorker }) => {
+    test(`${mode}: multipart SPA navigation clears a label belonging to another CID`, async ({
+        extensionPage: page,
+        extensionContext,
+        extensionServiceWorker,
+    }) => {
         await writeSyncStorage(extensionServiceWorker, { skipEngineMode: mode });
         await api(extensionContext);
         await open(page, sponsor);
@@ -153,14 +188,20 @@ for (const mode of ["legacy", "rules"] as const) {
         await expectLabel(page, "sponsor");
     });
 
-    test(`${mode}: rapid SPA changes ignore an old delayed full-video response`, async ({ extensionPage: page, extensionContext, extensionServiceWorker }) => {
+    test(`${mode}: rapid SPA changes ignore an old delayed full-video response`, async ({
+        extensionPage: page,
+        extensionContext,
+        extensionServiceWorker,
+    }) => {
         await writeSyncStorage(extensionServiceWorker, { skipEngineMode: mode });
         await api(extensionContext);
         const prefix = createHash("sha256").update(sponsor).digest("hex").slice(0, 4);
         let requested = false;
         let release: () => void;
-        const gate = new Promise<void>(resolve => { release = resolve; });
-        await extensionContext.route(`https://bsbsb.top/api/skipSegments/${prefix}**`, async r => {
+        const gate = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        await extensionContext.route(`https://bsbsb.top/api/skipSegments/${prefix}**`, async (r) => {
             requested = true;
             await gate;
             await r.fulfill({ contentType: "application/json", body: JSON.stringify(labels) });

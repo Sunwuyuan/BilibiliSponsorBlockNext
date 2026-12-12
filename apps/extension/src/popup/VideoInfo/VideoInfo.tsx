@@ -45,7 +45,7 @@ class VideoInfo extends React.Component<VideoInfoProps, VideoInfoState> {
     private lastStartLoadingTime = performance.now();
 
     startLoading() {
-        this.setState((prev) => ({...prev, loading: true}));
+        this.setState((prev) => ({ ...prev, loading: true }));
         this.lastStartLoadingTime = performance.now();
         if (this.stopLoadingTimeout) {
             clearTimeout(this.stopLoadingTimeout);
@@ -56,23 +56,23 @@ class VideoInfo extends React.Component<VideoInfoProps, VideoInfoState> {
         const timeSinceStart = performance.now() - this.lastStartLoadingTime;
         if (timeSinceStart < BUTTON_REFRESH_DURATION) {
             this.stopLoadingTimeout = setTimeout(() => {
-                this.setState((prev) => ({...prev, loading: false}));
+                this.setState((prev) => ({ ...prev, loading: false }));
                 this.stopLoadingTimeout = null;
             }, BUTTON_REFRESH_DURATION - timeSinceStart);
         } else {
-            this.setState((prev) => ({...prev, loading: false}));
+            this.setState((prev) => ({ ...prev, loading: false }));
         }
     }
 
     displayNoVideo() {
         // 无法找到视频，不是播放页面
-        this.setState(prev => ({...prev, videoFound: false}));
+        this.setState((prev) => ({ ...prev, videoFound: false }));
         this.stopLoading();
     }
 
     displayVideoWithMessage(message: string = chrome.i18n.getMessage("sponsorFound")) {
         // 可以找到视频ID
-        this.setState(prev => ({...prev, videoFound: true, loadedMessage: message}));
+        this.setState((prev) => ({ ...prev, videoFound: true, loadedMessage: message }));
         this.stopLoading();
     }
 
@@ -92,7 +92,7 @@ class VideoInfo extends React.Component<VideoInfoProps, VideoInfoState> {
     }
 
     private toggleImportInput() {
-        this.setState(prev => ({...prev, importInputOpen: !this.state.importInputOpen}));
+        this.setState((prev) => ({ ...prev, importInputOpen: !this.state.importInputOpen }));
     }
 
     private async importSegments() {
@@ -103,7 +103,7 @@ class VideoInfo extends React.Component<VideoInfoProps, VideoInfoState> {
             data: text,
         });
 
-        this.setState(prev => ({...prev, importInputOpen: false}));
+        this.setState((prev) => ({ ...prev, importInputOpen: false }));
     }
 
     private exportSegments() {
@@ -136,7 +136,7 @@ class VideoInfo extends React.Component<VideoInfoProps, VideoInfoState> {
             .sort((a, b) => a.segment[1] - b.segment[1])
             .sort((a, b) => a.segment[0] - b.segment[0]);
 
-        this.setState(prev => ({...prev, downloadedTimes: downloadedTimes, currentTime: time}));
+        this.setState((prev) => ({ ...prev, downloadedTimes: downloadedTimes, currentTime: time }));
     }
 
     private SegmentList(): React.ReactNode[] {

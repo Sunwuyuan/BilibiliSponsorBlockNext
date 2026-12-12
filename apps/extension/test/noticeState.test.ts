@@ -40,7 +40,10 @@ test("preview uses only media position and rate, including backwards seeks", () 
 });
 
 test("mute keeps seek and mute actions separate; presentation derives from current playback", () => {
-    expect(initialPlayback(true, false, ActionType.Mute)).toEqual([SegmentPlaybackState.Skipped, SegmentPlaybackState.Pending]);
+    expect(initialPlayback(true, false, ActionType.Mute)).toEqual([
+        SegmentPlaybackState.Skipped,
+        SegmentPlaybackState.Pending,
+    ]);
     expect(initialPlayback(false, false, ActionType.Skip)[0]).toBe(SegmentPlaybackState.Pending);
     expect(initialPlayback(true, true, ActionType.Skip)[0]).toBe(SegmentPlaybackState.Undone);
     const mode = NoticeVisibilityMode.FadedForAutoSkip;
@@ -50,7 +53,11 @@ test("mute keeps seek and mute actions separate; presentation derives from curre
 });
 
 test("collapsing an upper detail does not move lower headers and removing a card fills downward", () => {
-    const measurements = [{ header: 40, detailGap: 60 }, { header: 40, detailGap: 60 }, { header: 40, detailGap: 60 }];
+    const measurements = [
+        { header: 40, detailGap: 60 },
+        { header: 40, detailGap: 60 },
+        { header: 40, detailGap: 60 },
+    ];
     const before = stackOffsets(measurements, 60, 6);
     measurements[2].detailGap = 0;
     const after = stackOffsets(measurements, 60, 6);
@@ -62,7 +69,7 @@ test("collapsing an upper detail does not move lower headers and removing a card
 test("fractional card bounds settle to the same viewport without clipping details", () => {
     // Successive animation frames from a resized compact player. Feeding these
     // fractions back into transforms used to restart the transition indefinitely.
-    const viewports = [0.0087, 0.0074, 0.0069].map(fraction => {
+    const viewports = [0.0087, 0.0074, 0.0069].map((fraction) => {
         const bounds = { top: 65 + fraction, bottom: 145 + fraction };
         const viewport = occupiedViewport(191, [bounds]);
         expect(viewport.top).toBeLessThanOrEqual(bounds.top);
@@ -72,8 +79,7 @@ test("fractional card bounds settle to the same viewport without clipping detail
     expect(viewports[1]).toEqual(viewports[0]);
     expect(viewports[2]).toEqual(viewports[0]);
     // Expanded bottom details may extend below the normal control-bar boundary.
-    expect(occupiedViewport(101, [{ top: 12.4, bottom: 135.2 }], 55))
-        .toEqual({ top: 12, bottom: -35 });
+    expect(occupiedViewport(101, [{ top: 12.4, bottom: 135.2 }], 55)).toEqual({ top: 12, bottom: -35 });
     // A fractional player height must not add empty space around a settled header.
     const fractional = occupiedViewport(461.5, [{ top: 361.5, bottom: 401.5 }]);
     expect(461.5 - fractional.top - fractional.bottom).toBe(40);

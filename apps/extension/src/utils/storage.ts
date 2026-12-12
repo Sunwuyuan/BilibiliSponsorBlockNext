@@ -2,7 +2,7 @@
 export function logLocalStorageError(
     operation: "get" | "set" | "remove",
     key: string,
-    error: { message?: string }
+    error: { message?: string },
 ): void {
     console.error(`[BilibiliSponsorBlock] storage.local.${operation} failed`, {
         key,

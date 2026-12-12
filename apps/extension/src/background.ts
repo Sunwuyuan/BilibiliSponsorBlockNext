@@ -28,7 +28,7 @@ function upgradeAccount() {
     void upgradeLegacyAccount().catch(() => console.warn("[BSB] Account migration pending"));
 }
 upgradeAccount();
-Config.configSyncListeners.push(changes => {
+Config.configSyncListeners.push((changes) => {
     if (changes.userID || changes.serverPreferences || changes.testingServer) upgradeAccount();
 });
 
@@ -88,7 +88,7 @@ chrome.runtime.onMessage.addListener(function (request, sender, callback) {
                     chrome.tabs.sendMessage(tabs[0].id, request.data, (response) => {
                         callback(response);
                     });
-                }
+                },
             );
             return true;
         }
@@ -117,7 +117,7 @@ chrome.runtime.onConnect.addListener((port) => {
             },
             (tabs) => {
                 popupPort[tabs[0].id] = port;
-            }
+            },
         );
     }
 });
@@ -221,36 +221,43 @@ async function unregisterFirefoxContentScript(id: string) {
 function setupBackgroundRequestProxy() {
     chrome.runtime.onMessage.addListener((request, sender, callback) => {
         if (request.message === "checkSponsorRegexConfigUpdate") {
-            checkSponsorRegexConfigUpdate(true).then(callback).catch(() => callback({ status: "failed" }));
+            checkSponsorRegexConfigUpdate(true)
+                .then(callback)
+                .catch(() => callback({ status: "failed" }));
             return true;
         }
         if (request.message === "reportCidReplacement") {
-            reportCidReplacement(request.candidates).then(callback).catch(() => callback({ migrated: false }));
+            reportCidReplacement(request.candidates)
+                .then(callback)
+                .catch(() => callback({ migrated: false }));
             return true;
         }
         if (request.message === "sendRequest") {
-            const contributionRequest = request.type === "GET" && ["/api/contributionStats", "/api/communityStats"].includes(request.endpoint);
+            const contributionRequest =
+                request.type === "GET" && ["/api/contributionStats", "/api/communityStats"].includes(request.endpoint);
             const apiRequest = contributionRequest
                 ? callAPI(request.type, request.endpoint, request.data, false, request.headers, {
-                    retry: true, recordFailure: false, switchOnRetrySuccess: false,
-                    timeoutMs: 5000, maxResponseBytes: 128 * 1024,
-                    validateResponse: response => {
-                        if (response.status !== 200) return true;
-                        try {
-                            const data: unknown = JSON.parse(response.responseText);
-                            if (request.endpoint === "/api/communityStats") return isCommunityStats(data);
-                            const validate = contributionValidator(request.data?.fields);
-                            return validate(data, request.data?.publicUserID, Number(request.data?.year));
-                        } catch {
-                            return false;
-                        }
-                    },
-                })
+                      retry: true,
+                      recordFailure: false,
+                      switchOnRetrySuccess: false,
+                      timeoutMs: 5000,
+                      maxResponseBytes: 128 * 1024,
+                      validateResponse: (response) => {
+                          if (response.status !== 200) return true;
+                          try {
+                              const data: unknown = JSON.parse(response.responseText);
+                              if (request.endpoint === "/api/communityStats") return isCommunityStats(data);
+                              const validate = contributionValidator(request.data?.fields);
+                              return validate(data, request.data?.publicUserID, Number(request.data?.year));
+                          } catch {
+                              return false;
+                          }
+                      },
+                  })
                 : callAPI(request.type, request.endpoint, request.data, false, request.headers);
-            apiRequest.then(callback)
-                .catch(() => {
-                    callback({ responseText: "", status: -1, ok: false });
-                });
+            apiRequest.then(callback).catch(() => {
+                callback({ responseText: "", status: -1, ok: false });
+            });
             return true;
         }
 
@@ -296,10 +303,7 @@ function setupBackgroundRequestProxy() {
         }
 
         if (request.message === "getSegments") {
-            getSegmentsBackground(
-                request.videoID as NewVideoID,
-                Boolean(request.ignoreCache)
-            )
+            getSegmentsBackground(request.videoID as NewVideoID, Boolean(request.ignoreCache))
                 .then((response) => callback({ response }))
                 .catch(() => callback({ response: { segments: null, status: -1 } }));
             return true;

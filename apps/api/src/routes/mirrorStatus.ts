@@ -1,9 +1,5 @@
 import { Request, Response } from "express";
-import {
-    acceptMirrorReport,
-    getPublicMirrorStatus,
-    MirrorReportError,
-} from "../service/mirrorStatus";
+import { acceptMirrorReport, getPublicMirrorStatus, MirrorReportError } from "../service/mirrorStatus";
 
 interface RawBodyRequest extends Request {
     rawBody?: Buffer;
@@ -18,7 +14,7 @@ export async function postMirrorReport(req: RawBodyRequest, res: Response): Prom
             req.header("X-Mirror-Sequence") ?? "",
             req.header("X-Mirror-Signature") ?? "",
             req.rawBody,
-            req.body
+            req.body,
         );
         res.setHeader("Cache-Control", "no-store");
         return res.status(202).send({ acceptedAt: new Date(result.acceptedAt).toISOString() });

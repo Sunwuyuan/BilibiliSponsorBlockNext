@@ -81,13 +81,7 @@ export function mirrorSignatureInput(mirrorId: string, timestamp: string, sequen
     return Buffer.from(`${SIGNATURE_PREFIX}\n${mirrorId}\n${timestamp}\n${sequence}\n${digest}`, "utf8");
 }
 
-export function signMirrorReport(
-    mirrorId: string,
-    timestamp: string,
-    sequence: string,
-    rawBody: Buffer,
-    privateKey: KeyObject
-): string {
+export function signMirrorReport(mirrorId: string, timestamp: string, sequence: string, rawBody: Buffer, privateKey: KeyObject): string {
     return sign(null, mirrorSignatureInput(mirrorId, timestamp, sequence, rawBody), privateKey).toString("base64");
 }
 
@@ -97,7 +91,7 @@ export function verifyMirrorReportSignature(
     sequence: string,
     rawBody: Buffer,
     signature: string,
-    publicKey: string
+    publicKey: string,
 ): boolean {
     try {
         const signatureBytes = Buffer.from(signature, "base64");
@@ -153,7 +147,9 @@ export async function buildMirrorReport(reportedAt = Date.now()): Promise<Mirror
 
 export function sendMirrorReport(): Promise<void> {
     if (reportInFlight === null) {
-        reportInFlight = sendMirrorReportOnce().finally(() => { reportInFlight = null; });
+        reportInFlight = sendMirrorReportOnce().finally(() => {
+            reportInFlight = null;
+        });
     }
     return reportInFlight;
 }
@@ -167,37 +163,33 @@ async function sendMirrorReportOnce(): Promise<void> {
     const rawBody = Buffer.from(JSON.stringify(report), "utf8");
     const timestampHeader = String(reportedAt);
     const sequenceHeader = String(sequence);
-    const signature = signMirrorReport(
-        reporter.mirrorId,
-        timestampHeader,
-        sequenceHeader,
-        rawBody,
-        privateKey
-    );
+    const signature = signMirrorReport(reporter.mirrorId, timestampHeader, sequenceHeader, rawBody, privateKey);
 
-    await Promise.all(reporter.collectors.map(async (collector) => {
-        try {
-            const response = await axios.post(collector, rawBody, {
-                timeout: 10000,
-                maxRedirects: 0,
-                maxBodyLength: config.mirrorStatus.collector.maxBodyBytes,
-                headers: {
-                    "Content-Type": "application/json",
-                    "X-Mirror-ID": reporter.mirrorId,
-                    "X-Mirror-Timestamp": timestampHeader,
-                    "X-Mirror-Sequence": sequenceHeader,
-                    "X-Mirror-Signature": signature,
-                },
-                transformRequest: [(body) => body],
-                validateStatus: () => true,
-            });
-            if (response.status < 200 || response.status >= 300) {
-                Logger.warn("Mirror report rejected", { collector, status: response.status });
+    await Promise.all(
+        reporter.collectors.map(async (collector) => {
+            try {
+                const response = await axios.post(collector, rawBody, {
+                    timeout: 10000,
+                    maxRedirects: 0,
+                    maxBodyLength: config.mirrorStatus.collector.maxBodyBytes,
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-Mirror-ID": reporter.mirrorId,
+                        "X-Mirror-Timestamp": timestampHeader,
+                        "X-Mirror-Sequence": sequenceHeader,
+                        "X-Mirror-Signature": signature,
+                    },
+                    transformRequest: [(body) => body],
+                    validateStatus: () => true,
+                });
+                if (response.status < 200 || response.status >= 300) {
+                    Logger.warn("Mirror report rejected", { collector, status: response.status });
+                }
+            } catch (error) {
+                Logger.warn("Mirror report failed", { collector, error: String(error) });
             }
-        } catch (error) {
-            Logger.warn("Mirror report failed", { collector, error: String(error) });
-        }
-    }));
+        }),
+    );
 }
 
 export function startMirrorStatusReporter(): void {
@@ -238,7 +230,7 @@ export async function acceptMirrorReport(
     signature: string,
     rawBody: Buffer,
     parsedBody: unknown,
-    now = Date.now()
+    now = Date.now(),
 ): Promise<{ acceptedAt: number }> {
     const collector = config.mirrorStatus.collector;
     if (!collector.enabled) throw new MirrorReportError(404, "collector_disabled");
@@ -263,10 +255,7 @@ export async function acceptMirrorReport(
     const sequenceAccepted = await acceptSequence(mirrorId, sequenceNumber, collector.sequenceTtlSeconds);
     if (!sequenceAccepted) throw new MirrorReportError(409, "replayed_report");
 
-    const requestCount = Number(await redis.sendCommand([
-        "INCR",
-        mirrorRateKey(mirrorId, now),
-    ]));
+    const requestCount = Number(await redis.sendCommand(["INCR", mirrorRateKey(mirrorId, now)]));
     if (requestCount === 1) {
         await redis.sendCommand(["EXPIRE", mirrorRateKey(mirrorId, now), "120"]);
     }
@@ -281,34 +270,36 @@ export async function getPublicMirrorStatus(now = Date.now()): Promise<Record<st
     if (!config.mirrorStatus.collector.enabled) throw new MirrorReportError(404, "collector_disabled");
     if (!config.redis?.enabled) throw new MirrorReportError(503, "redis_unavailable");
 
-    const registrations = await db.prepare(
+    const registrations = (await db.prepare(
         "all",
         `SELECT "mirrorId", "url" FROM "mirrors"
          WHERE "enabled" = 1
-         ORDER BY "displayOrder" ASC, "mirrorId" ASC`
-    ) as Array<Pick<MirrorRegistration, "mirrorId" | "url">>;
+         ORDER BY "displayOrder" ASC, "mirrorId" ASC`,
+    )) as Array<Pick<MirrorRegistration, "mirrorId" | "url">>;
 
-    const nodes = await Promise.all(registrations.map(async (registration) => {
-        const rawReport = await redis.get(mirrorReportKey(registration.mirrorId));
-        const stored = parseStoredReport(rawReport);
-        const reportAgeSeconds = stored === null ? null : Math.max(0, Math.floor((now - stored.acceptedAt) / 1000));
-        const online = stored !== null && reportAgeSeconds <= config.mirrorStatus.collector.reportTtlSeconds;
+    const nodes = await Promise.all(
+        registrations.map(async (registration) => {
+            const rawReport = await redis.get(mirrorReportKey(registration.mirrorId));
+            const stored = parseStoredReport(rawReport);
+            const reportAgeSeconds = stored === null ? null : Math.max(0, Math.floor((now - stored.acceptedAt) / 1000));
+            const online = stored !== null && reportAgeSeconds <= config.mirrorStatus.collector.reportTtlSeconds;
 
-        return {
-            id: registration.mirrorId,
-            url: registration.url,
-            online,
-            lastReportAt: stored === null ? null : new Date(stored.acceptedAt).toISOString(),
-            reportAgeSeconds,
-            role: stored?.report.role ?? null,
-            uptimeSeconds: stored?.report.uptimeSeconds ?? null,
-            dependencies: stored?.report.dependencies ?? null,
-            data: stored?.report.data ?? null,
-            resources: stored?.report.resources ?? null,
-            capacity: stored?.report.capacity ?? null,
-            traffic: stored?.report.traffic ?? null,
-        };
-    }));
+            return {
+                id: registration.mirrorId,
+                url: registration.url,
+                online,
+                lastReportAt: stored === null ? null : new Date(stored.acceptedAt).toISOString(),
+                reportAgeSeconds,
+                role: stored?.report.role ?? null,
+                uptimeSeconds: stored?.report.uptimeSeconds ?? null,
+                dependencies: stored?.report.dependencies ?? null,
+                data: stored?.report.data ?? null,
+                resources: stored?.report.resources ?? null,
+                capacity: stored?.report.capacity ?? null,
+                traffic: stored?.report.traffic ?? null,
+            };
+        }),
+    );
 
     return {
         protocolVersion: MIRROR_REPORT_PROTOCOL_VERSION,
@@ -319,18 +310,21 @@ export async function getPublicMirrorStatus(now = Date.now()): Promise<Record<st
 }
 
 export class MirrorReportError extends Error {
-    constructor(public readonly status: number, public readonly code: string) {
+    constructor(
+        public readonly status: number,
+        public readonly code: string,
+    ) {
         super(code);
     }
 }
 
 async function getMirrorRegistration(mirrorId: string): Promise<MirrorRegistration | null> {
-    const row = await db.prepare(
+    const row = (await db.prepare(
         "get",
         `SELECT "mirrorId", "url", "publicKey" FROM "mirrors"
          WHERE "mirrorId" = ? AND "enabled" = 1`,
-        [mirrorId]
-    ) as MirrorRegistration | undefined;
+        [mirrorId],
+    )) as MirrorRegistration | undefined;
     return row ?? null;
 }
 
@@ -363,23 +357,25 @@ function parseMirrorReport(value: unknown, headerTimestamp: number): MirrorRepor
     if (role !== "primary" && role !== "mirror" && role !== "community-mirror") {
         throw new MirrorReportError(400, "invalid_report");
     }
-    if (value.version !== MIRROR_REPORT_PROTOCOL_VERSION
-            || value.reportedAt !== headerTimestamp
-            || typeof value.commit !== "string"
-            || value.commit.length === 0
-            || value.commit.length > 128
-            || !validNonNegativeInteger(value.uptimeSeconds)
-            || dependencies.api !== true
-            || typeof dependencies.postgres !== "boolean"
-            || !(typeof dependencies.redis === "boolean" || dependencies.redis === null)
-            || !validNullableTimestamp(data.heartbeatUpdatedAt)
-            || !validNullableNonNegativeNumber(data.heartbeatAgeSeconds)
-            || !(typeof data.stale === "boolean" || data.stale === null)
-            || !validNullableNonNegativeNumber(data.postgresSyncLagSeconds ?? null)
-            || !validNullablePercent(resources.cpuUsedPercent)
-            || !validNullablePercent(resources.memoryUsedPercent)
-            || !validNullablePercent(resources.diskUsedPercent)
-            || !validNullableRange(capacity.egressLimitMbps, 0, 100000)) {
+    if (
+        value.version !== MIRROR_REPORT_PROTOCOL_VERSION ||
+        value.reportedAt !== headerTimestamp ||
+        typeof value.commit !== "string" ||
+        value.commit.length === 0 ||
+        value.commit.length > 128 ||
+        !validNonNegativeInteger(value.uptimeSeconds) ||
+        dependencies.api !== true ||
+        typeof dependencies.postgres !== "boolean" ||
+        !(typeof dependencies.redis === "boolean" || dependencies.redis === null) ||
+        !validNullableTimestamp(data.heartbeatUpdatedAt) ||
+        !validNullableNonNegativeNumber(data.heartbeatAgeSeconds) ||
+        !(typeof data.stale === "boolean" || data.stale === null) ||
+        !validNullableNonNegativeNumber(data.postgresSyncLagSeconds ?? null) ||
+        !validNullablePercent(resources.cpuUsedPercent) ||
+        !validNullablePercent(resources.memoryUsedPercent) ||
+        !validNullablePercent(resources.diskUsedPercent) ||
+        !validNullableRange(capacity.egressLimitMbps, 0, 100000)
+    ) {
         throw new MirrorReportError(400, "invalid_report");
     }
 
@@ -415,22 +411,31 @@ function parseMirrorReport(value: unknown, headerTimestamp: number): MirrorRepor
 function parseTraffic(value: unknown, reportedAt: number): NginxQpsSample | null {
     // Reports from older nodes do not contain traffic metrics.
     if (value === undefined || value === null) return null;
-    if (!isObject(value)
-            || !validNonNegativeInteger(value.requestCount)
-            || !validNonNegativeInteger(value.windowStartedAt)
-            || !validNonNegativeInteger(value.windowEndedAt)
-            || typeof value.windowSeconds !== "number" || !Number.isFinite(value.windowSeconds)
-            || value.windowSeconds < MIN_QPS_WINDOW_SECONDS || value.windowSeconds > MAX_QPS_WINDOW_SECONDS
-            || Math.abs((value.windowEndedAt - value.windowStartedAt) / 1000 - value.windowSeconds) > 2
-            || Math.abs(value.windowEndedAt - reportedAt) > 5000
-            || typeof value.qps1m !== "number" || !Number.isFinite(value.qps1m)
-            || value.qps1m !== Math.round(value.requestCount / value.windowSeconds * 1000) / 1000) {
+    if (
+        !isObject(value) ||
+        !validNonNegativeInteger(value.requestCount) ||
+        !validNonNegativeInteger(value.windowStartedAt) ||
+        !validNonNegativeInteger(value.windowEndedAt) ||
+        typeof value.windowSeconds !== "number" ||
+        !Number.isFinite(value.windowSeconds) ||
+        value.windowSeconds < MIN_QPS_WINDOW_SECONDS ||
+        value.windowSeconds > MAX_QPS_WINDOW_SECONDS ||
+        Math.abs((value.windowEndedAt - value.windowStartedAt) / 1000 - value.windowSeconds) > 2 ||
+        Math.abs(value.windowEndedAt - reportedAt) > 5000 ||
+        typeof value.qps1m !== "number" ||
+        !Number.isFinite(value.qps1m) ||
+        value.qps1m !== Math.round((value.requestCount / value.windowSeconds) * 1000) / 1000
+    ) {
         throw new MirrorReportError(400, "invalid_traffic_metrics");
     }
     const hasBandwidth = value.outBytes !== undefined || value.egressMbps1m !== undefined;
-    if (hasBandwidth && (!validNonNegativeInteger(value.outBytes)
-            || typeof value.egressMbps1m !== "number" || !Number.isFinite(value.egressMbps1m)
-            || value.egressMbps1m !== calculateEgressMbps(value.outBytes as number, value.windowSeconds))) {
+    if (
+        hasBandwidth &&
+        (!validNonNegativeInteger(value.outBytes) ||
+            typeof value.egressMbps1m !== "number" ||
+            !Number.isFinite(value.egressMbps1m) ||
+            value.egressMbps1m !== calculateEgressMbps(value.outBytes as number, value.windowSeconds))
+    ) {
         throw new MirrorReportError(400, "invalid_traffic_metrics");
     }
     return {
@@ -481,10 +486,8 @@ async function checkRedis(): Promise<boolean | null> {
 
 async function readHeartbeat(now: number): Promise<MirrorReport["data"]> {
     try {
-        const row = await promiseOrTimeout(
-            db.prepare("get", "SELECT value FROM config WHERE key = ?", [MIRROR_HEARTBEAT_KEY]),
-            1000
-        ) as { value?: string } | undefined;
+        const row = (await promiseOrTimeout(db.prepare("get", "SELECT value FROM config WHERE key = ?", [MIRROR_HEARTBEAT_KEY]), 1000)) as
+            { value?: string } | undefined;
         const updatedAt = Number(row?.value);
         if (!Number.isFinite(updatedAt) || updatedAt <= 0) {
             return {
@@ -515,16 +518,16 @@ async function readPostgresSyncLag(): Promise<number | null> {
     if (getServiceRole(config.mode) !== "mirror" || !config.mirrorStatus.reporter.subscriptionName) return null;
 
     try {
-        const row = await promiseOrTimeout(
+        const row = (await promiseOrTimeout(
             db.prepare(
                 "get",
                 `SELECT EXTRACT(EPOCH FROM (clock_timestamp() - last_msg_receipt_time)) AS "lagSeconds"
                  FROM pg_stat_subscription
                  WHERE subname = ? AND pid IS NOT NULL`,
-                [config.mirrorStatus.reporter.subscriptionName]
+                [config.mirrorStatus.reporter.subscriptionName],
             ),
-            1000
-        ) as { lagSeconds?: number } | undefined;
+            1000,
+        )) as { lagSeconds?: number } | undefined;
         const lagSeconds = Number(row?.lagSeconds);
         if (!Number.isFinite(lagSeconds) || lagSeconds < 0) return null;
         return Math.round(lagSeconds * 1000) / 1000;
@@ -537,19 +540,22 @@ async function readDiskUsedPercent(): Promise<number | null> {
     try {
         const stats = await statfs("/", { bigint: true });
         if (stats.blocks === 0n) return null;
-        return roundPercent(Number(stats.blocks - stats.bavail) / Number(stats.blocks) * 100);
+        return roundPercent((Number(stats.blocks - stats.bavail) / Number(stats.blocks)) * 100);
     } catch {
         return null;
     }
 }
 
 function readCpuSnapshot(): CpuSnapshot {
-    return os.cpus().reduce((snapshot, cpu) => {
-        const total = Object.values(cpu.times).reduce((sum, value) => sum + value, 0);
-        snapshot.idle += cpu.times.idle;
-        snapshot.total += total;
-        return snapshot;
-    }, { idle: 0, total: 0 });
+    return os.cpus().reduce(
+        (snapshot, cpu) => {
+            const total = Object.values(cpu.times).reduce((sum, value) => sum + value, 0);
+            snapshot.idle += cpu.times.idle;
+            snapshot.total += total;
+            return snapshot;
+        },
+        { idle: 0, total: 0 },
+    );
 }
 
 function readCpuUsedPercent(): number | null {

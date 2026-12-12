@@ -15,8 +15,14 @@ import sinon from "sinon";
 
     it("uses one database and keeps same-named tables separate under concurrent queries", async () => {
         const queries = Array.from({ length: 20 }, async () => {
-            const main = await db.prepare("get", "SELECT current_database() AS db, current_schema() AS schema, value FROM config WHERE key='version'");
-            const secret = await privateDB.prepare("get", "SELECT current_database() AS db, current_schema() AS schema, value FROM config WHERE key='version'");
+            const main = await db.prepare(
+                "get",
+                "SELECT current_database() AS db, current_schema() AS schema, value FROM config WHERE key='version'",
+            );
+            const secret = await privateDB.prepare(
+                "get",
+                "SELECT current_database() AS db, current_schema() AS schema, value FROM config WHERE key='version'",
+            );
             assert.strictEqual(main.db, secret.db);
             assert.strictEqual(main.schema, "public");
             assert.strictEqual(secret.schema, "private");
@@ -36,10 +42,13 @@ import sinon from "sinon";
     });
 
     it("rolls back both schemas when the second write fails and releases the connection", async () => {
-        await assert.rejects((db as Postgres).transaction(async (client) => {
-            await client.query("INSERT INTO public.config VALUES ($1, 'main')", [key]);
-            await client.query("INSERT INTO private.config VALUES ('version', 'duplicate')");
-        }), /duplicate key/);
+        await assert.rejects(
+            (db as Postgres).transaction(async (client) => {
+                await client.query("INSERT INTO public.config VALUES ($1, 'main')", [key]);
+                await client.query("INSERT INTO private.config VALUES ('version', 'duplicate')");
+            }),
+            /duplicate key/,
+        );
         assert.strictEqual(await db.prepare("get", "SELECT value FROM config WHERE key=?", [key]), undefined);
         assert.strictEqual((await privateDB.prepare("get", "SELECT value FROM config WHERE key='version'")).value, "17");
     });
@@ -53,10 +62,13 @@ import sinon from "sinon";
         });
         assert.strictEqual(pg.activePostgresRequests, before);
         assert(pg.writeResponseTime.length > 0);
-        await assert.rejects(pg.transaction(async (client) => {
-            assert.strictEqual(pg.activePostgresRequests, before + 1);
-            await client.query("SELECT 1 / 0");
-        }), /division by zero/);
+        await assert.rejects(
+            pg.transaction(async (client) => {
+                assert.strictEqual(pg.activePostgresRequests, before + 1);
+                await client.query("SELECT 1 / 0");
+            }),
+            /division by zero/,
+        );
         assert.strictEqual(pg.activePostgresRequests, before);
         assert(pg.failedResponseTime.length > 0);
     });
@@ -66,9 +78,14 @@ import sinon from "sinon";
         const before = pg.activePostgresRequests;
         const stub = sinon.stub((pg as any).pool, "connect").rejects(new Error("pool unavailable"));
         try {
-            await assert.rejects(pg.transaction((client) => client.query("SELECT 1")), /pool unavailable/);
+            await assert.rejects(
+                pg.transaction((client) => client.query("SELECT 1")),
+                /pool unavailable/,
+            );
             assert.strictEqual(pg.activePostgresRequests, before);
-        } finally { stub.restore(); }
+        } finally {
+            stub.restore();
+        }
     });
 
     it("does not fall back to public when a private table is absent", async () => {
@@ -78,16 +95,22 @@ import sinon from "sinon";
 
 // Separate database so malformed schema fixtures cannot affect the API tests.
 
-(db instanceof Postgres ? describe : describe.skip)("PostgreSQL migration startup checks", function() {
+(db instanceof Postgres ? describe : describe.skip)("PostgreSQL migration startup checks", function () {
     this.timeout(15000);
     const database = `bsb_test_schema_startup_${process.pid}`;
     let admin: Pool;
     let fixtures: Pool;
-    const adapter = (createDbIfNotExists = true) => new Postgres({
-        schema: "private", fileNamePrefix: "private", readOnly: false, createDbIfNotExists,
-        dbSchemaFileName: config.privateDBSchema, dbSchemaFolder: config.schemaFolder,
-        postgres: { ...config.postgres, database }, postgresReadOnly: { ...config.postgresReadOnly, enabled: false }
-    });
+    const adapter = (createDbIfNotExists = true) =>
+        new Postgres({
+            schema: "private",
+            fileNamePrefix: "private",
+            readOnly: false,
+            createDbIfNotExists,
+            dbSchemaFileName: config.privateDBSchema,
+            dbSchemaFolder: config.schemaFolder,
+            postgres: { ...config.postgres, database },
+            postgresReadOnly: { ...config.postgresReadOnly, enabled: false },
+        });
     before(async () => {
         admin = new Pool({ ...config.postgres, database: "postgres" });
         await admin.query(`CREATE DATABASE "${database}"`);
@@ -106,15 +129,21 @@ import sinon from "sinon";
     for (const create of [true, false]) {
         it(`rejects a precreated private schema, auto-init=${create}`, async () => {
             const connection = adapter(create);
-            try { await assert.rejects(connection.init(), /Incomplete private schema/); }
-            finally { await connection.close(); }
+            try {
+                await assert.rejects(connection.init(), /Incomplete private schema/);
+            } finally {
+                await connection.close();
+            }
             assert.strictEqual((await fixtures.query("SELECT to_regclass('private.votes') AS name")).rows[0].name, null);
         });
         it(`rejects a missing private version, auto-init=${create}`, async () => {
             await fixtures.query("CREATE TABLE private.config (key text PRIMARY KEY, value text)");
             const connection = adapter(create);
-            try { await assert.rejects(connection.init(), /Incomplete private schema/); }
-            finally { await connection.close(); }
+            try {
+                await assert.rejects(connection.init(), /Incomplete private schema/);
+            } finally {
+                await connection.close();
+            }
             assert.strictEqual((await fixtures.query("SELECT count(*)::int AS count FROM private.config")).rows[0].count, 0);
         });
     }
@@ -123,7 +152,9 @@ import sinon from "sinon";
         try {
             await connection.init(true);
             assert.strictEqual((await fixtures.query("SELECT value FROM private.config WHERE key='version'")).rows[0].value, "17");
-        } finally { await connection.close(); }
+        } finally {
+            await connection.close();
+        }
     });
 
     it("upgrades an existing private v15 database without changing votes and restarts safely", async () => {
@@ -136,11 +167,19 @@ import sinon from "sinon";
             try {
                 await connection.init();
                 assert.strictEqual((await fixtures.query("SELECT value FROM private.config WHERE key='version'")).rows[0].value, "17");
-                assert.strictEqual((await fixtures.query("SELECT count(*)::int AS count FROM private.segment_daily_stats")).rows[0].count, 0);
-                assert.strictEqual((await fixtures.query("SELECT count(*)::int AS count FROM private.votes WHERE \"UUID\"='migration-vote'")).rows[0].count, 1);
+                assert.strictEqual(
+                    (await fixtures.query("SELECT count(*)::int AS count FROM private.segment_daily_stats")).rows[0].count,
+                    0,
+                );
+                assert.strictEqual(
+                    (await fixtures.query("SELECT count(*)::int AS count FROM private.votes WHERE \"UUID\"='migration-vote'")).rows[0]
+                        .count,
+                    1,
+                );
                 assert.strictEqual((await fixtures.query("SELECT to_regclass('public.segment_daily_stats') AS name")).rows[0].name, null);
-            } finally { await connection.close(); }
+            } finally {
+                await connection.close();
+            }
         }
     });
-
 });

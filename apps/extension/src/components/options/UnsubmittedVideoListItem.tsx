@@ -27,11 +27,7 @@ class UnsubmittedVideoListItem extends React.Component<UnsubmittedVideosListItem
             <>
                 <tr id={this.props.videoID + "UnsubmittedSegmentsRow"} className="categoryTableElement">
                     <td id={this.props.videoID + "UnsubmittedVideoID"} className="categoryTableLabel">
-                        <a
-                            href={buildVideoUrl(this.props.videoID as NewVideoID)}
-                            target="_blank"
-                            rel="noreferrer"
-                        >
+                        <a href={buildVideoUrl(this.props.videoID as NewVideoID)} target="_blank" rel="noreferrer">
                             {this.props.videoID}
                         </a>
                     </td>
@@ -81,8 +77,8 @@ class UnsubmittedVideoListItem extends React.Component<UnsubmittedVideosListItem
     exportSegmentsAsURL(): void {
         this.copyToClipboard(
             `${buildVideoUrl(this.props.videoID as NewVideoID)}${exportTimesAsHashParam(
-                Config.local.unsubmittedSegments[this.props.videoID]
-            )}`
+                Config.local.unsubmittedSegments[this.props.videoID],
+            )}`,
         );
     }
 

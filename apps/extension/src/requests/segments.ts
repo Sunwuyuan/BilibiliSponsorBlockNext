@@ -6,12 +6,12 @@ import { SegmentResponse } from "./type/requestType";
  */
 export async function getSegmentsByVideoID(
     videoID: NewVideoID,
-    ignoreCache: boolean = false
+    ignoreCache: boolean = false,
 ): Promise<SegmentResponse> {
     return await new Promise<SegmentResponse>((resolve) => {
         chrome.runtime.sendMessage(
             { message: "getSegments", videoID, ignoreCache },
-            (response: { response?: SegmentResponse }) => resolve(response?.response ?? { segments: null, status: -1 })
+            (response: { response?: SegmentResponse }) => resolve(response?.response ?? { segments: null, status: -1 }),
         );
     });
 }
@@ -24,7 +24,7 @@ export async function getSegmentsByVideoID(
 export async function clearSegmentsCache(videoID?: string): Promise<boolean> {
     return await new Promise<boolean>((resolve) => {
         chrome.runtime.sendMessage({ message: "clearSegmentsCache", videoID }, (response: { ok: boolean }) =>
-            resolve(Boolean(response?.ok))
+            resolve(Boolean(response?.ok)),
         );
     });
 }

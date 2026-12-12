@@ -81,7 +81,11 @@ class CategorySkipOptionsComponent extends React.Component<CategorySkipOptionsPr
                         </select>
                     </td>
 
-                    <td id={this.props.category + "ColorOption"} className="colorOption" data-label={chrome.i18n.getMessage("seekBarColor")}>
+                    <td
+                        id={this.props.category + "ColorOption"}
+                        className="colorOption"
+                        data-label={chrome.i18n.getMessage("seekBarColor")}
+                    >
                         <input
                             className="categoryColorTextBox option-text-box"
                             type="color"
@@ -92,7 +96,11 @@ class CategorySkipOptionsComponent extends React.Component<CategorySkipOptionsPr
                     </td>
 
                     {!["exclusive_access"].includes(this.props.category) && (
-                        <td id={this.props.category + "PreviewColorOption"} className="previewColorOption" data-label={chrome.i18n.getMessage("previewColor")}>
+                        <td
+                            id={this.props.category + "PreviewColorOption"}
+                            className="previewColorOption"
+                            data-label={chrome.i18n.getMessage("previewColor")}
+                        >
                             <input
                                 className="categoryColorTextBox option-text-box"
                                 type="color"
@@ -108,9 +116,7 @@ class CategorySkipOptionsComponent extends React.Component<CategorySkipOptionsPr
                     id={this.props.category + "DescriptionRow"}
                     className={`small-description categoryTableDescription`}
                 >
-                    <td colSpan={2}>
-                        {this.renderDescription()}
-                    </td>
+                    <td colSpan={2}>{this.renderDescription()}</td>
                 </tr>
 
                 {this.getExtraOptionComponents(this.props.category)}
@@ -120,10 +126,14 @@ class CategorySkipOptionsComponent extends React.Component<CategorySkipOptionsPr
 
     renderDescription(): JSX.Element {
         const description = chrome.i18n.getMessage("category_" + this.props.category + "_description");
-        return <><span title={description}>{description}</span>{" "}
-            <a href={CompileConfig.wikiLinks[this.props.category]} target="_blank" rel="noreferrer">
-                {chrome.i18n.getMessage("LearnMore")}
-            </a></>;
+        return (
+            <>
+                <span title={description}>{description}</span>{" "}
+                <a href={CompileConfig.wikiLinks[this.props.category]} target="_blank" rel="noreferrer">
+                    {chrome.i18n.getMessage("LearnMore")}
+                </a>
+            </>
+        );
     }
 
     skipOptionSelected(event: React.ChangeEvent<HTMLSelectElement>): void {
@@ -153,7 +163,11 @@ class CategorySkipOptionsComponent extends React.Component<CategorySkipOptionsPr
                 break;
         }
 
-        Config.config.categorySelections = setCategorySelection(Config.config.categorySelections, this.props.category, option);
+        Config.config.categorySelections = setCategorySelection(
+            Config.config.categorySelections,
+            this.props.category,
+            option,
+        );
     }
 
     getCategorySkipOptions(): JSX.Element[] {
@@ -166,9 +180,9 @@ class CategorySkipOptionsComponent extends React.Component<CategorySkipOptionsPr
             elements.push(
                 <option key={optionName} value={optionName}>
                     {chrome.i18n.getMessage(
-                        optionName !== "disable" ? optionName + getCategorySuffix(this.props.category) : optionName
+                        optionName !== "disable" ? optionName + getCategorySuffix(this.props.category) : optionName,
                     )}
-                </option>
+                </option>,
             );
         }
 
@@ -210,7 +224,7 @@ class CategorySkipOptionsComponent extends React.Component<CategorySkipOptionsPr
                             style={{ width: "inherit" }}
                         />
                     </td>
-                </tr>
+                </tr>,
             );
         }
 
@@ -240,7 +254,7 @@ class DynamicSponsorHideOptionsComponent extends React.Component<CategorySkipOpt
 
         // Setup state
         this.state = {
-            color: props.defaultColor || Config.config.dynamicSponsorTypes[this.props.category]?.color
+            color: props.defaultColor || Config.config.dynamicSponsorTypes[this.props.category]?.color,
         };
     }
 
@@ -297,9 +311,7 @@ class DynamicSponsorHideOptionsComponent extends React.Component<CategorySkipOpt
                     id={this.props.category + "DescriptionRow"}
                     className={`small-description categoryTableDescription`}
                 >
-                    <td colSpan={2}>
-                        {chrome.i18n.getMessage("category_" + this.props.category + "_description")}
-                    </td>
+                    <td colSpan={2}>{chrome.i18n.getMessage("category_" + this.props.category + "_description")}</td>
                 </tr>
             </>
         );
@@ -311,7 +323,7 @@ class DynamicSponsorHideOptionsComponent extends React.Component<CategorySkipOpt
         switch (event.target.value) {
             case "disable":
                 Config.config.dynamicSponsorSelections = Config.config.dynamicSponsorSelections.filter(
-                    (dynamicSponsorSelections) => dynamicSponsorSelections.name !== this.props.category
+                    (dynamicSponsorSelections) => dynamicSponsorSelections.name !== this.props.category,
                 );
                 return;
             case "showOverlay_DynamicSponsor":
@@ -325,7 +337,7 @@ class DynamicSponsorHideOptionsComponent extends React.Component<CategorySkipOpt
         }
 
         const existingSelection = Config.config.dynamicSponsorSelections.find(
-            (selection) => selection.name === this.props.category
+            (selection) => selection.name === this.props.category,
         );
         if (existingSelection) {
             existingSelection.option = option;
@@ -348,7 +360,7 @@ class DynamicSponsorHideOptionsComponent extends React.Component<CategorySkipOpt
             elements.push(
                 <option key={optionName} value={optionName}>
                     {chrome.i18n.getMessage(optionName)}
-                </option>
+                </option>,
             );
         }
 
@@ -364,7 +376,6 @@ class DynamicSponsorHideOptionsComponent extends React.Component<CategorySkipOpt
 
         Config.config.dynamicSponsorTypes[this.props.category].color = event.currentTarget.value;
 
-
         // Make listener get called
         this.setBarColorTimeout = setTimeout(() => {
             Config.config.dynamicSponsorTypes = Config.config.dynamicSponsorTypes;
@@ -372,4 +383,4 @@ class DynamicSponsorHideOptionsComponent extends React.Component<CategorySkipOpt
     }
 }
 
-export {CategorySkipOptionsComponent, DynamicSponsorHideOptionsComponent}
+export { CategorySkipOptionsComponent, DynamicSponsorHideOptionsComponent };

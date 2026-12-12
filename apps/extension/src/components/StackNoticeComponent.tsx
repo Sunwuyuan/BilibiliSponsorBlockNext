@@ -32,7 +32,9 @@ interface StackNoticeState {
 export default class StackNoticeComponent extends React.Component<StackNoticeProps, StackNoticeState> {
     private parentRef = React.createRef<HTMLDivElement>();
     private localClock: NoticeClock;
-    private get clock(): NoticeClock { return this.props.noticeClock ?? this.localClock; }
+    private get clock(): NoticeClock {
+        return this.props.noticeClock ?? this.localClock;
+    }
     private interval: ReturnType<typeof setInterval>;
     private unregister: () => void;
     private stackPaused = false;
@@ -47,16 +49,20 @@ export default class StackNoticeComponent extends React.Component<StackNoticePro
         this.state = { seconds: Math.ceil(props.maxCountdownTime()), mode: "running" };
     }
 
-    private get idSuffix(): string { return this.props.idSuffix; }
+    private get idSuffix(): string {
+        return this.props.idSuffix;
+    }
 
     componentDidMount(): void {
         this.unregister = registerStackCard({
             element: this.parentRef.current,
             expanded: !this.props.smaller,
             animateArrival: true,
-            setPaused: paused => {
+            setPaused: (paused) => {
                 this.stackPaused = paused;
-                this.clock.setPaused(paused || this.stopped || !!this.props.dismissalPaused || this.props.playbackEnd !== undefined);
+                this.clock.setPaused(
+                    paused || this.stopped || !!this.props.dismissalPaused || this.props.playbackEnd !== undefined,
+                );
                 this.tick();
             },
             close: () => this.close(),
@@ -66,8 +72,17 @@ export default class StackNoticeComponent extends React.Component<StackNoticePro
     }
 
     componentDidUpdate(previous: StackNoticeProps): void {
-        if (previous.noticeClock !== this.props.noticeClock || previous.dismissalPaused !== this.props.dismissalPaused || previous.playbackEnd !== this.props.playbackEnd) {
-            this.clock.setPaused(this.stackPaused || this.stopped || !!this.props.dismissalPaused || this.props.playbackEnd !== undefined);
+        if (
+            previous.noticeClock !== this.props.noticeClock ||
+            previous.dismissalPaused !== this.props.dismissalPaused ||
+            previous.playbackEnd !== this.props.playbackEnd
+        ) {
+            this.clock.setPaused(
+                this.stackPaused ||
+                    this.stopped ||
+                    !!this.props.dismissalPaused ||
+                    this.props.playbackEnd !== undefined,
+            );
             this.tick();
         }
         if (previous.upcomingStart !== this.props.upcomingStart) this.resetCountdown();
@@ -77,7 +92,7 @@ export default class StackNoticeComponent extends React.Component<StackNoticePro
     componentWillUnmount(): void {
         this.closing = true;
         clearInterval(this.interval);
-        this.mediaEvents.forEach(event => this.video?.removeEventListener(event, this.tick));
+        this.mediaEvents.forEach((event) => this.video?.removeEventListener(event, this.tick));
         this.unregister?.();
     }
 
@@ -85,19 +100,29 @@ export default class StackNoticeComponent extends React.Component<StackNoticePro
         if (this.closing) return;
         const video = getVideo();
         if (video !== this.video) {
-            this.mediaEvents.forEach(event => this.video?.removeEventListener(event, this.tick));
+            this.mediaEvents.forEach((event) => this.video?.removeEventListener(event, this.tick));
             this.video = video;
-            this.mediaEvents.forEach(event => this.video?.addEventListener(event, this.tick));
+            this.mediaEvents.forEach((event) => this.video?.addEventListener(event, this.tick));
         }
         const upcoming = this.props.upcomingStart !== undefined;
         const deadline = this.props.upcomingStart ?? this.props.playbackEnd;
         const remaining = deadline !== undefined ? 0 : this.clock.read(this.props.maxCountdownTime() * 1000);
-        if (deadline === undefined && remaining <= 0) { this.close(); return; }
-        const seconds = deadline !== undefined
-            ? secondsUntilSegment(this.video, deadline)
-            : Math.ceil(remaining / 1000);
+        if (deadline === undefined && remaining <= 0) {
+            this.close();
+            return;
+        }
+        const seconds =
+            deadline !== undefined ? secondsUntilSegment(this.video, deadline) : Math.ceil(remaining / 1000);
         // Hover may hold dismissal, but never changes a preview's media time.
-        const mode = upcoming ? "running" : this.stopped ? "stopped" : (this.stackPaused || this.props.dismissalPaused || (this.props.playbackEnd !== undefined && this.video?.paused)) ? "paused" : "running";
+        const mode = upcoming
+            ? "running"
+            : this.stopped
+              ? "stopped"
+              : this.stackPaused ||
+                  this.props.dismissalPaused ||
+                  (this.props.playbackEnd !== undefined && this.video?.paused)
+                ? "paused"
+                : "running";
         if (seconds !== this.state.seconds || mode !== this.state.mode) this.setState({ seconds, mode });
     };
 
@@ -111,11 +136,15 @@ export default class StackNoticeComponent extends React.Component<StackNoticePro
 
     private toggleManualPause(): void {
         this.stopped = !this.stopped;
-        this.clock.setPaused(this.stackPaused || this.stopped || !!this.props.dismissalPaused || this.props.playbackEnd !== undefined);
+        this.clock.setPaused(
+            this.stackPaused || this.stopped || !!this.props.dismissalPaused || this.props.playbackEnd !== undefined,
+        );
         this.tick();
     }
 
-    getElement(): React.RefObject<HTMLDivElement> { return this.parentRef; }
+    getElement(): React.RefObject<HTMLDivElement> {
+        return this.parentRef;
+    }
 
     close(): void {
         if (this.closing) return;
@@ -133,33 +162,59 @@ export default class StackNoticeComponent extends React.Component<StackNoticePro
 
     render(): React.ReactElement {
         return (
-            <div ref={this.parentRef} id={"sponsorSkipNotice" + this.idSuffix}
+            <div
+                ref={this.parentRef}
+                id={"sponsorSkipNotice" + this.idSuffix}
                 onMouseDownCapture={this.handleStackMouseDown}
                 onPointerEnter={this.props.onInteractionChange}
                 onPointerLeave={this.props.onInteractionChange}
                 onFocusCapture={this.props.onInteractionChange}
                 onBlurCapture={() => queueMicrotask(this.props.onInteractionChange)}
-                className={"sponsorSkipObject sponsorSkipNoticeParent sponsorSkipStackCard" +
+                className={
+                    "sponsorSkipObject sponsorSkipNoticeParent sponsorSkipStackCard" +
                     (this.props.compact ? " sponsorSkipNoticeCompact" : "") +
-                    (this.props.upcomingStart !== undefined ? " sponsorSkipUpcomingNotice" : "")}>
-                <div className={"sponsorSkipNoticeTableContainer" +
-                    (this.props.startFaded ? " sponsorSkipNoticeFaded" : "")}>
+                    (this.props.upcomingStart !== undefined ? " sponsorSkipUpcomingNotice" : "")
+                }
+            >
+                <div
+                    className={
+                        "sponsorSkipNoticeTableContainer" + (this.props.startFaded ? " sponsorSkipNoticeFaded" : "")
+                    }
+                >
                     <div className="sponsorSkipStackHeader sponsorSkipNoticeFirstRow sponsorSkipNotice">
-                        <SbSvg fill={this.props.logoFill}
-                            className="sponsorSkipLogo sponsorSkipObject" />
-                        <span id={"sponsorSkipMessage" + this.idSuffix}
-                            className="sponsorSkipMessage sponsorSkipObject" title={this.props.noticeTitle}>
+                        <SbSvg fill={this.props.logoFill} className="sponsorSkipLogo sponsorSkipObject" />
+                        <span
+                            id={"sponsorSkipMessage" + this.idSuffix}
+                            className="sponsorSkipMessage sponsorSkipObject"
+                            title={this.props.noticeTitle}
+                        >
                             {this.props.noticeTitle}
                         </span>
                         {this.props.firstColumn}
-                        <button type="button" className="sponsorSkipStackCount sponsorSkipNoticeButton" hidden aria-label={chrome.i18n.getMessage("expandSkipNotices")} />
-                        <button type="button"
+                        <button
+                            type="button"
+                            className="sponsorSkipStackCount sponsorSkipNoticeButton"
+                            hidden
+                            aria-label={chrome.i18n.getMessage("expandSkipNotices")}
+                        />
+                        <button
+                            type="button"
                             id={"sponsorSkipNoticeTimeLeft" + this.idSuffix}
                             className="sponsorSkipNoticeTimeLeft"
                             disabled={this.props.upcomingStart !== undefined}
-                            onClick={() => this.toggleManualPause()}>{this.getCountdownElements()}</button>
-                        <button type="button" className="sponsorSkipNoticeButton sponsorSkipNoticeCloseButton sponsorSkipNoticeRightButton"
-                            aria-label={chrome.i18n.getMessage("close") || "关闭"} onClick={() => { this.props.onDismiss?.(); this.close(); }}>
+                            onClick={() => this.toggleManualPause()}
+                        >
+                            {this.getCountdownElements()}
+                        </button>
+                        <button
+                            type="button"
+                            className="sponsorSkipNoticeButton sponsorSkipNoticeCloseButton sponsorSkipNoticeRightButton"
+                            aria-label={chrome.i18n.getMessage("close") || "关闭"}
+                            onClick={() => {
+                                this.props.onDismiss?.();
+                                this.close();
+                            }}
+                        >
                             <img src={chrome.runtime.getURL("icons/close.png")} alt="" />
                         </button>
                     </div>
@@ -180,9 +235,7 @@ export default class StackNoticeComponent extends React.Component<StackNoticePro
                 key="skipNoticeTimerText"
                 className={this.state.mode !== "running" ? "sbhidden" : ""}
             >
-                {chrome.i18n
-                    .getMessage("NoticeTimeAfterSkip")
-                    .replace("{seconds}", this.state.seconds.toString())}
+                {chrome.i18n.getMessage("NoticeTimeAfterSkip").replace("{seconds}", this.state.seconds.toString())}
             </span>,
             <img
                 id={"skipNoticeTimerPaused" + this.idSuffix}
@@ -200,5 +253,4 @@ export default class StackNoticeComponent extends React.Component<StackNoticePro
             />,
         ];
     }
-
 }

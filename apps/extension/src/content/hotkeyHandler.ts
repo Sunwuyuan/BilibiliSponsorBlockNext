@@ -15,31 +15,34 @@ function getSkipButtonControlBar() {
 }
 
 export function addHotkeyListener(): void {
-    addCleanupListener(observePlayerSurfaces(surface => {
-        const doc = surface.document;
-        let target: Document | HTMLElement = doc;
-        const onLoad = () => {
-            target.removeEventListener("keydown", hotkeyListener);
-            target = doc.body;
+    addCleanupListener(
+        observePlayerSurfaces((surface) => {
+            const doc = surface.document;
+            let target: Document | HTMLElement = doc;
+            const onLoad = () => {
+                target.removeEventListener("keydown", hotkeyListener);
+                target = doc.body;
+                target.addEventListener("keydown", hotkeyListener);
+            };
             target.addEventListener("keydown", hotkeyListener);
-        };
-        target.addEventListener("keydown", hotkeyListener);
-        if (doc.body) onLoad();
-        else doc.addEventListener("DOMContentLoaded", onLoad, { once: true });
-        return () => {
-            target.removeEventListener("keydown", hotkeyListener);
-            doc.removeEventListener("DOMContentLoaded", onLoad);
-        };
-    }));
+            if (doc.body) onLoad();
+            else doc.addEventListener("DOMContentLoaded", onLoad, { once: true });
+            return () => {
+                target.removeEventListener("keydown", hotkeyListener);
+                doc.removeEventListener("DOMContentLoaded", onLoad);
+            };
+        }),
+    );
 }
 
 function hotkeyListener(e: KeyboardEvent): void {
     const node = e.target as Node;
-    const doc = node?.nodeType === 9 ? node as Document : node?.ownerDocument ?? document;
-    const target = node?.nodeType === 1 ? node as HTMLElement : doc.activeElement as HTMLElement;
+    const doc = node?.nodeType === 9 ? (node as Document) : (node?.ownerDocument ?? document);
+    const target = node?.nodeType === 1 ? (node as HTMLElement) : (doc.activeElement as HTMLElement);
     // Yield our shortcuts to text/form controls without cancelling the page's event.
     if (
-        e.defaultPrevented || target?.isContentEditable ||
+        e.defaultPrevented ||
+        target?.isContentEditable ||
         target?.closest("input, textarea, select") ||
         doc.activeElement?.id?.toLowerCase()?.includes("editable")
     )
@@ -74,21 +77,23 @@ function hotkeyListener(e: KeyboardEvent): void {
     if (keybindEquals(key, skipKey)) {
         const hiddenAction = getRuleRuntime()?.toggleSkip();
         if (hiddenAction || contentState.activeSkipKeybindElement) {
-            if (!hiddenAction) contentState.activeSkipKeybindElement.toggleSkip.call(contentState.activeSkipKeybindElement);
+            if (!hiddenAction)
+                contentState.activeSkipKeybindElement.toggleSkip.call(contentState.activeSkipKeybindElement);
 
             /*
              * 视频播放器全屏或网页全屏时，快捷键`Enter`会聚焦到弹幕输入框
              * 这里阻止了使用`Enter`跳过赞助片段时播放器的默认行为
              */
-            if (key.key === 'Enter') {
+            if (key.key === "Enter") {
                 const currentTime = getVideo()?.currentTime ?? null;
                 if (currentTime) {
-                    const inSponsorRange = contentState.sponsorTimes.some(({ segment: [start, end] }) => start <= currentTime && end >= currentTime);
+                    const inSponsorRange = contentState.sponsorTimes.some(
+                        ({ segment: [start, end] }) => start <= currentTime && end >= currentTime,
+                    );
                     if (inSponsorRange) {
                         utils.biliBiliPlayerDanmakuInputBlur();
                     }
                 }
-
             }
         }
 

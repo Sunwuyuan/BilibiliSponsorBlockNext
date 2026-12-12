@@ -18,7 +18,7 @@ const sendMessageToContent = (messageData: InjectedScriptMessageSend, payload): 
             id: messageData.id,
             data: payload,
         },
-        "/"
+        "/",
     );
 };
 
@@ -66,7 +66,8 @@ let pageReadyDetails: Record<string, unknown> | null = null;
 
 async function windowMessageListener(message: MessageEvent) {
     if (message.source === window && message.data?.source === sourceId && message.data?.type === "requestPageReady") {
-        if (pageReadyDetails) window.postMessage({ source: sourceId, type: "pageReady", details: pageReadyDetails }, "/");
+        if (pageReadyDetails)
+            window.postMessage({ source: sourceId, type: "pageReady", details: pageReadyDetails }, "/");
         return;
     }
     const data: InjectedScriptMessageSend = message.data;
@@ -120,7 +121,7 @@ function detectPageMountAndNotify(): void {
                 type: "pageReady",
                 details,
             },
-            "/"
+            "/",
         );
     };
 

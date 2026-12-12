@@ -182,7 +182,7 @@ export class GenericTooltip {
                         {props.secondButtonText}
                     </button>
                 ) : null}
-            </div>
+            </div>,
         );
     }
 
@@ -219,7 +219,7 @@ export class GenericTooltip {
                         onClick={(e) => button.listener(e)}
                     >
                         {button.name}
-                    </button>
+                    </button>,
                 );
             }
 

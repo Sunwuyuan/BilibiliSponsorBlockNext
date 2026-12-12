@@ -12,5 +12,11 @@ export function showPlayerMessage(host: HTMLElement, message: string): void {
     }
     notice.textContent = message;
     clearTimeout(timers.get(notice));
-    timers.set(notice, setTimeout(() => { notice.remove(); timers.delete(notice); }, 4000));
+    timers.set(
+        notice,
+        setTimeout(() => {
+            notice.remove();
+            timers.delete(notice);
+        }, 4000),
+    );
 }

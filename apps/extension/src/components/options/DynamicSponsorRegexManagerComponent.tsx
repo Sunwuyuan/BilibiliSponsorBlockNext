@@ -44,7 +44,7 @@ function getRuleName(rule: DynamicSponsorRegexRule): string {
  */
 function toSyncedUserRule(
     rule: DynamicSponsorRegexRule,
-    builtin: DynamicSponsorRegexRule | undefined
+    builtin: DynamicSponsorRegexRule | undefined,
 ): DynamicSponsorRegexRule {
     if (!builtin) return rule;
 
@@ -93,7 +93,9 @@ class DynamicSponsorRegexManagerComponent extends React.Component<
         return (
             <>
                 <div className="medium-description" style={{ marginBottom: "5px" }}>
-                    <span className="optionLabel">{chrome.i18n.getMessage("dynamicAndCommentSponsorRegexPattern")}</span>
+                    <span className="optionLabel">
+                        {chrome.i18n.getMessage("dynamicAndCommentSponsorRegexPattern")}
+                    </span>
                 </div>
                 <div className="small-description" style={{ marginBottom: "15px" }}>
                     {chrome.i18n.getMessage("dynamicAndCommentSponsorRegexPatternDescription")}
@@ -143,7 +145,9 @@ class DynamicSponsorRegexManagerComponent extends React.Component<
                                         <input
                                             type="checkbox"
                                             checked={rule.enabled}
-                                            onChange={(event) => this.updateRule(rule.id, { enabled: event.target.checked })}
+                                            onChange={(event) =>
+                                                this.updateRule(rule.id, { enabled: event.target.checked })
+                                            }
                                         />
                                     </td>
                                     <td>{this.renderName(rule)}</td>
@@ -161,8 +165,12 @@ class DynamicSponsorRegexManagerComponent extends React.Component<
                                             type="text"
                                             value={rule.pattern}
                                             spellCheck={false}
-                                            placeholder={chrome.i18n.getMessage("dynamicSponsorRegexRulePatternPlaceholder")}
-                                            onChange={(event) => this.updateRule(rule.id, { pattern: event.target.value })}
+                                            placeholder={chrome.i18n.getMessage(
+                                                "dynamicSponsorRegexRulePatternPlaceholder",
+                                            )}
+                                            onChange={(event) =>
+                                                this.updateRule(rule.id, { pattern: event.target.value })
+                                            }
                                         />
                                         {this.state.invalidRuleIds.includes(rule.id) && (
                                             <div className="small-description" style={{ color: "#e06c75" }}>
@@ -199,7 +207,11 @@ class DynamicSponsorRegexManagerComponent extends React.Component<
                 )}
 
                 <div className="sponsor-regex-rule-actions">
-                    <div id="addSponsorRegexRule" className="option-button inline" onClick={this.addCustomRule.bind(this)}>
+                    <div
+                        id="addSponsorRegexRule"
+                        className="option-button inline"
+                        onClick={this.addCustomRule.bind(this)}
+                    >
                         {chrome.i18n.getMessage("dynamicSponsorRegexRuleAdd")}
                     </div>
                     <div
@@ -223,7 +235,7 @@ class DynamicSponsorRegexManagerComponent extends React.Component<
                         {chrome.i18n.getMessage(
                             this.state.checkState === "checking"
                                 ? "dynamicSponsorRegexConfigChecking"
-                                : "dynamicSponsorRegexConfigCheck"
+                                : "dynamicSponsorRegexConfigCheck",
                         )}
                     </div>
                     <span id="sponsorRegexConfigStatus" className="sponsor-regex-rule-status">
@@ -280,7 +292,7 @@ class DynamicSponsorRegexManagerComponent extends React.Component<
         this.setState({ checkState: "checking" });
         const result = await new Promise<{ status: "updated" | "up-to-date" | "failed" }>((resolve) => {
             chrome.runtime.sendMessage({ message: "checkSponsorRegexConfigUpdate" }, (response) => {
-                resolve(chrome.runtime.lastError ? { status: "failed" } : response ?? { status: "failed" });
+                resolve(chrome.runtime.lastError ? { status: "failed" } : (response ?? { status: "failed" }));
             });
         });
         // 先读取当前页面的配置；后台写入尚未同步到本页时，由存储事件补充刷新。
@@ -307,7 +319,7 @@ class DynamicSponsorRegexManagerComponent extends React.Component<
         const userRules = [...getUserSponsorRegexRules()];
         const index = userRules.findIndex((rule) => rule.id === ruleId);
         const builtin = getBuiltinSponsorRegexRule(ruleId);
-        const base = index >= 0 ? userRules[index] : builtin ?? { id: ruleId, pattern: "", enabled: true };
+        const base = index >= 0 ? userRules[index] : (builtin ?? { id: ruleId, pattern: "", enabled: true });
         const updated: DynamicSponsorRegexRule = {
             ...base,
             ...changes,

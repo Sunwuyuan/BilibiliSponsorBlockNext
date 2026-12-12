@@ -10,17 +10,21 @@ describe("configured SponsorBlock sources", () => {
     afterEach(() => sandbox.restore());
 
     it("requests only enabled upstream categories and filters actions for each category", async () => {
-        sandbox.stub(config, "categories").value(resolveCategories({
-            categoryList: ["sponsor", "padding", "jumpscare"],
-            categories: { sponsor: { actions: ["mute"] }, custom_source: { enabled: true, actions: ["mute"], sponsorBlock: true } },
-        }));
-        const upstream = sandbox.stub(axios, "get").resolves({ data: [
-            { category: "sponsor", actionType: "mute" },
-            { category: "sponsor", actionType: "skip" },
-            { category: "jumpscare", actionType: "mute" },
-            { category: "intro", actionType: "skip" },
-            { category: "custom_source", actionType: "mute" },
-        ] });
+        sandbox.stub(config, "categories").value(
+            resolveCategories({
+                categoryList: ["sponsor", "padding", "jumpscare"],
+                categories: { sponsor: { actions: ["mute"] }, custom_source: { enabled: true, actions: ["mute"], sponsorBlock: true } },
+            }),
+        );
+        const upstream = sandbox.stub(axios, "get").resolves({
+            data: [
+                { category: "sponsor", actionType: "mute" },
+                { category: "sponsor", actionType: "skip" },
+                { category: "jumpscare", actionType: "mute" },
+                { category: "intro", actionType: "skip" },
+                { category: "custom_source", actionType: "mute" },
+            ],
+        });
         assert.deepStrictEqual(await getYoutubeSegments("configured-source"), [
             { category: "sponsor", actionType: "mute" },
             { category: "custom_source", actionType: "mute" },

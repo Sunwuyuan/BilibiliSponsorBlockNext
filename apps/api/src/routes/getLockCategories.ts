@@ -15,20 +15,23 @@ export async function getLockCategories(req: Request, res: Response): Promise<Re
     }
     try {
         // Get existing lock categories markers
-        const row = await db.prepare("all", 'SELECT "category", "reason", "actionType" from "lockCategories" where "videoID" = ? AND "service" = ?', [videoID, service]) as {category: Category, reason: string, actionType: ActionType}[];
+        const row = (await db.prepare(
+            "all",
+            'SELECT "category", "reason", "actionType" from "lockCategories" where "videoID" = ? AND "service" = ?',
+            [videoID, service],
+        )) as { category: Category; reason: string; actionType: ActionType }[];
         const actionTypeMatches = row.filter((lock) => actionTypes.includes(lock.actionType));
         // map categories to array in JS becaues of SQL incompatibilities
-        const categories = actionTypeMatches.map(item => item.category);
+        const categories = actionTypeMatches.map((item) => item.category);
         if (categories.length === 0 || !categories[0]) return res.sendStatus(404);
         // Get longest lock reason
-        const reason = actionTypeMatches.map(item => item.reason)
-            .reduce((a,b) => (a.length > b.length) ? a : b);
+        const reason = actionTypeMatches.map((item) => item.reason).reduce((a, b) => (a.length > b.length ? a : b));
         return res.send({
             reason,
             categories,
-            actionTypes
+            actionTypes,
         });
-    } catch (err) /* istanbul ignore next */{
+    } catch (err) /* istanbul ignore next */ {
         Logger.error(err as string);
         return res.sendStatus(500);
     }

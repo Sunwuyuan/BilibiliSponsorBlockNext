@@ -4,11 +4,11 @@ import { shouldEmitConsoleLogs } from "../../utils/logger";
 
 declare const process:
     | {
-        env?: {
-            NODE_ENV?: string;
-            JEST_WORKER_ID?: string;
-        };
-    }
+          env?: {
+              NODE_ENV?: string;
+              JEST_WORKER_ID?: string;
+          };
+      }
     | undefined;
 
 function isDevelopmentBuild(): boolean {
@@ -67,7 +67,10 @@ export function createContentTrace() {
     const enabled = isDevelopmentBuild();
 
     return {
-        logCommand<K extends PropertyKey>(command: K, payload: CommandPayload<Record<K, { payload: unknown; result: unknown }>, K>): void {
+        logCommand<K extends PropertyKey>(
+            command: K,
+            payload: CommandPayload<Record<K, { payload: unknown; result: unknown }>, K>,
+        ): void {
             if (!enabled) {
                 return;
             }

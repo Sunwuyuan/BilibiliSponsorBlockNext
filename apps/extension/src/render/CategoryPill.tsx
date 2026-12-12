@@ -31,9 +31,7 @@ export class CategoryPill {
         addCleanupListener(() => this.close());
     }
 
-    attachToPage(
-        vote: (type: number, UUID: SegmentUUID, category?: Category) => Promise<VoteResponse>
-    ): Promise<void> {
+    attachToPage(vote: (type: number, UUID: SegmentUUID, category?: Category) => Promise<VoteResponse>): Promise<void> {
         this.vote = vote;
         if (this.closed) return Promise.resolve();
         if (this.pageReady) {
@@ -89,7 +87,7 @@ export class CategoryPill {
                     vote={this.vote}
                     showTextByDefault={true}
                     showTooltipOnClick={false}
-                />
+                />,
             );
         }
 

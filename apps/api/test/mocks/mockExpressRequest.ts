@@ -29,5 +29,5 @@ export const createRequest = (options: any) => ({
     get: nullStub(),
     is: nullStub(),
     range: nullStub(),
-    ...options
+    ...options,
 });

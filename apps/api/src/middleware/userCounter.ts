@@ -13,7 +13,7 @@ export function userCounter(req: Request, res: Response, next: NextFunction): vo
             axios({
                 method: "post",
                 url: `${config.userCounterURL}/api/v1/addIP?hashedIP=${getIP(req)}`,
-                httpAgent
+                httpAgent,
             }).catch(() => /* instanbul skip next */ Logger.debug(`Failing to connect to user counter at: ${config.userCounterURL}`));
         }
     }

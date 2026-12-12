@@ -8,7 +8,9 @@ let privateDB: IDatabase;
 if (config.postgres?.enabled) {
     for (const connection of [config.postgres, config.postgresReadOnly]) {
         if (connection?.enabled && connection.privateDB && connection.privateDB !== connection.db) {
-            throw new Error("Separate postgres.privateDB is no longer supported. Migrate to the private schema and remove privateDB from PostgreSQL config.");
+            throw new Error(
+                "Separate postgres.privateDB is no longer supported. Migrate to the private schema and remove privateDB from PostgreSQL config.",
+            );
         }
     }
     db = new Postgres({
@@ -22,10 +24,12 @@ if (config.postgres?.enabled) {
             ...config.postgres,
             database: config.postgres.db,
         },
-        postgresReadOnly: config.postgresReadOnly ? {
-            ...config.postgresReadOnly,
-            database: config.postgresReadOnly.db,
-        } : null
+        postgresReadOnly: config.postgresReadOnly
+            ? {
+                  ...config.postgresReadOnly,
+                  database: config.postgresReadOnly.db,
+              }
+            : null,
     });
 
     privateDB = new Postgres({
@@ -38,12 +42,14 @@ if (config.postgres?.enabled) {
         postgres: {
             ...config.postgres,
             max: config.postgresPrivateMax ?? config.postgres.max,
-            database: config.postgres.db
+            database: config.postgres.db,
         },
-        postgresReadOnly: config.postgresReadOnly ? {
-            ...config.postgresReadOnly,
-            database: config.postgresReadOnly.db
-        } : null
+        postgresReadOnly: config.postgresReadOnly
+            ? {
+                  ...config.postgresReadOnly,
+                  database: config.postgresReadOnly.db,
+              }
+            : null,
     });
 } else {
     db = new Sqlite({
@@ -53,7 +59,7 @@ if (config.postgres?.enabled) {
         fileNamePrefix: "sponsorTimes",
         readOnly: config.readOnly,
         createDbIfNotExists: config.createDatabaseIfNotExist,
-        enableWalCheckpointNumber: !config.readOnly && config.mode === "production"
+        enableWalCheckpointNumber: !config.readOnly && config.mode === "production",
     });
     privateDB = new Sqlite({
         dbPath: config.privateDB,
@@ -62,7 +68,7 @@ if (config.postgres?.enabled) {
         fileNamePrefix: "private",
         readOnly: config.readOnly,
         createDbIfNotExists: config.createDatabaseIfNotExist,
-        enableWalCheckpointNumber: false
+        enableWalCheckpointNumber: false,
     });
 }
 async function initDb(): Promise<void> {
@@ -77,11 +83,6 @@ async function initDb(): Promise<void> {
         // Attach private db to main db
         (db as Sqlite).attachDatabase(config.privateDB, "privateDB");
     }
-
 }
 
-export {
-    db,
-    privateDB,
-    initDb,
-};
+export { db, privateDB, initDb };

@@ -1,11 +1,6 @@
 import { sendList } from "../utils/listResponse";
 import { Request, Response } from "express";
-import {
-    getPortVideoByBvIDCached,
-    getPortVideoByHashPrefixCached,
-    getPortVideoDBByUUID,
-    hidePortVideoByUUID,
-} from "../dao/portVideo";
+import { getPortVideoByBvIDCached, getPortVideoByHashPrefixCached, getPortVideoDBByUUID, hidePortVideoByUUID } from "../dao/portVideo";
 import { createSegmentsFromYTB, hideSegmentsByUUID, saveNewSegments, updateVotes } from "../dao/skipSegment";
 import { getVideoDetails } from "../service/api/getVideoDetails";
 import { getYoutubeSegments } from "../service/api/sponsorBlockApi";
@@ -87,17 +82,13 @@ export async function updateSegmentsFromSB(portVideo: PortVideoDB) {
         if (!durationEquals(dbBiliDuration, apiBiliDuration)) {
             // invalidate all segments, including the user submitted ones
             writePhaseStarted = true;
-            await hideSegmentsByUUID(
-                allDBSegments.map((s) => s.UUID)
-            );
+            await hideSegmentsByUUID(allDBSegments.map((s) => s.UUID));
             return;
         }
         if (!durationsAllEqual([dbBiliDuration, apiBiliDuration, dbYtbDuration, apiYtbDuration])) {
             // invalidate all ported segments, and port video record
             writePhaseStarted = true;
-            await hideSegmentsByUUID(
-                portedSegments.map((s) => s.UUID)
-            );
+            await hideSegmentsByUUID(portedSegments.map((s) => s.UUID));
             await hidePortVideoByUUID(portVideo.UUID, bvID);
             return;
         }
@@ -139,15 +130,13 @@ export async function updateSegmentsFromSB(portVideo: PortVideoDB) {
             timeSubmitted,
             0, // PORT segment does not have reputation
             portVideo.userAgent,
-            portVideo.UUID
+            portVideo.UUID,
         );
 
         // db operations
         writePhaseStarted = true;
         Logger.info(`remove segments: ${trulyRemovedSegments.map((s) => s.UUID)}`);
-        await hideSegmentsByUUID(
-            trulyRemovedSegments.map((s) => s.UUID)
-        );
+        await hideSegmentsByUUID(trulyRemovedSegments.map((s) => s.UUID));
 
         Logger.info(`new segments: ${saveSegment.map((s) => s.UUID)}`);
         await saveNewSegments(saveSegment);
@@ -172,8 +161,7 @@ export async function getPortVideo(req: Request, res: Response): Promise<Respons
     }
 
     // get cached data from redis
-    const portVideoInfo: PortVideo[] = (await getPortVideoByBvIDCached(bvID))
-        .filter((record) => cid === undefined || record.cid === cid);
+    const portVideoInfo: PortVideo[] = (await getPortVideoByBvIDCached(bvID)).filter((record) => cid === undefined || record.cid === cid);
 
     if (!portVideoInfo || portVideoInfo.length == 0) {
         return res.sendStatus(404);

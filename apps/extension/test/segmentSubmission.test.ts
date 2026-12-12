@@ -118,7 +118,9 @@ describe("segment submission business events", () => {
         jest.doMock("../src/utils", () => ({
             __esModule: true,
             default: jest.fn().mockImplementation(() => ({
-                getSponsorIndexFromUUID: jest.fn((segments, uuid) => segments.findIndex((segment) => segment.UUID === uuid)),
+                getSponsorIndexFromUUID: jest.fn((segments, uuid) =>
+                    segments.findIndex((segment) => segment.UUID === uuid),
+                ),
                 getSponsorTimeFromUUID: jest.fn((segments, uuid) => segments.find((segment) => segment.UUID === uuid)),
                 addHiddenSegment: jest.fn(),
             })),
@@ -202,13 +204,25 @@ describe("segment submission business events", () => {
         expect(getCategoryPill()).toBe(pill);
         const segment = { UUID: "full", category: "sponsor", actionType: ActionType.Full } as SponsorTime;
         contentState.sponsorTimes = [segment];
-        app.bus.emit(CONTENT_EVENTS.SEGMENTS_LOADED, { videoID: "old-video" as NewVideoID, sponsorTimes: [segment], status: 200 });
+        app.bus.emit(CONTENT_EVENTS.SEGMENTS_LOADED, {
+            videoID: "old-video" as NewVideoID,
+            sponsorTimes: [segment],
+            status: 200,
+        });
         expect(pill.setSegment).not.toHaveBeenCalled();
-        app.bus.emit(CONTENT_EVENTS.SEGMENTS_LOADED, { videoID: "BV1test" as NewVideoID, sponsorTimes: [segment], status: 200 });
+        app.bus.emit(CONTENT_EVENTS.SEGMENTS_LOADED, {
+            videoID: "BV1test" as NewVideoID,
+            sponsorTimes: [segment],
+            status: 200,
+        });
         expect(pill.setSegment).toHaveBeenCalledWith(segment);
         jest.mocked(pill.resetSegment).mockClear();
         contentState.sponsorTimes = [];
-        app.bus.emit(CONTENT_EVENTS.SEGMENTS_LOADED, { videoID: "BV1test" as NewVideoID, sponsorTimes: [], status: 404 });
+        app.bus.emit(CONTENT_EVENTS.SEGMENTS_LOADED, {
+            videoID: "BV1test" as NewVideoID,
+            sponsorTimes: [],
+            status: 404,
+        });
         expect(pill.resetSegment).toHaveBeenCalledTimes(1);
     });
 
@@ -219,7 +233,8 @@ describe("segment submission business events", () => {
         app.commands.register("skip/previewTime", preview);
         const { contentState } = await import("../src/content/state");
         contentState.sponsorTimesSubmitting = [
-            { UUID: "first", segment: [10, 20] }, { UUID: "latest", segment: [30, 40] },
+            { UUID: "first", segment: [10, 20] },
+            { UUID: "latest", segment: [30, 40] },
         ] as SponsorTime[];
         const { previewRecentSegment } = await import("../src/content/segmentSubmission");
         previewRecentSegment();
@@ -352,7 +367,7 @@ describe("segment submission business events", () => {
                 sponsorTimesSubmitting: [secondSegment],
                 getFromConfig: false,
                 videoID: "BV1test",
-            })
+            }),
         );
     });
 
@@ -455,8 +470,14 @@ describe("segment submission business events", () => {
         registerSegmentSubmission();
         app.commands.execute("segments/updateSubmitting", { getFromConfig: true });
 
-        expect(contentState.sponsorTimesSubmitting.map((segment) => segment.segment)).toEqual([[1, 2], [1, 3]]);
-        expect(Config.local.unsubmittedSegments.BV1test.map((segment) => segment.segment)).toEqual([[1, 2], [1, 3]]);
+        expect(contentState.sponsorTimesSubmitting.map((segment) => segment.segment)).toEqual([
+            [1, 2],
+            [1, 3],
+        ]);
+        expect(Config.local.unsubmittedSegments.BV1test.map((segment) => segment.segment)).toEqual([
+            [1, 2],
+            [1, 3],
+        ]);
     });
     test("same-duration old CID never enters current playback or raw candidates", async () => {
         const { createContentApp } = await import("../src/content/app");
@@ -465,12 +486,22 @@ describe("segment submission business events", () => {
         const { getSegmentsByVideoID } = await import("../src/requests/segments");
         const { SponsorSourceType } = await import("../src/types");
         createContentApp();
-        const current = { UUID: "current", cid: 1, segment: [10, 20], videoDuration: 100, source: SponsorSourceType.Server };
+        const current = {
+            UUID: "current",
+            cid: 1,
+            segment: [10, 20],
+            videoDuration: 100,
+            source: SponsorSourceType.Server,
+        };
         const old = { ...current, UUID: "old", cid: 2 };
-        (getSegmentsByVideoID as jest.Mock).mockResolvedValue({ status: 200, segments: [current, old], rawSegments: [current, old] });
+        (getSegmentsByVideoID as jest.Mock).mockResolvedValue({
+            status: 200,
+            segments: [current, old],
+            rawSegments: [current, old],
+        });
         await sponsorsLookup(false);
-        expect(contentState.sponsorTimes.map(s => s.UUID)).toEqual(["current"]);
-        expect(contentState.rawSegments.map(s => s.UUID)).toEqual(["current"]);
+        expect(contentState.sponsorTimes.map((s) => s.UUID)).toEqual(["current"]);
+        expect(contentState.rawSegments.map((s) => s.UUID)).toEqual(["current"]);
     });
 
     test("PiP rejects menu, submit shortcut and direct submission without changing drafts", async () => {
@@ -478,13 +509,17 @@ describe("segment submission business events", () => {
         const { contentState } = await import("../src/content/state");
         const { getVideo } = await import("../src/utils/video");
         const requests = await import("../src/requests/requests");
-        const { openSubmissionMenu, submitSegments, sendSubmitMessage } = await import("../src/content/segmentSubmission");
+        const { openSubmissionMenu, submitSegments, sendSubmitMessage } =
+            await import("../src/content/segmentSubmission");
         const app = createContentApp();
         const frame = document.createElement("iframe");
         document.body.append(frame);
         frame.contentDocument.body.innerHTML = '<div class="bpx-player-video-area"><video></video></div>';
         (getVideo as jest.Mock).mockReturnValue(frame.contentDocument.querySelector("video"));
-        Object.defineProperty(window, "documentPictureInPicture", { configurable: true, value: { window: frame.contentWindow } });
+        Object.defineProperty(window, "documentPictureInPicture", {
+            configurable: true,
+            value: { window: frame.contentWindow },
+        });
         const draft = { segment: [10, 20], category: "sponsor" } as SponsorTime;
         contentState.sponsorTimesSubmitting = [draft];
         const submit = jest.fn();
@@ -502,5 +537,4 @@ describe("segment submission business events", () => {
             frame.remove();
         }
     });
-
 });

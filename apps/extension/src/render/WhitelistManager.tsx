@@ -18,4 +18,3 @@ class WhitelistManager {
 }
 
 export default WhitelistManager;
-

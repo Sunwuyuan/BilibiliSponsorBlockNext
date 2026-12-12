@@ -24,8 +24,7 @@ export const partialDeepEquals = (actual: Record<string, any>, expected: Record<
 };
 
 export const arrayPartialDeepEquals = (actual: Array<any>, expected: Array<any>): boolean => {
-    for (const value of expected)
-        if (!actual.some(a => partialDeepEquals(a, value, false))) return false;
+    for (const value of expected) if (!actual.some((a) => partialDeepEquals(a, value, false))) return false;
     return true;
 };
 
@@ -62,8 +61,7 @@ export const mixedDeepEquals = (actual: Record<string, any>, expected: Record<st
                 if (print) printActualExpected(actual, expected, key);
                 return false;
             }
-        }
-        else if (actual?.[key] !== value) {
+        } else if (actual?.[key] !== value) {
             if (print) printActualExpected(actual, expected, key);
             return false;
         }

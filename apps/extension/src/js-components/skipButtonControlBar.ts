@@ -81,7 +81,8 @@ export class SkipButtonControlBar {
 
         if (
             mountingContainer &&
-            (this.container.parentElement !== mountingContainer || this.container.previousElementSibling !== timeControl)
+            (this.container.parentElement !== mountingContainer ||
+                this.container.previousElementSibling !== timeControl)
         ) {
             timeControl.after(this.container);
             logUiLifecycle("skipButton", "attach", {

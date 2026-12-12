@@ -18,9 +18,13 @@ export const sanitize = (id: string): VideoID | null => {
     const urlMatch = id.match(urlRegex)?.[1];
     // return match, if not negative, return looseMatch
     const looseMatch = id.match(looseEndsRegex)?.[1];
-    return strictMatch ? (strictMatch as VideoID)
-        : negativeRegex.test(id) ? null
-            : urlMatch ? (urlMatch as VideoID)
-                : looseMatch ? (looseMatch as VideoID)
-                    : null;
+    return strictMatch
+        ? (strictMatch as VideoID)
+        : negativeRegex.test(id)
+          ? null
+          : urlMatch
+            ? (urlMatch as VideoID)
+            : looseMatch
+              ? (looseMatch as VideoID)
+              : null;
 };

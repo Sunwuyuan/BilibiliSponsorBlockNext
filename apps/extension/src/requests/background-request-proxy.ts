@@ -17,7 +17,7 @@ export async function sendRealRequestToCustomServer(
     data: Record<string, unknown> | null = {},
     headers: Record<string, string> = {},
     signal?: AbortSignal,
-    clientOptions: RequestClientOptions = {}
+    clientOptions: RequestClientOptions = {},
 ): Promise<FetchResponse> {
     if (type.toLowerCase() === "get") {
         url = objectToURI(url, data, true);
@@ -90,7 +90,7 @@ export async function callAPI(
     extraRequestData: Record<string, unknown> = {},
     skipServerCache: boolean = false,
     headers: Record<string, string> = {},
-    clientOptions: RequestClientOptions = {}
+    clientOptions: RequestClientOptions = {},
 ): Promise<FetchResponse> {
     if (skipServerCache) {
         headers = { ...headers };
@@ -100,18 +100,23 @@ export async function callAPI(
 
     await Config.ready;
     const account = Config.local?.signingAccount;
-    if (account && type === "POST" && /^\/api\/(skipSegments|voteOnSponsorTime|setUsername|portVideo|votePort)(?:\?|$)/i.test(endpoint)) {
+    if (
+        account &&
+        type === "POST" &&
+        /^\/api\/(skipSegments|voteOnSponsorTime|setUsername|portVideo|votePort)(?:\?|$)/i.test(endpoint)
+    ) {
         const [server] = await getServerAddresses();
-        if (server !== account.server) return {ok:false, status:409, responseText:chrome.i18n.getMessage("accountVerifyServer")};
+        if (server !== account.server)
+            return { ok: false, status: 409, responseText: chrome.i18n.getMessage("accountVerifyServer") };
         const url = new URL(server + endpoint);
         url.searchParams.delete("userID");
-        const body = {...extraRequestData};
+        const body = { ...extraRequestData };
         delete body.userID;
         const response = await signedPost(url, body, account.key, await storedSigner(account.key), headers);
-        return {ok:response.ok, status:response.status, responseText:await response.text()};
+        return { ok: response.ok, status: response.status, responseText: await response.text() };
     }
     if (account && (extraRequestData?.userID || headers.Authorization || /[?&]userID=/i.test(endpoint))) {
-        return {ok:false, status:403, responseText:chrome.i18n.getMessage("accountLegacyOnly")};
+        return { ok: false, status: 403, responseText: chrome.i18n.getMessage("accountLegacyOnly") };
     }
     return serverRouter.request(type, endpoint, extraRequestData, headers, clientOptions);
 }

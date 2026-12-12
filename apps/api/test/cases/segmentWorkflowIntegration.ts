@@ -17,8 +17,7 @@ describe("segment submission and query workflows", () => {
     const querySegments = (videoID: string, cid?: string) =>
         client.get(skipSegmentsEndpoint, { params: { videoID, ...(cid ? { cid } : {}) } });
 
-    const querySegmentsByHash = (videoID: string) =>
-        client.get(`${skipSegmentsEndpoint}/${getHash(videoID, 1).substring(0, 4)}`);
+    const querySegmentsByHash = (videoID: string) => client.get(`${skipSegmentsEndpoint}/${getHash(videoID, 1).substring(0, 4)}`);
 
     const insertSegment = async ({
         videoID,
@@ -42,7 +41,7 @@ describe("segment submission and query workflows", () => {
             `INSERT INTO "sponsorTimes"
             ("videoID", "cid", "startTime", "endTime", "votes", "locked", "UUID", "userID", "timeSubmitted", "views", "category", "actionType", "service", "videoDuration", "reputation", "hidden", "shadowHidden", "hashedVideoID", "description")
             VALUES(?, '1', ?, ?, ?, 0, ?, ?, 1, 0, 'sponsor', 'skip', 'YouTube', ?, 0, 0, 0, ?, '')`,
-            [videoID, startTime, endTime, votes, UUID, userID, videoDuration, getHash(videoID, 1)]
+            [videoID, startTime, endTime, votes, UUID, userID, videoDuration, getHash(videoID, 1)],
         );
     };
 
@@ -80,17 +79,19 @@ describe("segment submission and query workflows", () => {
 
         const directQuery = await querySegments(videoID);
         assert.strictEqual(directQuery.status, 200);
-        assert.deepStrictEqual(directQuery.data, [{
-            cid: "1",
-            category: "sponsor",
-            actionType: "skip",
-            segment: [1, 10],
-            UUID: submission.data[0].UUID,
-            videoDuration: 4980,
-            locked: 0,
-            votes: 0,
-            description: "",
-        }]);
+        assert.deepStrictEqual(directQuery.data, [
+            {
+                cid: "1",
+                category: "sponsor",
+                actionType: "skip",
+                segment: [1, 10],
+                UUID: submission.data[0].UUID,
+                videoDuration: 4980,
+                locked: 0,
+                votes: 0,
+                description: "",
+            },
+        ]);
 
         const hashQuery = await client.get(`${skipSegmentsEndpoint}/${hashPrefix}`, {
             headers: { "If-None-Match": hashEtag },
@@ -99,11 +100,9 @@ describe("segment submission and query workflows", () => {
         assert.strictEqual(hashQuery.status, 200);
         assert.deepStrictEqual(queriedVideo.segments, directQuery.data);
 
-        const privateRows = await privateDB.prepare(
-            "all",
-            'SELECT "videoID", "cid", "service" FROM "sponsorTimes" WHERE "videoID" = ?',
-            [videoID]
-        );
+        const privateRows = await privateDB.prepare("all", 'SELECT "videoID", "cid", "service" FROM "sponsorTimes" WHERE "videoID" = ?', [
+            videoID,
+        ]);
         assert.deepStrictEqual(privateRows, [{ videoID, cid: "1", service: "YouTube" }]);
     });
 
@@ -127,9 +126,14 @@ describe("segment submission and query workflows", () => {
 
         const afterDirect = await client.get(labelEndpoint, { params: { videoID } });
         const afterHash = await client.get(hashEndpoint);
-        assert.deepStrictEqual(afterDirect.data.map((segment: { category: string }) => segment.category), ["exclusive_access"]);
-        assert.deepStrictEqual(afterHash.data.flatMap((entry: { videoID: string; segments: unknown[] }) =>
-            entry.videoID === videoID ? entry.segments : []), [{ cid: "1", category: "exclusive_access" }]);
+        assert.deepStrictEqual(
+            afterDirect.data.map((segment: { category: string }) => segment.category),
+            ["exclusive_access"],
+        );
+        assert.deepStrictEqual(
+            afterHash.data.flatMap((entry: { videoID: string; segments: unknown[] }) => (entry.videoID === videoID ? entry.segments : [])),
+            [{ cid: "1", category: "exclusive_access" }],
+        );
 
         const vote = await client.post("/api/voteOnSponsorTime", null, {
             params: { UUID: submission.data[0].UUID, userID: voteUserID, type: 0 },
@@ -177,10 +181,10 @@ describe("segment submission and query workflows", () => {
             headers: { "If-None-Match": etag },
         });
         assert.strictEqual(changedQuery.status, 200);
-        assert.deepStrictEqual(changedQuery.data.map((segment: { UUID: string }) => segment.UUID), [
-            firstSubmission.data[0].UUID,
-            secondSubmission.data[0].UUID,
-        ]);
+        assert.deepStrictEqual(
+            changedQuery.data.map((segment: { UUID: string }) => segment.UUID),
+            [firstSubmission.data[0].UUID, secondSubmission.data[0].UUID],
+        );
     });
 
     it("ignores an existing duplicate while persisting and returning other new segments", async () => {
@@ -203,21 +207,29 @@ describe("segment submission and query workflows", () => {
 
         assert.strictEqual(firstSubmission.status, 200);
         assert.strictEqual(mixedSubmission.status, 200);
-        assert.deepStrictEqual(mixedSubmission.data.map((segment: { category: string; segment: number[] }) => ({
-            category: segment.category,
-            segment: segment.segment,
-        })), [newSegment]);
+        assert.deepStrictEqual(
+            mixedSubmission.data.map((segment: { category: string; segment: number[] }) => ({
+                category: segment.category,
+                segment: segment.segment,
+            })),
+            [newSegment],
+        );
 
         const publicCount = await db.prepare("get", 'SELECT count(*) AS "count" FROM "sponsorTimes" WHERE "videoID" = ?', [videoID]);
-        const privateCount = await privateDB.prepare("get", 'SELECT count(*) AS "count" FROM "sponsorTimes" WHERE "videoID" = ?', [videoID]);
+        const privateCount = await privateDB.prepare("get", 'SELECT count(*) AS "count" FROM "sponsorTimes" WHERE "videoID" = ?', [
+            videoID,
+        ]);
         assert.strictEqual(publicCount.count, 2);
         assert.strictEqual(privateCount.count, 2);
 
         const query = await querySegments(videoID);
-        assert.deepStrictEqual(query.data.map((segment: { category: string; segment: number[] }) => ({
-            category: segment.category,
-            segment: segment.segment,
-        })), [duplicate, newSegment]);
+        assert.deepStrictEqual(
+            query.data.map((segment: { category: string; segment: number[] }) => ({
+                category: segment.category,
+                segment: segment.segment,
+            })),
+            [duplicate, newSegment],
+        );
     });
 
     it("returns submissions from both cids together and filters them individually", async () => {
@@ -240,17 +252,23 @@ describe("segment submission and query workflows", () => {
 
         const allCids = await querySegments(videoID);
         const secondCid = await querySegments(videoID, "2");
-        assert.deepStrictEqual(allCids.data.map((segment: { cid: string; category: string }) => ({
-            cid: segment.cid,
-            category: segment.category,
-        })), [
-            { cid: "1", category: "sponsor" },
-            { cid: "2", category: "intro" },
-        ]);
-        assert.deepStrictEqual(secondCid.data.map((segment: { cid: string; category: string }) => ({
-            cid: segment.cid,
-            category: segment.category,
-        })), [{ cid: "2", category: "intro" }]);
+        assert.deepStrictEqual(
+            allCids.data.map((segment: { cid: string; category: string }) => ({
+                cid: segment.cid,
+                category: segment.category,
+            })),
+            [
+                { cid: "1", category: "sponsor" },
+                { cid: "2", category: "intro" },
+            ],
+        );
+        assert.deepStrictEqual(
+            secondCid.data.map((segment: { cid: string; category: string }) => ({
+                cid: segment.cid,
+                category: segment.category,
+            })),
+            [{ cid: "2", category: "intro" }],
+        );
     });
 
     it("invalidates cached grouping after a vote changes which overlapping segment is visible", async () => {
@@ -263,7 +281,10 @@ describe("segment submission and query workflows", () => {
 
         try {
             const beforeVote = await querySegments(videoID);
-            assert.deepStrictEqual(beforeVote.data.map((segment: { UUID: string }) => segment.UUID), [higherUUID]);
+            assert.deepStrictEqual(
+                beforeVote.data.map((segment: { UUID: string }) => segment.UUID),
+                [higherUUID],
+            );
             const etag = beforeVote.headers.etag;
             assert.strictEqual(typeof etag, "string");
             const unchangedQuery = await client.get(skipSegmentsEndpoint, {
@@ -282,7 +303,10 @@ describe("segment submission and query workflows", () => {
                 headers: { "If-None-Match": etag },
             });
             assert.strictEqual(afterVote.status, 200);
-            assert.deepStrictEqual(afterVote.data.map((segment: { UUID: string }) => segment.UUID), [lowerUUID]);
+            assert.deepStrictEqual(
+                afterVote.data.map((segment: { UUID: string }) => segment.UUID),
+                [lowerUUID],
+            );
         } finally {
             groupCacheStub.restore();
         }
@@ -296,11 +320,14 @@ describe("segment submission and query workflows", () => {
             "run",
             `INSERT INTO "lockCategories" ("userID", "videoID", "category", "actionType", "service")
             VALUES('duration-lock-owner', ?, 'sponsor', 'skip', 'YouTube')`,
-            [videoID]
+            [videoID],
         );
 
         const beforeChange = await querySegments(videoID);
-        assert.deepStrictEqual(beforeChange.data.map((segment: { UUID: string }) => segment.UUID), [oldUUID]);
+        assert.deepStrictEqual(
+            beforeChange.data.map((segment: { UUID: string }) => segment.UUID),
+            [oldUUID],
+        );
         const etag = beforeChange.headers.etag;
         assert.strictEqual(typeof etag, "string");
 
@@ -318,7 +345,10 @@ describe("segment submission and query workflows", () => {
             headers: { "If-None-Match": etag },
         });
         assert.strictEqual(afterChange.status, 200);
-        assert.deepStrictEqual(afterChange.data.map((segment: { UUID: string }) => segment.UUID), [submission.data[0].UUID]);
+        assert.deepStrictEqual(
+            afterChange.data.map((segment: { UUID: string }) => segment.UUID),
+            [submission.data[0].UUID],
+        );
 
         const oldSegment = await db.prepare("get", 'SELECT "hidden" FROM "sponsorTimes" WHERE "UUID" = ?', [oldUUID]);
         const lock = await db.prepare("get", 'SELECT "videoID" FROM "lockCategories" WHERE "videoID" = ?', [videoID]);
@@ -343,7 +373,7 @@ describe("segment submission and query workflows", () => {
                     userID: shadowUserID,
                     segments: [{ segment: [40, 50], category: "sponsor" }],
                 },
-                { headers: { "X-Forwarded-For": ownerIP } }
+                { headers: { "X-Forwarded-For": ownerIP } },
             );
             assert.strictEqual(submission.status, 200);
 
@@ -356,7 +386,10 @@ describe("segment submission and query workflows", () => {
                 headers: { "X-Forwarded-For": otherIP },
             });
 
-            assert.deepStrictEqual(ownerQuery.data.map((segment: { UUID: string }) => segment.UUID), [submission.data[0].UUID]);
+            assert.deepStrictEqual(
+                ownerQuery.data.map((segment: { UUID: string }) => segment.UUID),
+                [submission.data[0].UUID],
+            );
             assert.deepStrictEqual(otherQuery.data, []);
         } finally {
             modeStub.restore();
@@ -371,7 +404,10 @@ describe("segment submission and query workflows", () => {
         const beforePurge = await querySegments(videoID);
         const etag = beforePurge.headers.etag;
         assert.strictEqual(typeof etag, "string");
-        assert.deepStrictEqual(beforePurge.data.map((segment: { UUID: string }) => segment.UUID), [UUID]);
+        assert.deepStrictEqual(
+            beforePurge.data.map((segment: { UUID: string }) => segment.UUID),
+            [UUID],
+        );
 
         const purge = await client.post("/api/purgeAllSegments", { videoID, userID: voteUserID });
         assert.strictEqual(purge.status, 200);

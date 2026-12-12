@@ -12,8 +12,8 @@ export function getSubmissionUUID(
     userID: HashedUserID,
     startTime: number,
     endTime: number,
-    service: Service
-) : HashedValue {
+    service: Service,
+): HashedValue {
     return `${getHash(JSON.stringify([videoID, cid, startTime, endTime, userID, description, category, actionType, service]), 1)}7` as HashedValue;
 }
 
@@ -24,7 +24,7 @@ export function getMatchVideoUUID(
     biliDuration: VideoDuration,
     ytbDuration: VideoDuration,
     timeSubmitted: number,
-    cid: string
+    cid: string,
 ): HashedValue {
     return `${getHash(JSON.stringify([bvID, cid, ytbID, userID, biliDuration, ytbDuration, timeSubmitted]), 1)}8` as HashedValue;
 }

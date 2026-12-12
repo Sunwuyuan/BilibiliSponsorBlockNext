@@ -10,11 +10,14 @@ const maxSegmentsPerPage = 100;
 const defaultSegmentsPerPage = 10;
 
 function getSortField<T extends string>(...value: T[]): SortableFields {
-    const fieldByName = Object.values(SortableFields).reduce((acc, fieldName) => {
-        acc[fieldName.toLowerCase()] = fieldName;
+    const fieldByName = Object.values(SortableFields).reduce(
+        (acc, fieldName) => {
+            acc[fieldName.toLowerCase()] = fieldName;
 
-        return acc;
-    }, {} as Record<string, SortableFields>);
+            return acc;
+        },
+        {} as Record<string, SortableFields>,
+    );
 
     for (const name of value) {
         if (name?.trim()?.toLowerCase() in fieldByName) {
@@ -27,9 +30,7 @@ function getSortField<T extends string>(...value: T[]): SortableFields {
 
 function getLimit<T extends string>(value: T): number {
     const limit = Number(value);
-    if (Number.isInteger(limit)
-        && limit >= 1
-        && limit <= maxSegmentsPerPage) {
+    if (Number.isInteger(limit) && limit >= 1 && limit <= maxSegmentsPerPage) {
         return limit;
     }
 
@@ -57,16 +58,32 @@ function getPage<T extends string>(value: T): number {
  */
 async function handleGetSegments(req: Request, res: Response) {
     const allowedFields = [
-        "videoID", "category", "categories", "actionType", "actionTypes", "service",
-        "page", "limit", "sortBy", "sortDir", "minVotes", "maxVotes", "minViews", "maxViews",
-        "locked", "hidden", "ignored"
+        "videoID",
+        "category",
+        "categories",
+        "actionType",
+        "actionTypes",
+        "service",
+        "page",
+        "limit",
+        "sortBy",
+        "sortDir",
+        "minVotes",
+        "maxVotes",
+        "minViews",
+        "maxViews",
+        "locked",
+        "hidden",
+        "ignored",
     ];
     if (hasUnknownFields(req.query, allowedFields) || hasUnknownFields(req.body, allowedFields)) {
         res.status(400).send("Unknown parameter provided.");
         return false;
     }
-    if ((req.query.category !== undefined && req.query.categories !== undefined)
-        || (req.query.actionType !== undefined && req.query.actionTypes !== undefined)) {
+    if (
+        (req.query.category !== undefined && req.query.categories !== undefined) ||
+        (req.query.actionType !== undefined && req.query.actionTypes !== undefined)
+    ) {
         res.status(400).send("Conflicting parameters provided.");
         return false;
     }
@@ -139,7 +156,6 @@ async function handleGetSegments(req: Request, res: Response) {
     return result;
 }
 
-
 async function endpoint(req: Request, res: Response): Promise<Response> {
     try {
         const segmentResponse = await handleGetSegments(req, res);
@@ -156,6 +172,4 @@ async function endpoint(req: Request, res: Response): Promise<Response> {
     }
 }
 
-export {
-    endpoint
-};
+export { endpoint };

@@ -71,7 +71,7 @@ function createMockHomePageHtml(options: MockBilibiliHomePageOptions): string {
                     host.id = "bewly";
                     const root = host.attachShadow({ mode: "open" });
                     root.innerHTML = ${JSON.stringify(
-                        `<div class="bewly-scroll-viewport">${createBewlyCardHtml(bewlyHomeBvid)}</div>`
+                        `<div class="bewly-scroll-viewport">${createBewlyCardHtml(bewlyHomeBvid)}</div>`,
                     )};
                     document.body.appendChild(host);
                 }, bewlyDelayMs);
@@ -82,10 +82,7 @@ function createMockHomePageHtml(options: MockBilibiliHomePageOptions): string {
     `;
 }
 
-export async function routeMockBilibiliHomePage(
-    page: Page,
-    options: MockBilibiliHomePageOptions = {}
-): Promise<void> {
+export async function routeMockBilibiliHomePage(page: Page, options: MockBilibiliHomePageOptions = {}): Promise<void> {
     await page.route("https://www.bilibili.com/", async (route) => {
         await route.fulfill({
             status: 200,
@@ -108,6 +105,6 @@ export async function replaceNativeHomeContainer(page: Page, bvid: string): Prom
         {
             nextBvid: bvid,
             cardHtml: createNativeCardHtml(bvid, "replacement"),
-        }
+        },
     );
 }

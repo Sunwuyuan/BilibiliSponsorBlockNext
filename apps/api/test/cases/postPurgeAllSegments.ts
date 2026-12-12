@@ -12,11 +12,14 @@ async function dbSponsorTimesAdd(db: IDatabase, videoID: string, startTime: numb
         shadowHidden = 0,
         hidden = 0,
         hashedVideoID = `hash_${UUID}`;
-    await db.prepare("run", `INSERT INTO
+    await db.prepare(
+        "run",
+        `INSERT INTO
         "sponsorTimes" ("videoID", "startTime", "endTime", "votes", "UUID",
         "userID", "timeSubmitted", "views", "category", "shadowHidden", "hashedVideoID", "hidden")
     VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [videoID, startTime, endTime, votes, UUID, userID, timeSubmitted, views, category, shadowHidden, hashedVideoID, hidden]);
+        [videoID, startTime, endTime, votes, UUID, userID, timeSubmitted, views, category, shadowHidden, hashedVideoID, hidden],
+    );
 }
 
 async function dbSponsorTimesCompareExpect(db: IDatabase, videoId: string, expectdHidden: number) {
@@ -47,28 +50,32 @@ describe("postPurgeAllSegments", function () {
 
     it("Reject non-VIP user", function (done) {
         postSegmentShift("vsegpurge01", "segshift_randomuser001")
-            .then(res => {
+            .then((res) => {
                 assert.strictEqual(res.status, 403);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Purge all segments success", function (done) {
         postSegmentShift("vsegpurge01", privateVipUserID)
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
-                done(await dbSponsorTimesCompareExpect(db, "vsegpurge01", 1) || await dbSponsorTimesCompareExpect(db, "vseg-not-purged01", 0));
+                done(
+                    (await dbSponsorTimesCompareExpect(db, "vsegpurge01", 1)) ||
+                        (await dbSponsorTimesCompareExpect(db, "vseg-not-purged01", 0)),
+                );
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should return 400 if missing body", function (done) {
-        client.post(endpoint, {})
-            .then(res => {
+        client
+            .post(endpoint, {})
+            .then((res) => {
                 assert.strictEqual(res.status, 400);
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 });

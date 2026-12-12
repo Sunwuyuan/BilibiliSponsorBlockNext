@@ -13,22 +13,18 @@ interface AddFeatureRequest extends Request {
         adminUserID: string;
         feature: string;
         enabled: string;
-    }
+    };
 }
 
 const allowedFeatures = {
-    vip: [
-        Feature.FillerSubmitter,
-        Feature.DeArrowTitleSubmitter,
-    ],
-    admin: [
-        Feature.FillerSubmitter,
-        Feature.DeArrowTitleSubmitter,
-    ]
+    vip: [Feature.FillerSubmitter, Feature.DeArrowTitleSubmitter],
+    admin: [Feature.FillerSubmitter, Feature.DeArrowTitleSubmitter],
 };
 
 export async function addFeature(req: AddFeatureRequest, res: Response): Promise<Response> {
-    const { body: { userID, adminUserID } } = req;
+    const {
+        body: { userID, adminUserID },
+    } = req;
     const feature = parseInt(req.body.feature) as Feature;
     const enabled = req.body?.enabled !== "false";
 
@@ -51,10 +47,16 @@ export async function addFeature(req: AddFeatureRequest, res: Response): Promise
         const currentAllowedFeatures = isAdmin ? allowedFeatures.admin : allowedFeatures.vip;
         if (currentAllowedFeatures.includes(feature)) {
             if (enabled) {
-                const featureAdded = await db.prepare("get", 'SELECT "feature" from "userFeatures" WHERE "userID" = ? AND "feature" = ?', [userID, feature]);
+                const featureAdded = await db.prepare("get", 'SELECT "feature" from "userFeatures" WHERE "userID" = ? AND "feature" = ?', [
+                    userID,
+                    feature,
+                ]);
                 if (!featureAdded) {
-                    await db.prepare("run", 'INSERT INTO "userFeatures" ("userID", "feature", "issuerUserID", "timeSubmitted") VALUES(?, ?, ?, ?)'
-                        , [userID, feature, adminUserID, Date.now()]);
+                    await db.prepare(
+                        "run",
+                        'INSERT INTO "userFeatures" ("userID", "feature", "issuerUserID", "timeSubmitted") VALUES(?, ?, ?, ?)',
+                        [userID, feature, adminUserID, Date.now()],
+                    );
                 }
             } else {
                 await db.prepare("run", 'DELETE FROM "userFeatures" WHERE "userID" = ? AND "feature" = ?', [userID, feature]);
@@ -74,7 +76,9 @@ export async function addFeature(req: AddFeatureRequest, res: Response): Promise
 }
 
 export function getFeatureFlag(req: Request, res: Response): Response {
-    const { params: { name } } = req;
+    const {
+        params: { name },
+    } = req;
 
     switch (name) {
         case "deArrowPaywall":

@@ -15,9 +15,9 @@ class DiskCache {
                 url: `${config.diskCacheURL}/api/v1/item`,
                 data: {
                     key,
-                    value
+                    value,
                 },
-                httpAgent
+                httpAgent,
             });
 
             return result.status === 200;

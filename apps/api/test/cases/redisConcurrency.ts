@@ -4,7 +4,14 @@ import redis from "../../src/service/redis/redis";
 import { acquireLock, AcquiredLock } from "../../src/service/redis/redisLock";
 import { genRandom } from "../utils/getRandom";
 import { invalidateSegmentCaches } from "../../src/service/segment/segmentCache";
-import { reputationKey, skipSegmentGroupsKey, skipSegmentsHashKey, skipSegmentsKey, videoLabelsHashKey, videoLabelsKey } from "../../src/service/redis/redisKeys";
+import {
+    reputationKey,
+    skipSegmentGroupsKey,
+    skipSegmentsHashKey,
+    skipSegmentsKey,
+    videoLabelsHashKey,
+    videoLabelsKey,
+} from "../../src/service/redis/redisKeys";
 import { Service, VideoID, VideoIDHash } from "../../src/types/segments.model";
 import { getHash } from "../../src/utils/HashCacheUtil";
 import { UserID } from "../../src/types/user.model";
@@ -113,6 +120,9 @@ describe("redis concurrency and invalidation", () => {
             reputationUserID: userID,
         });
 
-        assert.deepStrictEqual(await Promise.all(keys.map((key) => redis.get(key))), keys.map(() => null));
+        assert.deepStrictEqual(
+            await Promise.all(keys.map((key) => redis.get(key))),
+            keys.map(() => null),
+        );
     });
 });

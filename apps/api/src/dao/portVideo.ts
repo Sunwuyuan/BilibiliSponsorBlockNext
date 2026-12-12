@@ -11,7 +11,7 @@ function getPortVideoDBByBvID(bvID: VideoID, downvoteThreshold = -2): Promise<Po
         "all",
         `SELECT "bvID", "cid", "ytbID", "UUID", "votes", "locked", "hidden", "biliDuration", "ytbDuration", "userID", "userAgent" FROM "portVideo"
         WHERE "bvID" = ? AND "hidden" = 0 AND "votes" > ?`,
-        [bvID, downvoteThreshold]
+        [bvID, downvoteThreshold],
     );
 }
 
@@ -33,7 +33,7 @@ function getPortVideoDBByHashPrefix(hashPrefix: string): Promise<PortVideoInterf
         "all",
         `SELECT "bvID", "cid", "ytbID", "UUID", "votes", "locked" FROM "portVideo"
         WHERE "hashedBvID" LIKE ? AND "hidden" = 0 AND "votes" > -2`,
-        [`${hashPrefix}%`]
+        [`${hashPrefix}%`],
     );
 }
 
@@ -42,7 +42,7 @@ export function getPortVideoDBByUUID(uuid: portVideoUUID): Promise<PortVideoDB[]
         "all",
         `SELECT "bvID", "cid", "ytbID", "UUID", "votes", "locked", "hidden", "biliDuration", "ytbDuration", "userID", "userAgent", "timeSubmitted", "hashedBvID" FROM "portVideo"
         WHERE "UUID" = ? AND "hidden" = 0 AND "votes" > -2`,
-        [uuid]
+        [uuid],
     );
 }
 
@@ -54,11 +54,7 @@ export function getPortVideoByHashPrefixCached(hashPrefix: string): Promise<Port
  * hide port video record by UUID
  * video id is used to clear redis cache
  */
-export async function hidePortVideoByUUID(
-    UUID: string,
-    bvID: VideoID,
-    hiddenType = HiddenType.MismatchHidden
-): Promise<void> {
+export async function hidePortVideoByUUID(UUID: string, bvID: VideoID, hiddenType = HiddenType.MismatchHidden): Promise<void> {
     await db.prepare("run", `UPDATE "portVideo" SET "hidden" = ? WHERE "UUID" = ?`, [hiddenType, UUID]);
     QueryCacher.clearPortVideoCache(bvID, getHash(bvID, 1));
 }

@@ -2,15 +2,31 @@
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ActionType, SponsorTime } from "../src/types";
-import { installChromeMock, installCoreModuleMocks, makeSegment, makeVideo, setupFullContent } from "./helpers/contentHarness";
+import {
+    installChromeMock,
+    installCoreModuleMocks,
+    makeSegment,
+    makeVideo,
+    setupFullContent,
+} from "./helpers/contentHarness";
 
 /** 透传 firstColumn 的哑 StackNoticeComponent，便于断言倍速控制按钮渲染。 */
 jest.mock("../src/components/StackNoticeComponent", () => ({
     __esModule: true,
     default: class MockStackNoticeComponent extends React.Component {
         render(): React.ReactElement {
-            const props = this.props as unknown as { firstColumn: React.ReactNode; bottomRow: React.ReactNode; noticeTitle: string };
-            return React.createElement("div", { className: "mock-notice" }, props.noticeTitle, props.firstColumn, props.bottomRow);
+            const props = this.props as unknown as {
+                firstColumn: React.ReactNode;
+                bottomRow: React.ReactNode;
+                noticeTitle: string;
+            };
+            return React.createElement(
+                "div",
+                { className: "mock-notice" },
+                props.noticeTitle,
+                props.firstColumn,
+                props.bottomRow,
+            );
         }
     },
 }));
@@ -40,7 +56,7 @@ describe("speedUp 核心行为与交互契约", () => {
         const segment = makeSegment("replay-notice", 40, 48);
         contentState.sponsorTimes = [segment];
         const notices: unknown[] = [];
-        app.bus.on(CONTENT_EVENTS.SKIP_NOTICE_REQUESTED, payload => notices.push(payload));
+        app.bus.on(CONTENT_EVENTS.SKIP_NOTICE_REQUESTED, (payload) => notices.push(payload));
         video.currentTime = 40;
         skipToTime({ v: video, skipTime: [40, 48], skippingSegments: [segment], openNotice: true });
         expect(isSpeedUpActive()).toBe(true);
@@ -68,7 +84,7 @@ describe("speedUp 核心行为与交互契约", () => {
         const segments = [makeSegment("first", 0, 8.133), makeSegment("second", 8.133, 20.566)];
         contentState.sponsorTimes = segments;
         const states: Array<[string, boolean]> = [];
-        app.bus.on(CONTENT_EVENTS.SKIP_NOTICE_REQUESTED, payload => {
+        app.bus.on(CONTENT_EVENTS.SKIP_NOTICE_REQUESTED, (payload) => {
             states.push([payload.skippingSegments[0].UUID, payload.autoSkip]);
         });
         video.currentTime = 0.2;
@@ -76,7 +92,11 @@ describe("speedUp 核心行为与交互契约", () => {
         expect(states).toEqual([["first", false]]);
         video.currentTime = 8.133;
         await jest.advanceTimersByTimeAsync(100);
-        expect(states).toEqual([["first", false], ["first", true], ["second", false]]);
+        expect(states).toEqual([
+            ["first", false],
+            ["first", true],
+            ["second", false],
+        ]);
         expect(video.playbackRate).toBe(4);
         await jest.advanceTimersByTimeAsync(500);
         expect(states).toHaveLength(3);
@@ -105,7 +125,8 @@ describe("speedUp 核心行为与交互契约", () => {
 
     test("配置倍速低于用户倍速时不降速", async () => {
         installCoreModuleMocks(video, { asyncRequestToServerMock, configOverrides: { speedUpPlaybackRate: 2 } });
-        const { registerSpeedUpManager, startSpeedUp, getActiveSpeedUpInfo } = await import("../src/content/speedUpManager");
+        const { registerSpeedUpManager, startSpeedUp, getActiveSpeedUpInfo } =
+            await import("../src/content/speedUpManager");
         const { createContentApp } = await import("../src/content/app");
         createContentApp();
         registerSpeedUpManager();
@@ -121,7 +142,8 @@ describe("speedUp 核心行为与交互契约", () => {
 
     test("当前倍速与设置倍速相同时叠加快进（2+2=4）", async () => {
         installCoreModuleMocks(video, { asyncRequestToServerMock, configOverrides: { speedUpPlaybackRate: 2 } });
-        const { registerSpeedUpManager, startSpeedUp, getActiveSpeedUpInfo } = await import("../src/content/speedUpManager");
+        const { registerSpeedUpManager, startSpeedUp, getActiveSpeedUpInfo } =
+            await import("../src/content/speedUpManager");
         const { createContentApp } = await import("../src/content/app");
         createContentApp();
         registerSpeedUpManager();
@@ -143,7 +165,8 @@ describe("speedUp 核心行为与交互契约", () => {
 
     test("当前倍速与设置倍速接近但不等时不叠加", async () => {
         installCoreModuleMocks(video, { asyncRequestToServerMock, configOverrides: { speedUpPlaybackRate: 2 } });
-        const { registerSpeedUpManager, startSpeedUp, getActiveSpeedUpInfo } = await import("../src/content/speedUpManager");
+        const { registerSpeedUpManager, startSpeedUp, getActiveSpeedUpInfo } =
+            await import("../src/content/speedUpManager");
         const { createContentApp } = await import("../src/content/app");
         createContentApp();
         registerSpeedUpManager();
@@ -160,7 +183,8 @@ describe("speedUp 核心行为与交互契约", () => {
 
     test("链式快进以会话原速为基准：不叠加翻倍，恢复不抬高", async () => {
         installCoreModuleMocks(video, { asyncRequestToServerMock, configOverrides: { speedUpPlaybackRate: 2 } });
-        const { registerSpeedUpManager, startSpeedUp, getActiveSpeedUpInfo } = await import("../src/content/speedUpManager");
+        const { registerSpeedUpManager, startSpeedUp, getActiveSpeedUpInfo } =
+            await import("../src/content/speedUpManager");
         const { createContentApp } = await import("../src/content/app");
         createContentApp();
         registerSpeedUpManager();
@@ -206,7 +230,7 @@ describe("speedUp 核心行为与交互契约", () => {
         await jest.advanceTimersByTimeAsync(150);
 
         const posts = asyncRequestToServerMock.mock.calls.filter(
-            (c) => c[0] === "POST" && String(c[1]).includes("uuid-p2-6")
+            (c) => c[0] === "POST" && String(c[1]).includes("uuid-p2-6"),
         );
         expect(posts.length).toBe(1);
     });
@@ -282,7 +306,9 @@ describe("speedUp 核心行为与交互契约", () => {
         app.commands.register("skip/startSchedule", startSchedule);
 
         const executed: Array<{ skipTime: number[] }> = [];
-        app.bus.on(CONTENT_EVENTS.SKIP_EXECUTED, (payload) => executed.push({ skipTime: payload.skipTime as number[] }));
+        app.bus.on(CONTENT_EVENTS.SKIP_EXECUTED, (payload) =>
+            executed.push({ skipTime: payload.skipTime as number[] }),
+        );
 
         const seg = makeSegment("uuid-char-complete", 10, 20);
         contentState.sponsorTimes = [seg];
@@ -354,7 +380,8 @@ describe("speedUp 核心行为与交互契约", () => {
     test("手动取消后段内 seek 恢复倍速而非瞬时跳过（tryResume）", async () => {
         installCoreModuleMocks(video, { asyncRequestToServerMock });
         const { contentState } = await setupFullContent();
-        const { startSpeedUp, cancelSpeedUp, tryResumeSpeedUpAt, isSpeedUpActive } = await import("../src/content/speedUpManager");
+        const { startSpeedUp, cancelSpeedUp, tryResumeSpeedUpAt, isSpeedUpActive } =
+            await import("../src/content/speedUpManager");
 
         const seg = makeSegment("uuid-resume-in-seg", 60, 100);
         contentState.sponsorTimes = [seg];
@@ -622,9 +649,9 @@ describe("倍速控制按钮渲染", () => {
             cancelSpeedUp: jest.fn(),
             clearManuallyCancelled: jest.fn(),
             getActiveSpeedUpInfo: jest.fn(() =>
-                speedUpActive ? { segments: [{ UUID: "uuid-comp" }], start: 0, end: 1, rate: 4 } : null
+                speedUpActive ? { segments: [{ UUID: "uuid-comp" }], start: 0, end: 1, rate: 4 } : null,
             ),
-            getSpeedUpNoticeEnd: jest.fn(() => speedUpActive ? 20 : undefined),
+            getSpeedUpNoticeEnd: jest.fn(() => (speedUpActive ? 20 : undefined)),
             startSpeedUp: jest.fn(async () => true),
         }));
         (global as unknown as { chrome: unknown }).chrome = {
@@ -634,7 +661,13 @@ describe("倍速控制按钮渲染", () => {
     }
 
     function makeSeg(): SponsorTime {
-        return { UUID: "uuid-comp", segment: [10, 20], category: "sponsor", actionType: ActionType.Skip, source: 0 } as SponsorTime;
+        return {
+            UUID: "uuid-comp",
+            segment: [10, 20],
+            category: "sponsor",
+            actionType: ActionType.Skip,
+            source: 0,
+        } as SponsorTime;
     }
 
     async function renderNotice(): Promise<string> {
@@ -649,7 +682,7 @@ describe("倍速控制按钮渲染", () => {
                 revision: 0,
                 onInteractionChange: () => undefined,
                 advanceSkipNotice: false,
-            } as never)
+            } as never),
         );
     }
 
@@ -675,7 +708,13 @@ describe("合并片段 notice 去重", () => {
     let createdNotices: Array<{ segments: Array<{ UUID: string }>; upcoming: boolean; close: jest.Mock }>;
 
     function makeSeg(uuid: string, start: number, end: number): SponsorTime {
-        return { UUID: uuid, segment: [start, end], category: "sponsor", actionType: ActionType.Skip, source: 0 } as SponsorTime;
+        return {
+            UUID: uuid,
+            segment: [start, end],
+            category: "sponsor",
+            actionType: ActionType.Skip,
+            source: 0,
+        } as SponsorTime;
     }
 
     async function setup(): Promise<void> {
@@ -691,7 +730,8 @@ describe("合并片段 notice 去重", () => {
                 actionable = true;
                 onClosed;
                 isCurrentVideo = () => true;
-                contains = (segments) => this.segments.every(member => segments.some(segment => segment.UUID === member.UUID));
+                contains = (segments) =>
+                    this.segments.every((member) => segments.some((segment) => segment.UUID === member.UUID));
                 sameNotice = (segments) => this.segments.length === segments.length && this.contains(segments);
                 setShowKeybindHint = jest.fn();
                 close = jest.fn(() => {
@@ -711,7 +751,14 @@ describe("合并片段 notice 去重", () => {
         }));
         jest.doMock("../src/config", () => ({
             __esModule: true,
-            default: { config: { dontShowNotice: false, skipKeybind: null, advanceSkipNotice: true, skipNoticeDurationBefore: 3 } },
+            default: {
+                config: {
+                    dontShowNotice: false,
+                    skipKeybind: null,
+                    advanceSkipNotice: true,
+                    skipNoticeDurationBefore: 3,
+                },
+            },
         }));
         jest.doMock("../src/utils/", () => ({
             waitFor: jest.fn(async () => null),
@@ -740,27 +787,45 @@ describe("合并片段 notice 去重", () => {
     async function emitNotice(segments: SponsorTime[]): Promise<void> {
         const { getContentApp } = await import("../src/content/app");
         const { CONTENT_EVENTS } = await import("../src/content/app/events");
-        getContentApp().bus.emit(CONTENT_EVENTS.SKIP_NOTICE_REQUESTED, {
-            noticeKind: "skip",
-            skippingSegments: segments,
-            autoSkip: false,
-            unskipTime: null,
-            startReskip: false,
-        }, { source: "test" });
+        getContentApp().bus.emit(
+            CONTENT_EVENTS.SKIP_NOTICE_REQUESTED,
+            {
+                noticeKind: "skip",
+                skippingSegments: segments,
+                autoSkip: false,
+                unskipTime: null,
+                startReskip: false,
+            },
+            { source: "test" },
+        );
     }
 
-    test.each([false, true])("previews coexist only in rule mode (rules=%s)", async rules => {
+    test.each([false, true])("previews coexist only in rule mode (rules=%s)", async (rules) => {
         await setup();
         const { getContentApp } = await import("../src/content/app");
         const { CONTENT_EVENTS } = await import("../src/content/app/events");
         for (const segment of [makeSeg("A", 10, 20), makeSeg("B", 12, 40)]) {
-            getContentApp().bus.emit(CONTENT_EVENTS.SKIP_NOTICE_REQUESTED, {
-                noticeKind: "advance", skippingSegments: [segment], autoSkip: true, startReskip: false,
-                ruleCard: rules ? { visit: 1, phase: "preview", automatic: true, show: true,
-                    clock: { kind: "media", deadline: segment.segment[0], boundary: "start" } } : undefined,
-            }, { source: "test" });
+            getContentApp().bus.emit(
+                CONTENT_EVENTS.SKIP_NOTICE_REQUESTED,
+                {
+                    noticeKind: "advance",
+                    skippingSegments: [segment],
+                    autoSkip: true,
+                    startReskip: false,
+                    ruleCard: rules
+                        ? {
+                              visit: 1,
+                              phase: "preview",
+                              automatic: true,
+                              show: true,
+                              clock: { kind: "media", deadline: segment.segment[0], boundary: "start" },
+                          }
+                        : undefined,
+                },
+                { source: "test" },
+            );
         }
-        expect(createdNotices.map(notice => notice.segments[0].UUID)).toEqual(rules ? ["A", "B"] : ["B"]);
+        expect(createdNotices.map((notice) => notice.segments[0].UUID)).toEqual(rules ? ["A", "B"] : ["B"]);
     });
 
     test("合并播放范围分别显示 A、B，再请求 B 不重复创建", async () => {
@@ -770,7 +835,10 @@ describe("合并片段 notice 去重", () => {
 
         await emitNotice([segA, segB]);
         expect(createdNotices).toHaveLength(2);
-        expect(createdNotices.map(notice => notice.segments.map(segment => segment.UUID))).toEqual([[segA.UUID], [segB.UUID]]);
+        expect(createdNotices.map((notice) => notice.segments.map((segment) => segment.UUID))).toEqual([
+            [segA.UUID],
+            [segB.UUID],
+        ]);
 
         // 倍速穿过第二段起点时调度产生的子区间请求
         await emitNotice([segB]);
@@ -784,10 +852,17 @@ describe("合并片段 notice 去重", () => {
         createdNotices[0].close();
         const { getContentApp } = await import("../src/content/app");
         const { CONTENT_EVENTS } = await import("../src/content/app/events");
-        getContentApp().bus.emit(CONTENT_EVENTS.SKIP_NOTICE_REQUESTED, {
-            noticeKind: "skip", skippingSegments: [segment], autoSkip: true,
-            startReskip: false, updateOnly: true,
-        }, { source: "test.completion" });
+        getContentApp().bus.emit(
+            CONTENT_EVENTS.SKIP_NOTICE_REQUESTED,
+            {
+                noticeKind: "skip",
+                skippingSegments: [segment],
+                autoSkip: true,
+                startReskip: false,
+                updateOnly: true,
+            },
+            { source: "test.completion" },
+        );
         expect(createdNotices).toHaveLength(0);
     });
 
@@ -812,8 +887,11 @@ describe("合并片段 notice 去重", () => {
         await emitNotice([makeSeg("upcoming", 30, 40)]);
         createdNotices[2].upcoming = true;
         await getContentApp().commands.execute("skip/closeNotices", { dismiss: true });
-        expect(action.mock.calls).toEqual([[{ kind: "dismiss", id: "active-a" }], [{ kind: "dismiss", id: "active-b" }]]);
-        expect(createdNotices.map(notice => notice.segments[0].UUID)).toEqual(["upcoming"]);
+        expect(action.mock.calls).toEqual([
+            [{ kind: "dismiss", id: "active-a" }],
+            [{ kind: "dismiss", id: "active-b" }],
+        ]);
+        expect(createdNotices.map((notice) => notice.segments[0].UUID)).toEqual(["upcoming"]);
         action.mockClear();
         await getContentApp().commands.execute("skip/closeNotices", { includeAdvance: true });
         expect(action).not.toHaveBeenCalled();

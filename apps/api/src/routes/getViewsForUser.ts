@@ -15,7 +15,12 @@ export async function getViewsForUser(req: Request, res: Response): Promise<Resp
     userID = await getHashCache(userID);
 
     try {
-        const row = await db.prepare("get", `SELECT SUM(CASE WHEN "shadowHidden"=1 THEN 0 ELSE "views" END) as "viewCount" FROM "sponsorTimes" WHERE "userID" = ?`, [userID], { useReplica: true });
+        const row = await db.prepare(
+            "get",
+            `SELECT SUM(CASE WHEN "shadowHidden"=1 THEN 0 ELSE "views" END) as "viewCount" FROM "sponsorTimes" WHERE "userID" = ?`,
+            [userID],
+            { useReplica: true },
+        );
 
         //increase the view count by one
         if (row.viewCount != null) {

@@ -78,7 +78,7 @@ export class CloudflareCachePurger {
                         "Content-Type": "application/json",
                     },
                     timeout: 10000,
-                }
+                },
             );
 
             if (!response.data?.success) {

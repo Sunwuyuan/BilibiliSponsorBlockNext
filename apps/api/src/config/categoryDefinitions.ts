@@ -15,7 +15,12 @@ export type CategoryOverrides = Record<string, Partial<CategoryDefinition>>;
 // Add built-in categories here. Lists, validation, statistics and upstream
 // requests are derived from these definitions after applying config overrides.
 export const CATEGORY_DEFINITIONS = {
-    sponsor: { actions: [ActionType.Skip, ActionType.Mute, ActionType.Full], sponsorBlock: true, minimumSkipDuration: 1, fullVideoPriority: 0 },
+    sponsor: {
+        actions: [ActionType.Skip, ActionType.Mute, ActionType.Full],
+        sponsorBlock: true,
+        minimumSkipDuration: 1,
+        fullVideoPriority: 0,
+    },
     selfpromo: { actions: [ActionType.Skip, ActionType.Mute, ActionType.Full], sponsorBlock: true, fullVideoPriority: 2 },
     exclusive_access: { actions: [ActionType.Full], sponsorBlock: true, fullVideoPriority: 1 },
     interaction: { actions: [ActionType.Skip, ActionType.Mute], sponsorBlock: true },
@@ -80,15 +85,15 @@ function readOverride(value: unknown, path: string): Partial<CategoryDefinition>
             throw new Error(`${path}.${key} must be a finite non-negative number`);
         }
     }
-    return hasOwn(value, "actions")
-        ? { ...value, actions: validateActions(value.actions, `${path}.actions`) }
-        : value;
+    return hasOwn(value, "actions") ? { ...value, actions: validateActions(value.actions, `${path}.actions`) } : value;
 }
 
 export function resolveCategories(input: CategoryConfigInput): CategoryRegistry {
     const definitions: CategoryRegistry = Object.fromEntries(
-        Object.entries(CATEGORY_DEFINITIONS).map(([name, definition]) =>
-            [name, { ...categoryDefaults, ...definition, actions: [...definition.actions] }])
+        Object.entries(CATEGORY_DEFINITIONS).map(([name, definition]) => [
+            name,
+            { ...categoryDefaults, ...definition, actions: [...definition.actions] },
+        ]),
     );
     let enabledCategories: Set<string> | undefined;
     if (input.categoryList !== undefined) {

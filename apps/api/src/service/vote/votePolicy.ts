@@ -18,7 +18,7 @@ export function getPrivilegedVoteIncrement(
     increment: number,
     currentVotes: number,
     previousIncrement: number,
-    privileged: boolean
+    privileged: boolean,
 ): number {
     return privileged && increment < 0 ? -(currentVotes + 2 - previousIncrement) : increment;
 }
@@ -28,9 +28,7 @@ export function shouldChangeCategory(
     isOwnSubmission: boolean,
     nextCategoryCount: number,
     currentCategoryCount: number,
-    submissionVotes: number
+    submissionVotes: number,
 ): boolean {
-    return privileged
-        || isOwnSubmission
-        || nextCategoryCount - currentCategoryCount >= Math.max(Math.ceil(submissionVotes / 2), 2);
+    return privileged || isOwnSubmission || nextCategoryCount - currentCategoryCount >= Math.max(Math.ceil(submissionVotes / 2), 2);
 }

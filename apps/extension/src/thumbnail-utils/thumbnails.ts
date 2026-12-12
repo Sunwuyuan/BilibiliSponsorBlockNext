@@ -34,7 +34,7 @@ export async function labelThumbnail(thumbnail: HTMLElement, containerType: stri
 
 export async function labelThumbnailProcess(
     thumbnail: HTMLElement,
-    containerType: string
+    containerType: string,
 ): Promise<HTMLElement | null> {
     if (
         !Config.config?.fullVideoSegments ||
@@ -49,17 +49,17 @@ export async function labelThumbnailProcess(
         ? [thumbnail as HTMLAnchorElement]
         : [];
     links.push(
-        ...Array.from(thumbnail.querySelectorAll(getLinkSelectors(containerType)) as NodeListOf<HTMLAnchorElement>)
+        ...Array.from(thumbnail.querySelectorAll(getLinkSelectors(containerType)) as NodeListOf<HTMLAnchorElement>),
     );
     const videoIDs = new Set(
         (
             await Promise.allSettled(
-                links.map((link) => getBvIDFromURL(link.getAttribute(getLinkAttribute(containerType))))
+                links.map((link) => getBvIDFromURL(link.getAttribute(getLinkAttribute(containerType)))),
             )
         )
             .filter((result) => result.status === "fulfilled")
             .map((result) => result.value)
-            .filter((id) => !!id)
+            .filter((id) => !!id),
     );
     if (videoIDs.size !== 1) {
         // none or multiple video IDs found
@@ -85,11 +85,11 @@ export async function labelThumbnailProcess(
 
         overlay.style.setProperty(
             "--category-color",
-            `var(--sb-category-preview-${category}, var(--sb-category-${category}))`
+            `var(--sb-category-preview-${category}, var(--sb-category-${category}))`,
         );
         overlay.style.setProperty(
             "--category-text-color",
-            `var(--sb-category-text-preview-${category}, var(--sb-category-text-${category}))`
+            `var(--sb-category-text-preview-${category}, var(--sb-category-text-${category}))`,
         );
         text.innerText = chrome.i18n.getMessage(`category_${category}`);
         overlay.classList.add("sponsorThumbnailLabelVisible");
@@ -128,7 +128,7 @@ const preloadSegments = (e: MouseEvent) => {
 async function createOrGetThumbnail(
     thumbnail: HTMLElement,
     containerType: string,
-    videoID: BVID
+    videoID: BVID,
 ): Promise<{ overlay: HTMLElement; text: HTMLElement } | null> {
     // only add evnet listener once, add preloadSegments to thumbnail when pointerenter
     if (thumbnail.getAttribute("data-bsb-bvid") != videoID) {
@@ -169,8 +169,9 @@ async function createOrGetThumbnail(
     // try append after image element, exclude avatar in feed popup
     // wait until there is an anchor point, or the label might get inserted elsewhere and break the header
     const labelAnchor =
-        (await waitFor(() => thumbnail.querySelector(getLabelAnchorSelector(containerType)), 10000, 100).catch(() => null)) ??
-        thumbnail.lastElementChild;
+        (await waitFor(() => thumbnail.querySelector(getLabelAnchorSelector(containerType)), 10000, 100).catch(
+            () => null,
+        )) ?? thumbnail.lastElementChild;
     if (!labelAnchor?.parentNode || !thumbnail.isConnected) return null;
     if (containerType === "playerListPod") {
         labelAnchor.before(overlay);

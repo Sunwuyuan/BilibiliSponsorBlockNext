@@ -66,11 +66,7 @@ async function getVideoDetailView(videoID: string): Promise<BilibiliVideoDetailV
     }
 }
 
-async function requestVideoDetailView(
-    baseURL: string,
-    videoID: string,
-    route: BilibiliApiRoute
-): Promise<BilibiliVideoDetailView> {
+async function requestVideoDetailView(baseURL: string, videoID: string, route: BilibiliApiRoute): Promise<BilibiliVideoDetailView> {
     Logger.info(`Getting video detail from ${route} View API: ${videoID}`);
 
     let result: AxiosResponse<BilibiliVideoDetailViewResponse>;
@@ -80,21 +76,25 @@ async function requestVideoDetailView(
             timeout: REQUEST_TIMEOUT_MS,
         });
     } catch (error) {
-        throw new BilibiliApiError(videoID, [{
-            route,
-            message: error instanceof Error ? error.message : String(error),
-        }]);
+        throw new BilibiliApiError(videoID, [
+            {
+                route,
+                message: error instanceof Error ? error.message : String(error),
+            },
+        ]);
     }
 
     if (result.status === 200 && result.data.code === 0 && result.data.data) {
         return result.data.data;
     }
 
-    throw new BilibiliApiError(videoID, [{
-        route,
-        code: result.data.code,
-        message: result.data.message || "response contained no video data",
-    }]);
+    throw new BilibiliApiError(videoID, [
+        {
+            route,
+            code: result.data.code,
+            message: result.data.message || "response contained no video data",
+        },
+    ]);
 }
 
 function buildApiURL(baseURL: string, path: string): string {
@@ -107,8 +107,10 @@ function normalizeBaseURL(baseURL: string): string {
 
 function normalizeBilibiliError(error: unknown, videoID: string, route: BilibiliApiRoute): BilibiliApiError {
     if (error instanceof BilibiliApiError) return error;
-    return new BilibiliApiError(videoID, [{
-        route,
-        message: error instanceof Error ? error.message : String(error),
-    }]);
+    return new BilibiliApiError(videoID, [
+        {
+            route,
+            message: error instanceof Error ? error.message : String(error),
+        },
+    ]);
 }

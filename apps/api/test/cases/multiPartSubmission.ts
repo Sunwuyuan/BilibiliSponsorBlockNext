@@ -26,17 +26,30 @@ describe("multiPartSubmission", () => {
         await insert("multipart-p2", "2", 200, 1);
         await hideStaleSegmentsAfterVote("multipart-p1" as SegmentUUID);
         const rows = await db.prepare("all", `SELECT "cid", "hidden" FROM "sponsorTimes" WHERE "videoID" = ? ORDER BY "cid"`, [videoID]);
-        assert.deepStrictEqual(rows, [{ cid: "1", hidden: 1 }, { cid: "2", hidden: 0 }]);
+        assert.deepStrictEqual(rows, [
+            { cid: "1", hidden: 1 },
+            { cid: "2", hidden: 0 },
+        ]);
     });
 
     it("checks submission coverage against the current page only", async () => {
-        videoDetails().withArgs(videoID).resolves(details([1000, 100]));
+        videoDetails()
+            .withArgs(videoID)
+            .resolves(details([1000, 100]));
         await insert("multipart-coverage", "1", 1000, 1);
         await db.prepare("run", `UPDATE "sponsorTimes" SET "startTime" = 0, "endTime" = 500 WHERE "UUID" = 'multipart-coverage'`);
-        const result = await submitSegments({
-            videoID, cid: "2", userID, service, videoDuration: 100, userAgent: "test",
-            segments: [{ segment: ["10", "20"], category: "sponsor", actionType: "skip", description: "" }],
-        } as SubmissionInput, ip);
+        const result = await submitSegments(
+            {
+                videoID,
+                cid: "2",
+                userID,
+                service,
+                videoDuration: 100,
+                userAgent: "test",
+                segments: [{ segment: ["10", "20"], category: "sponsor", actionType: "skip", description: "" }],
+            } as SubmissionInput,
+            ip,
+        );
         assert.strictEqual(result.status, 200);
         assert.strictEqual((result.json as unknown[]).length, 1);
     });
@@ -44,7 +57,10 @@ describe("multiPartSubmission", () => {
     for (const cid of [0, -1, ["1"], {}, true, "", "01"]) {
         it(`rejects malformed submission cid ${JSON.stringify(cid)}`, async () => {
             const response = await client.post("/api/skipSegments", {
-                videoID, cid, userID, videoDuration: 100,
+                videoID,
+                cid,
+                userID,
+                videoDuration: 100,
                 segments: [{ segment: [10, 20], category: "sponsor" }],
             });
             assert.strictEqual(response.status, 400);
@@ -53,7 +69,10 @@ describe("multiPartSubmission", () => {
 
     it("normalizes a numeric cid before storing and querying segments", async () => {
         const response = await client.post("/api/skipSegments", {
-            videoID, cid: 2, userID, videoDuration: 200,
+            videoID,
+            cid: 2,
+            userID,
+            videoDuration: 200,
             segments: [{ segment: [10, 20], category: "sponsor" }],
         });
         assert.strictEqual(response.status, 200);
@@ -67,7 +86,9 @@ describe("multiPartSubmission", () => {
         const failure = sinon.stub(CategoryLocks, "removeCategoryLocks").rejects(new Error("lock deletion failed"));
         try {
             await assert.rejects(hideStaleSegmentsAfterVote("multipart-lock-failure" as SegmentUUID), /lock deletion failed/);
-        } finally { failure.restore(); }
+        } finally {
+            failure.restore();
+        }
         const segments = await getSegmentsByHash(prefix, service);
         assert.strictEqual(segments[0].hidden, 1);
     });

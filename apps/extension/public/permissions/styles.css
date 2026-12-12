@@ -4,7 +4,12 @@ html {
 }
 
 body {
-	font-family: PingFang SC, HarmonyOS_Regular, Helvetica Neue, Microsoft YaHei, sans-serif;
+	font-family:
+		PingFang SC,
+		HarmonyOS_Regular,
+		Helvetica Neue,
+		Microsoft YaHei,
+		sans-serif;
 }
 
 .center {

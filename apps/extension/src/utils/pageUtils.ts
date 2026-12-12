@@ -15,7 +15,7 @@ export function getPlayerContainer(video = getActivePlayerVideo()): HTMLElement 
 function getPlayerControls(selector: string, root: HTMLElement | null): HTMLElement {
     if (!root) return null;
     const controls = Array.from(root.querySelectorAll<HTMLElement>(selector)).filter(
-        (element) => !isInPreviewPlayer(element)
+        (element) => !isInPreviewPlayer(element),
     );
 
     return controls[controls.length - 1] ?? null;
@@ -31,8 +31,11 @@ export function getLeftControls(root = getPlayerContainer()): HTMLElement {
 
 export function getProgressBar(root = getPlayerContainer()): HTMLElement {
     if (!root) return null;
-    return Array.from(root.querySelectorAll<HTMLElement>(".bpx-player-progress-schedule"))
-        .find((element) => !isInPreviewPlayer(element)) ?? null;
+    return (
+        Array.from(root.querySelectorAll<HTMLElement>(".bpx-player-progress-schedule")).find(
+            (element) => !isInPreviewPlayer(element),
+        ) ?? null
+    );
 }
 
 export function isInPreviewPlayer(element: Element): boolean {

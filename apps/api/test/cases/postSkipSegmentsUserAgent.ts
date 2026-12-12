@@ -7,7 +7,10 @@ import { client } from "../utils/httpClient";
 
 const endpoint = "/api/skipSegments";
 
-const queryUseragent = (videoID: string) => db.prepare("get", `SELECT "startTime", "endTime", "locked", "category", "userAgent" FROM "sponsorTimes" WHERE "videoID" = ?`, [videoID]);
+const queryUseragent = (videoID: string) =>
+    db.prepare("get", `SELECT "startTime", "endTime", "locked", "category", "userAgent" FROM "sponsorTimes" WHERE "videoID" = ?`, [
+        videoID,
+    ]);
 
 describe("postSkipSegments - userAgent", () => {
     const userIDOne = "postSkip-DurationUserOne";
@@ -36,9 +39,9 @@ describe("postSkipSegments - userAgent", () => {
                 videoID,
                 segments: [segment],
                 userAgent: "",
-            }
+            },
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
                 const row = await queryUseragent(videoID);
                 const expected = {
@@ -48,7 +51,7 @@ describe("postSkipSegments - userAgent", () => {
                 assert.ok(partialDeepEquals(row, expected));
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should be able to submit with custom userAgent in body", (done) => {
@@ -59,10 +62,10 @@ describe("postSkipSegments - userAgent", () => {
                 userID,
                 videoID,
                 segments: [segment],
-                userAgent: "MeaBot/5.0"
-            }
+                userAgent: "MeaBot/5.0",
+            },
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
                 const row = await queryUseragent(videoID);
                 const expected = {
@@ -72,7 +75,7 @@ describe("postSkipSegments - userAgent", () => {
                 assert.ok(partialDeepEquals(row, expected));
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 
     it("Should ignore raw User-Agent header without origin", (done) => {
@@ -81,15 +84,15 @@ describe("postSkipSegments - userAgent", () => {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
-                "User-Agent": "com.google.android.youtube/5.0"
+                "User-Agent": "com.google.android.youtube/5.0",
             },
             data: {
                 userID,
                 videoID,
                 segments: [segment],
-            }
+            },
         })
-            .then(async res => {
+            .then(async (res) => {
                 assert.strictEqual(res.status, 200);
                 const row = await queryUseragent(videoID);
                 const expected = {
@@ -99,6 +102,6 @@ describe("postSkipSegments - userAgent", () => {
                 assert.ok(partialDeepEquals(row, expected));
                 done();
             })
-            .catch(err => done(err));
+            .catch((err) => done(err));
     });
 });

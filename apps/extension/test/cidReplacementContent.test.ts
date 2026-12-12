@@ -30,8 +30,10 @@ beforeEach(() => {
 test("successful or partial migration refreshes once; no credentials sent to page", async () => {
     await checkCidReplacement(videoID, segments, refresh);
     expect(refresh).toHaveBeenCalledTimes(1);
-    expect(send.mock.calls[0][0]).toEqual({ message: "reportCidReplacement",
-        candidates: [{ videoID: snapshot.videoID, oldCid: "100", newCid: "200" }] });
+    expect(send.mock.calls[0][0]).toEqual({
+        message: "reportCidReplacement",
+        candidates: [{ videoID: snapshot.videoID, oldCid: "100", newCid: "200" }],
+    });
     expect(getCidReplacementPageFromWindow).toHaveBeenCalledWith(snapshot.videoID);
 });
 test("non-VIP does not request page metadata or trigger network", async () => {
@@ -64,9 +66,13 @@ test("rejected, busy or disconnected background never refreshes", async () => {
     expect(refresh).not.toHaveBeenCalled();
 });
 test("page snapshot requires matching live manifest and fresh single-P pages", () => {
-    Object.defineProperty(window, "__INITIAL_STATE__", { configurable: true, value: {
-        bvid: snapshot.videoID, videoData: { pages: [{ page: 1, cid: 200, duration: 120 }] },
-    } });
+    Object.defineProperty(window, "__INITIAL_STATE__", {
+        configurable: true,
+        value: {
+            bvid: snapshot.videoID,
+            videoData: { pages: [{ page: 1, cid: 200, duration: 120 }] },
+        },
+    });
     const getManifest = jest.fn<unknown, []>(() => ({ bvid: snapshot.videoID, cid: 200, p: 1 }));
     Object.defineProperty(window, "player", { configurable: true, value: { getManifest } });
     expect(readCidReplacementPage(snapshot.videoID)).toEqual(snapshot);

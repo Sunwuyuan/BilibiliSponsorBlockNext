@@ -75,8 +75,8 @@ export async function injectUpdatedScripts(extraScripts: InjectedScript[] = [], 
                                 tab.url &&
                                 script.matches?.some?.((match) =>
                                     tab.url!.match(
-                                        match.replace(/\//g, "\\/").replace(/\./g, "\\.").replace(/\*/g, ".*")
-                                    )
+                                        match.replace(/\//g, "\\/").replace(/\./g, "\\.").replace(/\*/g, ".*"),
+                                    ),
                                 )
                             ) {
                                 if (script.js) {

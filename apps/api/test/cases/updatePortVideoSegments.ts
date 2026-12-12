@@ -39,17 +39,18 @@ describe("updateSegmentsFromSB cache invalidation", () => {
     let hidePortVideoStub: SinonStub;
     let invalidateCachesStub: SinonStub;
 
-    const youtubeSegment = (UUID: string, videoDuration = duration): Segment => ({
-        cid: "1",
-        category: "sponsor",
-        actionType: ActionType.Skip,
-        segment: [0, 10],
-        UUID,
-        videoDuration,
-        locked: false,
-        votes: 2,
-        description: "",
-    } as Segment);
+    const youtubeSegment = (UUID: string, videoDuration = duration): Segment =>
+        ({
+            cid: "1",
+            category: "sponsor",
+            actionType: ActionType.Skip,
+            segment: [0, 10],
+            UUID,
+            videoDuration,
+            locked: false,
+            votes: 2,
+            description: "",
+        }) as Segment;
 
     beforeEach(() => {
         youtubeSegmentsStub = ImportMock.mockFunction(SponsorBlockApi, "getYoutubeSegments");
@@ -69,10 +70,7 @@ describe("updateSegmentsFromSB cache invalidation", () => {
             invalidateCachesStub,
         ];
 
-        youtubeSegmentsStub.resolves([
-            youtubeSegment(storedSegment.ytbSegmentUUID),
-            youtubeSegment("youtube-new-segment"),
-        ]);
+        youtubeSegmentsStub.resolves([youtubeSegment(storedSegment.ytbSegmentUUID), youtubeSegment("youtube-new-segment")]);
         getSegmentsStub.resolves([storedSegment]);
         hideSegmentsStub.resolves();
         saveSegmentsStub.resolves();
@@ -131,5 +129,4 @@ describe("updateSegmentsFromSB cache invalidation", () => {
         sinon.assert.calledOnceWithExactly(hidePortVideoStub, portVideo.UUID, bvID);
         sinon.assert.notCalled(saveSegmentsStub);
     });
-
 });

@@ -58,40 +58,194 @@ describe("getSkipSegments shadow-hidden visibility", () => {
         const boundaryInsert = `INSERT INTO "sponsorTimes"
             ("videoID", "cid", "startTime", "endTime", "votes", "locked", "UUID", "userID", "timeSubmitted", "views", "category", "actionType", "service", "videoDuration", "hidden", "shadowHidden", "hashedVideoID", "description")
             VALUES(?, '1', ?, ?, ?, 0, ?, 'boundary-user', ?, 0, 'sponsor', 'skip', 'YouTube', 100, 0, 0, ?, '')`;
-        await db.prepare("run", boundaryInsert, [voteBoundaryVideoID, 0, 10, -2, "vote-boundary-hidden", 205, getHash(voteBoundaryVideoID, 1)]);
-        await db.prepare("run", boundaryInsert, [voteBoundaryVideoID, 20, 30, -1, "vote-boundary-visible", 206, getHash(voteBoundaryVideoID, 1)]);
+        await db.prepare("run", boundaryInsert, [
+            voteBoundaryVideoID,
+            0,
+            10,
+            -2,
+            "vote-boundary-hidden",
+            205,
+            getHash(voteBoundaryVideoID, 1),
+        ]);
+        await db.prepare("run", boundaryInsert, [
+            voteBoundaryVideoID,
+            20,
+            30,
+            -1,
+            "vote-boundary-visible",
+            206,
+            getHash(voteBoundaryVideoID, 1),
+        ]);
         await db.prepare("run", boundaryInsert, [exactOverlapVideoID, 0, 10, 1, "overlap-exact-1", 207, getHash(exactOverlapVideoID, 1)]);
         await db.prepare("run", boundaryInsert, [exactOverlapVideoID, 9, 10, 1, "overlap-exact-2", 208, getHash(exactOverlapVideoID, 1)]);
         await db.prepare("run", boundaryInsert, [belowOverlapVideoID, 0, 10, 1, "overlap-below-1", 209, getHash(belowOverlapVideoID, 1)]);
-        await db.prepare("run", boundaryInsert, [belowOverlapVideoID, 9.01, 10, 1, "overlap-below-2", 210, getHash(belowOverlapVideoID, 1)]);
-        await db.prepare("run", boundaryInsert, [lockedPriorityVideoID, 40, 50, 100, "locked-priority-visible", 211, getHash(lockedPriorityVideoID, 1)]);
-        await db.prepare("run", boundaryInsert, [lockedPriorityVideoID, 40, 50, -2, "locked-priority-hidden", 212, getHash(lockedPriorityVideoID, 1)]);
+        await db.prepare("run", boundaryInsert, [
+            belowOverlapVideoID,
+            9.01,
+            10,
+            1,
+            "overlap-below-2",
+            210,
+            getHash(belowOverlapVideoID, 1),
+        ]);
+        await db.prepare("run", boundaryInsert, [
+            lockedPriorityVideoID,
+            40,
+            50,
+            100,
+            "locked-priority-visible",
+            211,
+            getHash(lockedPriorityVideoID, 1),
+        ]);
+        await db.prepare("run", boundaryInsert, [
+            lockedPriorityVideoID,
+            40,
+            50,
+            -2,
+            "locked-priority-hidden",
+            212,
+            getHash(lockedPriorityVideoID, 1),
+        ]);
         await db.prepare("run", `UPDATE "sponsorTimes" SET "locked" = 1 WHERE "UUID" = 'locked-priority-visible'`);
         await db.prepare("run", `UPDATE "sponsorTimes" SET "hidden" = 1 WHERE "UUID" = 'locked-priority-hidden'`);
 
         const groupingInsert = `INSERT INTO "sponsorTimes"
             ("videoID", "cid", "startTime", "endTime", "votes", "locked", "UUID", "userID", "timeSubmitted", "views", "category", "actionType", "service", "videoDuration", "reputation", "hidden", "shadowHidden", "hashedVideoID", "description")
             VALUES(?, '1', ?, ?, ?, 0, ?, ?, ?, 0, 'sponsor', ?, 'YouTube', 100, ?, 0, 0, ?, '')`;
-        await db.prepare("run", groupingInsert, [exactMixedActionOverlapVideoID, 0, 10, 2, "mixed-action-exact-skip", "mixed-owner-1", 213, "skip", 0, getHash(exactMixedActionOverlapVideoID, 1)]);
-        await db.prepare("run", groupingInsert, [exactMixedActionOverlapVideoID, 4, 10, 1, "mixed-action-exact-mute", "mixed-owner-2", 214, "mute", 0, getHash(exactMixedActionOverlapVideoID, 1)]);
-        await db.prepare("run", groupingInsert, [belowMixedActionOverlapVideoID, 0, 10, 2, "mixed-action-below-skip", "mixed-owner-3", 215, "skip", 0, getHash(belowMixedActionOverlapVideoID, 1)]);
-        await db.prepare("run", groupingInsert, [belowMixedActionOverlapVideoID, 4.01, 10, 1, "mixed-action-below-mute", "mixed-owner-4", 216, "mute", 0, getHash(belowMixedActionOverlapVideoID, 1)]);
-        await db.prepare("run", groupingInsert, [reputationPriorityVideoID, 0, 10, 0, "reputation-lower", "reputation-owner-low", 217, "skip", 0, getHash(reputationPriorityVideoID, 1)]);
-        await db.prepare("run", groupingInsert, [reputationPriorityVideoID, 0.5, 10.5, 0, "reputation-higher", "reputation-owner-high", 218, "skip", 2, getHash(reputationPriorityVideoID, 1)]);
+        await db.prepare("run", groupingInsert, [
+            exactMixedActionOverlapVideoID,
+            0,
+            10,
+            2,
+            "mixed-action-exact-skip",
+            "mixed-owner-1",
+            213,
+            "skip",
+            0,
+            getHash(exactMixedActionOverlapVideoID, 1),
+        ]);
+        await db.prepare("run", groupingInsert, [
+            exactMixedActionOverlapVideoID,
+            4,
+            10,
+            1,
+            "mixed-action-exact-mute",
+            "mixed-owner-2",
+            214,
+            "mute",
+            0,
+            getHash(exactMixedActionOverlapVideoID, 1),
+        ]);
+        await db.prepare("run", groupingInsert, [
+            belowMixedActionOverlapVideoID,
+            0,
+            10,
+            2,
+            "mixed-action-below-skip",
+            "mixed-owner-3",
+            215,
+            "skip",
+            0,
+            getHash(belowMixedActionOverlapVideoID, 1),
+        ]);
+        await db.prepare("run", groupingInsert, [
+            belowMixedActionOverlapVideoID,
+            4.01,
+            10,
+            1,
+            "mixed-action-below-mute",
+            "mixed-owner-4",
+            216,
+            "mute",
+            0,
+            getHash(belowMixedActionOverlapVideoID, 1),
+        ]);
+        await db.prepare("run", groupingInsert, [
+            reputationPriorityVideoID,
+            0,
+            10,
+            0,
+            "reputation-lower",
+            "reputation-owner-low",
+            217,
+            "skip",
+            0,
+            getHash(reputationPriorityVideoID, 1),
+        ]);
+        await db.prepare("run", groupingInsert, [
+            reputationPriorityVideoID,
+            0.5,
+            10.5,
+            0,
+            "reputation-higher",
+            "reputation-owner-high",
+            218,
+            "skip",
+            2,
+            getHash(reputationPriorityVideoID, 1),
+        ]);
 
-        await db.prepare("run", publicInsert, [shadowLookupRejectVideoID, "shadow-lookup-reject-uuid", 219, getHash(shadowLookupRejectVideoID, 1)]);
-        await db.prepare("run", publicInsert, [shadowLookupThrowVideoID, "shadow-lookup-throw-uuid", 220, getHash(shadowLookupThrowVideoID, 1)]);
-        await db.prepare("run", publicInsert, [privateHighLoadVideoID, "shadow-private-load-uuid", 221, getHash(privateHighLoadVideoID, 1)]);
+        await db.prepare("run", publicInsert, [
+            shadowLookupRejectVideoID,
+            "shadow-lookup-reject-uuid",
+            219,
+            getHash(shadowLookupRejectVideoID, 1),
+        ]);
+        await db.prepare("run", publicInsert, [
+            shadowLookupThrowVideoID,
+            "shadow-lookup-throw-uuid",
+            220,
+            getHash(shadowLookupThrowVideoID, 1),
+        ]);
+        await db.prepare("run", publicInsert, [
+            privateHighLoadVideoID,
+            "shadow-private-load-uuid",
+            221,
+            getHash(privateHighLoadVideoID, 1),
+        ]);
         await privateDB.prepare("run", privateInsert, [privateHighLoadVideoID, ownerHashedIP, 221]);
-        await db.prepare("run", groupingInsert, [reputationFailureVideoID, 1, 10, 1, "reputation-failure-uuid", "reputation-failure-owner", 222, "skip", 1, getHash(reputationFailureVideoID, 1)]);
-        await db.prepare("run", groupingInsert, [visibleHighLoadVideoID, 1, 10, 1, "visible-high-load-uuid", "visible-high-load-owner", 223, "skip", 1, getHash(visibleHighLoadVideoID, 1)]);
-        await db.prepare("run", groupingInsert, [legacyPoiMixedVideoID, 1, 10, 1, "legacy-mixed-sponsor", "legacy-mixed-owner-1", 224, "skip", 0, getHash(legacyPoiMixedVideoID, 1)]);
+        await db.prepare("run", groupingInsert, [
+            reputationFailureVideoID,
+            1,
+            10,
+            1,
+            "reputation-failure-uuid",
+            "reputation-failure-owner",
+            222,
+            "skip",
+            1,
+            getHash(reputationFailureVideoID, 1),
+        ]);
+        await db.prepare("run", groupingInsert, [
+            visibleHighLoadVideoID,
+            1,
+            10,
+            1,
+            "visible-high-load-uuid",
+            "visible-high-load-owner",
+            223,
+            "skip",
+            1,
+            getHash(visibleHighLoadVideoID, 1),
+        ]);
+        await db.prepare("run", groupingInsert, [
+            legacyPoiMixedVideoID,
+            1,
+            10,
+            1,
+            "legacy-mixed-sponsor",
+            "legacy-mixed-owner-1",
+            224,
+            "skip",
+            0,
+            getHash(legacyPoiMixedVideoID, 1),
+        ]);
         await db.prepare(
             "run",
             `INSERT INTO "sponsorTimes"
             ("videoID", "cid", "startTime", "endTime", "votes", "locked", "UUID", "userID", "timeSubmitted", "views", "category", "actionType", "service", "videoDuration", "reputation", "hidden", "shadowHidden", "hashedVideoID", "description")
             VALUES(?, '1', 20, 20, 1, 0, 'legacy-mixed-poi', 'legacy-mixed-owner-2', 225, 0, 'poi_highlight', 'poi', 'YouTube', 100, 0, 0, 0, ?, '')`,
-            [legacyPoiMixedVideoID, getHash(legacyPoiMixedVideoID, 1)]
+            [legacyPoiMixedVideoID, getHash(legacyPoiMixedVideoID, 1)],
         );
     });
 
@@ -99,7 +253,10 @@ describe("getSkipSegments shadow-hidden visibility", () => {
         const response = await client.get(endpoint, { params: { videoID: matchingVideoID } });
 
         assert.strictEqual(response.status, 200);
-        assert.deepStrictEqual(response.data.map((segment: { UUID: string }) => segment.UUID), ["shadow-owner-uuid"]);
+        assert.deepStrictEqual(
+            response.data.map((segment: { UUID: string }) => segment.UUID),
+            ["shadow-owner-uuid"],
+        );
     });
 
     it("does not return a shadow-hidden segment to a different IP", async () => {
@@ -164,7 +321,7 @@ describe("getSkipSegments shadow-hidden visibility", () => {
             [
                 { cid: "1", UUID: "multi-cid-1" },
                 { cid: "2", UUID: "multi-cid-2" },
-            ]
+            ],
         );
     });
 
@@ -174,7 +331,7 @@ describe("getSkipSegments shadow-hidden visibility", () => {
         assert.strictEqual(response.status, 200);
         assert.deepStrictEqual(
             response.data.map((segment: { cid: string; UUID: string }) => ({ cid: segment.cid, UUID: segment.UUID })),
-            [{ cid: "2", UUID: "multi-cid-2" }]
+            [{ cid: "2", UUID: "multi-cid-2" }],
         );
     });
 
@@ -209,7 +366,7 @@ describe("getSkipSegments shadow-hidden visibility", () => {
         assert.strictEqual(response.status, 200);
         assert.deepStrictEqual(
             response.data.map((segment: { UUID: string }) => segment.UUID),
-            ["touching-segment-1", "touching-segment-2"]
+            ["touching-segment-1", "touching-segment-2"],
         );
     });
 
@@ -219,7 +376,7 @@ describe("getSkipSegments shadow-hidden visibility", () => {
         assert.strictEqual(response.status, 200);
         assert.deepStrictEqual(
             response.data.map((segment: { UUID: string; votes: number }) => ({ UUID: segment.UUID, votes: segment.votes })),
-            [{ UUID: "vote-boundary-visible", votes: -1 }]
+            [{ UUID: "vote-boundary-visible", votes: -1 }],
         );
     });
 
@@ -236,7 +393,7 @@ describe("getSkipSegments shadow-hidden visibility", () => {
         assert.strictEqual(response.status, 200);
         assert.deepStrictEqual(
             response.data.map((segment: { UUID: string }) => segment.UUID),
-            ["overlap-below-1", "overlap-below-2"]
+            ["overlap-below-1", "overlap-below-2"],
         );
     });
 
@@ -244,7 +401,10 @@ describe("getSkipSegments shadow-hidden visibility", () => {
         const response = await client.get(endpoint, { params: { videoID: exactMixedActionOverlapVideoID } });
 
         assert.strictEqual(response.status, 200);
-        assert.deepStrictEqual(response.data.map((segment: { UUID: string }) => segment.UUID), ["mixed-action-exact-skip"]);
+        assert.deepStrictEqual(
+            response.data.map((segment: { UUID: string }) => segment.UUID),
+            ["mixed-action-exact-skip"],
+        );
     });
 
     it("keeps different action types separate just below sixty percent overlap", async () => {
@@ -253,7 +413,7 @@ describe("getSkipSegments shadow-hidden visibility", () => {
         assert.strictEqual(response.status, 200);
         assert.deepStrictEqual(
             response.data.map((segment: { UUID: string }) => segment.UUID),
-            ["mixed-action-below-skip", "mixed-action-below-mute"]
+            ["mixed-action-below-skip", "mixed-action-below-mute"],
         );
     });
 
@@ -261,7 +421,10 @@ describe("getSkipSegments shadow-hidden visibility", () => {
         const response = await client.get(endpoint, { params: { videoID: reputationPriorityVideoID } });
 
         assert.strictEqual(response.status, 200);
-        assert.deepStrictEqual(response.data.map((segment: { UUID: string }) => segment.UUID), ["reputation-higher"]);
+        assert.deepStrictEqual(
+            response.data.map((segment: { UUID: string }) => segment.UUID),
+            ["reputation-higher"],
+        );
     });
 
     it("still returns segments when submitter reputation lookup fails", async () => {
@@ -272,7 +435,10 @@ describe("getSkipSegments shadow-hidden visibility", () => {
             const response = await client.get(endpoint, { params: { videoID: reputationFailureVideoID } });
 
             assert.strictEqual(response.status, 200);
-            assert.deepStrictEqual(response.data.map((segment: { UUID: string }) => segment.UUID), ["reputation-failure-uuid"]);
+            assert.deepStrictEqual(
+                response.data.map((segment: { UUID: string }) => segment.UUID),
+                ["reputation-failure-uuid"],
+            );
         } finally {
             reputationStub.restore();
         }
@@ -284,7 +450,10 @@ describe("getSkipSegments shadow-hidden visibility", () => {
             const response = await client.get(endpoint, { params: { videoID: visibleHighLoadVideoID } });
 
             assert.strictEqual(response.status, 200);
-            assert.deepStrictEqual(response.data.map((segment: { UUID: string }) => segment.UUID), ["visible-high-load-uuid"]);
+            assert.deepStrictEqual(
+                response.data.map((segment: { UUID: string }) => segment.UUID),
+                ["visible-high-load-uuid"],
+            );
         } finally {
             highLoadStub.restore();
         }
@@ -300,19 +469,23 @@ describe("getSkipSegments shadow-hidden visibility", () => {
         });
 
         assert.strictEqual(response.status, 200);
-        assert.deepStrictEqual(response.data.map((segment: { UUID: string; actionType: string }) => ({
-            UUID: segment.UUID,
-            actionType: segment.actionType,
-        })), [
-            { UUID: "legacy-mixed-sponsor", actionType: "skip" },
-        ]);
+        assert.deepStrictEqual(
+            response.data.map((segment: { UUID: string; actionType: string }) => ({
+                UUID: segment.UUID,
+                actionType: segment.actionType,
+            })),
+            [{ UUID: "legacy-mixed-sponsor", actionType: "skip" }],
+        );
     });
 
     it("prefers the locked visible segment", async () => {
         const response = await client.get(endpoint, { params: { videoID: lockedPriorityVideoID } });
 
         assert.strictEqual(response.status, 200);
-        assert.deepStrictEqual(response.data.map((segment: { UUID: string }) => segment.UUID), ["locked-priority-visible"]);
+        assert.deepStrictEqual(
+            response.data.map((segment: { UUID: string }) => segment.UUID),
+            ["locked-priority-visible"],
+        );
     });
 
     it("returns 500 when the segment data source fails", async () => {

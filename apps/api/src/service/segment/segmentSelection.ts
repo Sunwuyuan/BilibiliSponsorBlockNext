@@ -19,7 +19,7 @@ function getBestChoice<T extends VotableObject>(
     choices: T[],
     amountOfChoices: number,
     filterLocked = false,
-    predicate?: (choice: T) => boolean
+    predicate?: (choice: T) => boolean,
 ): T[] {
     if (amountOfChoices >= choices.length) return choices;
 
@@ -33,7 +33,7 @@ function getBestChoice<T extends VotableObject>(
     }
 
     const choicesWithWeights = shuffleArray(
-        filteredChoices.map((choice) => ({ ...choice, weight: choice.votes + choice.reputation }))
+        filteredChoices.map((choice) => ({ ...choice, weight: choice.votes + choice.reputation })),
     ).sort((a, b) => b.weight - a.weight);
 
     if (amountOfChoices >= choicesWithWeights.length) return [...forceIncludedChoices, ...filteredChoices];
@@ -60,7 +60,7 @@ function splitPercentOverlap(groups: SegmentGroup[]): SegmentGroup[] {
                             segment.actionType !== compareSegment.actionType &&
                             segment.category === compareSegment.category)
                     );
-                })
+                }),
             );
 
             if (bestGroup) {

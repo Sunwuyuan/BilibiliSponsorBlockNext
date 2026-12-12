@@ -20,12 +20,19 @@ function component(name: string, parent: Node, html = "") {
 
 function fixture(goods = true, root = component("bili-comments", document.body, '<div id="feed"></div>')) {
     const thread = component("bili-comment-thread-renderer", root.shadowRoot.querySelector("#feed"));
-    const comment = component("bili-comment-renderer", thread.shadowRoot,
-        '<div id="content"></div><div id="user-avatar" data-user-profile-id="123"></div>');
+    const comment = component(
+        "bili-comment-renderer",
+        thread.shadowRoot,
+        '<div id="content"></div><div id="user-avatar" data-user-profile-id="123"></div>',
+    );
     const content = comment.shadowRoot.querySelector<HTMLElement>("#content");
     const rich = component("bili-rich-text", content, goods ? '<a data-type="goods">product</a>' : "");
     const user = component("bili-comment-user-info", comment.shadowRoot, '<span id="user-level"></span>');
-    const actions = component("bili-comment-action-buttons-renderer", comment.shadowRoot, '<button id="reply"></button>');
+    const actions = component(
+        "bili-comment-action-buttons-renderer",
+        comment.shadowRoot,
+        '<button id="reply"></button>',
+    );
     return { root, thread, comment, content, rich, user, actions };
 }
 
@@ -125,7 +132,7 @@ test("observes feed changes without waiting for the compensation timer", async (
 
 test("respects whitelist, overlay and disabled options", () => {
     const f = fixture();
-    Config.config.whitelistedChannels = [{ id: "123" } as typeof Config.config.whitelistedChannels[number]];
+    Config.config.whitelistedChannels = [{ id: "123" } as (typeof Config.config.whitelistedChannels)[number]];
     CommentListener();
     expect(f.content.style.display).toBe("");
     Config.config.whitelistedChannels = [];
@@ -240,7 +247,7 @@ test("observes independently hydrated comment components and goods attributes", 
     jest.advanceTimersByTime(5000);
     const added = fixture(false, f.root);
     await Promise.resolve();
-    added.rich.shadowRoot.innerHTML = '<a>product</a>';
+    added.rich.shadowRoot.innerHTML = "<a>product</a>";
     await Promise.resolve();
     expect(added.content.style.display).toBe("");
     added.rich.shadowRoot.querySelector("a").setAttribute("data-type", "goods");

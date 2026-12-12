@@ -55,21 +55,14 @@ export function validateSubmissionFields(segments: IncomingSegment[]): CheckResu
         if (!isStrictFiniteNumber(startTime) || !isStrictFiniteNumber(endTime)) invalidFields.push("segment time");
         if (typeof segment.description !== "string" || segment.description.length !== 0) invalidFields.push("segment description");
 
-        const key = JSON.stringify([
-            parseFloat(startTime), parseFloat(endTime), segment.category, segment.actionType, segment.description,
-        ]);
+        const key = JSON.stringify([parseFloat(startTime), parseFloat(endTime), segment.category, segment.actionType, segment.description]);
         if (segmentKeys.has(key)) invalidFields.push("duplicate segments");
         segmentKeys.add(key);
     }
     return invalidFields.length > 0 ? formatInvalidFields(invalidFields, []) : CHECK_PASS;
 }
 
-export function validateSegmentRules(
-    segment: IncomingSegment,
-    videoDuration: number,
-    isVIP: boolean,
-    isTempVIP: boolean
-): CheckResult {
+export function validateSegmentRules(segment: IncomingSegment, videoDuration: number, isVIP: boolean, isTempVIP: boolean): CheckResult {
     if (!segment || !segment.segment || segment.category === undefined) {
         return { pass: false, errorMessage: "One of your segments are invalid", errorCode: 400 };
     }
@@ -83,14 +76,14 @@ export function validateSegmentRules(
     const startTime = parseFloat(segment.segment[0]);
     const endTime = parseFloat(segment.segment[1]);
     if (
-        !Number.isFinite(startTime)
-        || !Number.isFinite(endTime)
-        || startTime < 0
-        || startTime > endTime
-        || (videoDuration > 0 && (startTime > videoDuration || endTime > videoDuration))
-        || (segment.actionType !== ActionType.Poi && segment.actionType !== ActionType.Full && startTime === endTime)
-        || (segment.actionType === ActionType.Poi && startTime !== endTime)
-        || (segment.actionType === ActionType.Full && (startTime !== 0 || endTime !== 0))
+        !Number.isFinite(startTime) ||
+        !Number.isFinite(endTime) ||
+        startTime < 0 ||
+        startTime > endTime ||
+        (videoDuration > 0 && (startTime > videoDuration || endTime > videoDuration)) ||
+        (segment.actionType !== ActionType.Poi && segment.actionType !== ActionType.Full && startTime === endTime) ||
+        (segment.actionType === ActionType.Poi && startTime !== endTime) ||
+        (segment.actionType === ActionType.Full && (startTime !== 0 || endTime !== 0))
     ) {
         return {
             pass: false,

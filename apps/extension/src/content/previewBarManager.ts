@@ -25,8 +25,12 @@ function getPreviewBarState() {
     return getContentApp().ui.getState();
 }
 
-export function getPreviewBar() { return getPreviewBarState().previewBar; }
-export function getLastPreviewBarUpdate() { return getPreviewBarState().lastPreviewBarUpdate; }
+export function getPreviewBar() {
+    return getPreviewBarState().previewBar;
+}
+export function getLastPreviewBarUpdate() {
+    return getPreviewBarState().lastPreviewBarUpdate;
+}
 
 export function resetPreviewBarState(): void {
     durationObserver?.disconnect();
@@ -54,7 +58,7 @@ function voteAsync(type: number, UUID: SegmentUUID, category?: Category): Promis
 
 function observeTimelines(): void {
     if (stopObservingTimelines) return;
-    stopObservingTimelines = observePlayerSurfaces(surface => surface.timeline.observe(checkPreviewbarState));
+    stopObservingTimelines = observePlayerSurfaces((surface) => surface.timeline.observe(checkPreviewbarState));
 }
 
 export function registerPreviewBarManager(): void {
@@ -112,9 +116,15 @@ export function createPreviewBar(): void {
 export function updatePreviewBar(): void {
     const app = getContentApp();
     const { previewBar, selectedSegment } = app.ui.getState();
-    if (previewBar === null) { createPreviewBar(); return; }
+    if (previewBar === null) {
+        createPreviewBar();
+        return;
+    }
     const video = getVideo();
-    if (!video) { previewBar.syncTargets([]); return; }
+    if (!video) {
+        previewBar.syncTargets([]);
+        return;
+    }
 
     const previewBarSegments: PreviewBarSegment[] = [];
     if (contentState.sponsorTimes) {
@@ -148,7 +158,7 @@ export function updatePreviewBar(): void {
     previewBar.syncTargets(snapshot.targets);
     previewBar.set(
         previewBarSegments.filter((segment) => segment.actionType !== ActionType.Full),
-        snapshot.duration
+        snapshot.duration,
     );
     logUiLifecycle("previewBar", "state", {
         action: "update",
@@ -166,9 +176,17 @@ export function updatePreviewBar(): void {
 function updateDurationAfterSkips(): void {
     removeDurationAfterSkip();
     const bar = getPreviewBar();
-    if (!bar || !Config.config.showTimeWithSkips || !getLastPreviewBarUpdate() || getLastPreviewBarUpdate() !== getVideoID()) return;
-    const ranges = bar.segments.filter(({ actionType }) => actionType === ActionType.Skip)
-        .map(({ segment }) => segment).filter(([start, end]) => end > start);
+    if (
+        !bar ||
+        !Config.config.showTimeWithSkips ||
+        !getLastPreviewBarUpdate() ||
+        getLastPreviewBarUpdate() !== getVideoID()
+    )
+        return;
+    const ranges = bar.segments
+        .filter(({ actionType }) => actionType === ActionType.Skip)
+        .map(({ segment }) => segment)
+        .filter(([start, end]) => end > start);
     showTimeWithoutSkips(utils.getTimestampsDuration(ranges));
 }
 
@@ -182,8 +200,13 @@ function observeDurationHost(): void {
         // Native label rewrites do not change the ready host or timeline. Restore
         // only a missing caption; our own rendering leaves it present and stops here.
         const label = host.querySelector(".bpx-player-ctrl-time-label");
-        if (label && !label.querySelector(`#${durationID}`) && getLastPreviewBarUpdate() &&
-            getLastPreviewBarUpdate() === getVideoID() && Config.config.showTimeWithSkips) {
+        if (
+            label &&
+            !label.querySelector(`#${durationID}`) &&
+            getLastPreviewBarUpdate() &&
+            getLastPreviewBarUpdate() === getVideoID() &&
+            Config.config.showTimeWithSkips
+        ) {
             updateDurationAfterSkips();
         }
     });
@@ -191,9 +214,16 @@ function observeDurationHost(): void {
 }
 
 export function checkPreviewbarState(): void {
-    const bar = getPreviewBar(), video = getVideo();
-    if (!bar) { createPreviewBar(); return; }
-    if (!video) { bar.syncTargets([]); return; }
+    const bar = getPreviewBar(),
+        video = getVideo();
+    if (!bar) {
+        createPreviewBar();
+        return;
+    }
+    if (!video) {
+        bar.syncTargets([]);
+        return;
+    }
     const snapshot = getPlayerSurface(video).timeline.read(video);
     bar.syncTargets(snapshot.targets);
     if (bar.videoDuration !== snapshot.duration) updatePreviewBar();
@@ -213,7 +243,11 @@ export function updateActiveSegment(currentTime: number): void {
         message: "time",
         time: currentTime,
     });
-    getContentApp().bus.emit(CONTENT_EVENTS.PLAYER_TIME_UPDATED, { time: currentTime }, { source: "previewBarManager" });
+    getContentApp().bus.emit(
+        CONTENT_EVENTS.PLAYER_TIME_UPDATED,
+        { time: currentTime },
+        { source: "previewBarManager" },
+    );
 }
 
 export function showTimeWithoutSkips(skippedDuration: number): void {

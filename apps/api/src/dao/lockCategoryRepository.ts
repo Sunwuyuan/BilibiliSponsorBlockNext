@@ -8,18 +8,17 @@ export interface CategoryLock {
 }
 
 export function findCategoryLocks(videoID: VideoID, service: Service): Promise<CategoryLock[]> {
-    return db.prepare(
-        "all",
-        `SELECT "category", "actionType", "reason" FROM "lockCategories" WHERE "videoID" = ? AND "service" = ?`,
-        [videoID, service]
-    ) as Promise<CategoryLock[]>;
+    return db.prepare("all", `SELECT "category", "actionType", "reason" FROM "lockCategories" WHERE "videoID" = ? AND "service" = ?`, [
+        videoID,
+        service,
+    ]) as Promise<CategoryLock[]>;
 }
 
 export async function deleteCategoryLocks(
     videoID: VideoID,
     categories: Category[],
     actionTypes: ActionType[],
-    service: Service
+    service: Service,
 ): Promise<void> {
     const categoryPlaceholders = Array(categories.length).fill("?").join(",");
     const actionTypePlaceholders = Array(actionTypes.length).fill("?").join(",");
@@ -27,6 +26,6 @@ export async function deleteCategoryLocks(
         "run",
         `DELETE FROM "lockCategories" WHERE "videoID" = ? AND "service" = ?
         AND "category" IN (${categoryPlaceholders}) AND "actionType" IN (${actionTypePlaceholders})`,
-        [videoID, service, ...categories, ...actionTypes]
+        [videoID, service, ...categories, ...actionTypes],
     );
 }

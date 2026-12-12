@@ -7,10 +7,17 @@ import { Logger } from "../utils/logger";
 function parse(input: unknown, allowUserID = false): { videoID: VideoID; oldCid: string; newCid: string } | null {
     if (!input || typeof input !== "object" || Array.isArray(input)) return null;
     const p = input as Record<string, unknown>;
-    if (Object.keys(p).some((k) => !["videoID", "oldCid", "newCid", ...(allowUserID ? ["userID"] : [])].includes(k))
-        || typeof p.videoID !== "string" || !validBvid(p.videoID)) return null;
-    if (![p.oldCid, p.newCid].every((c) => typeof c === "string" && /^[1-9]\d{0,15}$/.test(c)
-        && Number.isSafeInteger(Number(c))) || p.oldCid === p.newCid) return null;
+    if (
+        Object.keys(p).some((k) => !["videoID", "oldCid", "newCid", ...(allowUserID ? ["userID"] : [])].includes(k)) ||
+        typeof p.videoID !== "string" ||
+        !validBvid(p.videoID)
+    )
+        return null;
+    if (
+        ![p.oldCid, p.newCid].every((c) => typeof c === "string" && /^[1-9]\d{0,15}$/.test(c) && Number.isSafeInteger(Number(c))) ||
+        p.oldCid === p.newCid
+    )
+        return null;
     return p as { videoID: VideoID; oldCid: string; newCid: string };
 }
 

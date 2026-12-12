@@ -20,7 +20,7 @@ export async function shadowBanUser(req: Request, res: Response): Promise<Respon
 
     try {
         const adminUserID = (await getHashCache(adminUserIDInput)) as HashedUserID;
-        if (!await isUserVIP(adminUserID)) return res.sendStatus(403);
+        if (!(await isUserVIP(adminUserID))) return res.sendStatus(403);
         return res.sendStatus(await setUserShadowBan(userID, enabled, updateOldSubmissions, type, categories));
     } catch (error) {
         Logger.error(error as string);

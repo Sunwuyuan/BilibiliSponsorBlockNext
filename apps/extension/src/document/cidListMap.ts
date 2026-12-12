@@ -4,7 +4,7 @@ import { DataCache } from "../utils/cache";
 
 const cache = new DataCache<BVID, Map<number, CID>>("cid_map", () => new Map());
 
-export function saveCidMap(bvid: BVID, pageList: BilibiliPagelistDetail[] | BilibiliPagelistDetailForEvent[] ): void {
+export function saveCidMap(bvid: BVID, pageList: BilibiliPagelistDetail[] | BilibiliPagelistDetailForEvent[]): void {
     if (!bvid || !pageList || !Array.isArray(pageList)) {
         console.error("[BSB] Invalid data for saveCidMap", { bvid, pageList });
         return;
