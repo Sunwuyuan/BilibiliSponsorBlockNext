@@ -139,7 +139,7 @@ describe("voteOnSponsorTime input and compatibility edges", () => {
 
     it("returns 429 while the same user vote is already locked", async () => {
         const UUID = "vote-edge-invalid-type";
-        const lock = await acquireLock(`voteOnSponsorTime:${UUID}.${userID}`);
+        const lock = await acquireLock(`voteOnSponsorTime:${UUID}.${getHash(userID)}`);
         assert.strictEqual(lock.status, true);
 
         try {

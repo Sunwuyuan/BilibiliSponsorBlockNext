@@ -110,8 +110,8 @@ async function scan(journal: Journal) {
     });
 }
 export function installFederation(router: Router) {
-    if (!process.env.BSB_FEDERATION_ORIGIN) return () => {};
-    const { install } = require(join(process.cwd(), "federation/http.cjs"));
+    if (!process.env.BSB_FEDERATION_ORIGIN) return (): void => undefined;
+    const { install } = module.require(join(process.cwd(), "federation/http.cjs"));
     const url = process.env.BSB_FEDERATION_ORIGIN;
     const localOnly = config.mode === "development" && /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(url);
     const categoryActions = Object.fromEntries(getCategoryNames().map((name) => [name, getCategoryDefinition(name).actions]));
