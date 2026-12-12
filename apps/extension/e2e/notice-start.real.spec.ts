@@ -1,3 +1,4 @@
+import { apiOrigin } from "./support/sponsorBlockApi";
 import { test, expect } from "./fixtures/extension";
 import { writeSyncStorage } from "./support/extensionStorage";
 import { openRealBilibiliPage } from "./support/realBilibili";
@@ -27,7 +28,7 @@ for (const mode of ["instant", "speedup", "manual"]) {
                 dontShowNotice: false,
                 categorySelections: [{ name: "sponsor", option: mode === "manual" ? 1 : 2 }],
             });
-            await extensionContext.route("https://bsbsb.top/**", async (route) => {
+            await extensionContext.route(`${apiOrigin}/**`, async (route) => {
                 if (!new URL(route.request().url()).pathname.startsWith("/api/skipSegments/")) {
                     await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
                     return;

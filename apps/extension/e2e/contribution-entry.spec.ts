@@ -77,7 +77,7 @@ test("options and contributions link to each other in the same tab", async ({ ex
     const nav = page.getByRole("navigation", { name: "页面导航" });
     const website = nav.getByRole("link", { name: "官网" });
     await expect(website).toBeInViewport();
-    await expect(website).toHaveAttribute("href", "https://bsbsb.top/");
+    await expect(website).toHaveAttribute("href", "https://bsb.wuyuan.dev/");
     await expect(website).toHaveAttribute("target", "_blank");
     await nav.getByRole("link", { name: "设置" }).click();
     await expect(page).toHaveURL(`${base}/options/options.html`);

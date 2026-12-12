@@ -21,6 +21,18 @@ jest.mock("../src/config", () => ({
     default: { ready: Promise.resolve(), config: {}, local: {} },
 }));
 
+// Exercise migrations from the historical three-node distribution.
+jest.mock("../ota/servers.json", () => ({
+    data: {
+        version: 1,
+        nodes: [
+            { id: "official-primary", address: "https://bsbsb.top", kind: "primary" },
+            { id: "official-alias", address: "https://bsbsb.cc", kind: "alias" },
+            { id: "official-mirror", address: "http://103.236.70.57:9876", kind: "mirror" },
+        ],
+    },
+}));
+
 const defaults = () => migrateServerPreferences(builtinServers.nodes[0].address, [], false);
 const remote = (version = 2) => ({
     version,

@@ -1,3 +1,4 @@
+import { apiOrigin } from "./support/sponsorBlockApi";
 import { expect, test } from "./fixtures/extension";
 import { writeSyncStorage } from "./support/extensionStorage";
 import { openRealBilibiliPage } from "./support/realBilibili";
@@ -35,7 +36,7 @@ for (const engine of ["legacy", "rules"]) {
                 categorySelections: [{ name: category, option: highlight ? 1 : 2 }],
             });
             // Keep the real page/player; only supply deterministic extension API responses.
-            await extensionContext.route("https://bsbsb.top/api/skipSegments/**", async (route) => {
+            await extensionContext.route(`${apiOrigin}/api/skipSegments/**`, async (route) => {
                 const data = await page.evaluate(() => ({
                     cid: String(window["player"]?.getManifest()?.cid ?? window["__INITIAL_STATE__"]?.cid),
                     duration: document.querySelector("video")?.duration,

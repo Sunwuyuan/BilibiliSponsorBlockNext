@@ -1,3 +1,4 @@
+import { apiOrigin } from "./support/sponsorBlockApi";
 import { expect, test } from "./fixtures/extension";
 import {
     bewlyHomeBvid,
@@ -119,7 +120,7 @@ test("relabels a reused card when its link changes during an in-flight request",
         releaseFirstRequest = resolve;
     });
     let requestCount = 0;
-    await extensionContext.route("https://bsbsb.top/api/videoLabels/**", async (route) => {
+    await extensionContext.route(`${apiOrigin}/api/videoLabels/**`, async (route) => {
         requestCount++;
         if (requestCount === 1) await firstRequestGate;
         await route.fulfill({

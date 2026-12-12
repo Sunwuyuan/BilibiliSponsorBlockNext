@@ -467,7 +467,9 @@ class SkipNoticeStack {
 
         const first = this.entries[0];
         if (!first) return;
-        const anchor = !this.busy && (this.pointer || this.focus || this.stateAnchor);
+        // Closing a different notice must preserve the header the user is interacting with.
+        const target = this.pointer || this.focus || this.stateAnchor;
+        const anchor = target?.closing ? undefined : target;
         const detailStyle = surface.window.getComputedStyle(first.detail);
         const feedback = first.detail.querySelector<HTMLElement>("[id^='sponsorSkipNoticeSecondRow']");
         const spacing = parseFloat(detailStyle.borderSpacing.split(" ").pop()) || 0;

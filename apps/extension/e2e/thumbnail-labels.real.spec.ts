@@ -1,3 +1,4 @@
+import { apiOrigin } from "./support/sponsorBlockApi";
 import { createHash } from "crypto";
 import { expect, test } from "./fixtures/extension";
 import { writeSyncStorage } from "./support/extensionStorage";
@@ -48,7 +49,7 @@ for (const pageInfo of publicPages) {
         });
 
         const requests: Array<{ prefix: string; returned: number }> = [];
-        await extensionContext.route("https://bsbsb.top/api/videoLabels/**", async (route) => {
+        await extensionContext.route(`${apiOrigin}/api/videoLabels/**`, async (route) => {
             const prefix = new URL(route.request().url()).pathname.split("/").pop() ?? "";
             const videoIDs = await extensionPage
                 .evaluate(() => [

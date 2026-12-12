@@ -1,3 +1,4 @@
+import { apiOrigin } from "./support/sponsorBlockApi";
 import { expectNoticeContentColumn } from "./support/noticeLayout";
 import { expect, test } from "./fixtures/extension";
 import { writeSyncStorage } from "./support/extensionStorage";
@@ -22,7 +23,7 @@ test("@real notice card vertical spacing", async ({
         dontShowNotice: false,
         categorySelections: [{ name: "sponsor", option: 1 }],
     });
-    await extensionContext.route("https://bsbsb.top/api/skipSegments/**", async (route) => {
+    await extensionContext.route(`${apiOrigin}/api/skipSegments/**`, async (route) => {
         const data = await page.evaluate(() => ({
             cid: String(window["player"]?.getManifest()?.cid ?? window["__INITIAL_STATE__"]?.cid),
             duration: document.querySelector("video")?.duration,
@@ -122,7 +123,7 @@ test("@real notice card vertical spacing", async ({
             .locator(".sponsorSkipNoticeTableContainer")
             .screenshot({ path: testInfo.outputPath(`${size}-card.png`) });
     }
-    await extensionContext.route("https://bsbsb.top/api/voteOnSponsorTime*", (route) =>
+    await extensionContext.route(`${apiOrigin}/api/voteOnSponsorTime*`, (route) =>
         route.fulfill({
             status: 400,
             contentType: "text/plain",

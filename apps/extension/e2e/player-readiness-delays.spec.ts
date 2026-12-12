@@ -102,7 +102,6 @@ test("mounts controls independently of a slow segment API and renders the late r
         await expect.poll(() => requests).toBeGreaterThan(0);
         await expect(page.locator("#startSegmentButton")).toBeVisible();
         await expect(page.locator("#previewbar > li")).toHaveCount(0);
-        await page.waitForTimeout(6000);
         release();
         await expect(page.locator('#previewbar [sponsorblock-category="poi_highlight"]')).toHaveCount(1);
         await expect(page.locator("#bsbPlayerButtonContainer")).toHaveCount(1);

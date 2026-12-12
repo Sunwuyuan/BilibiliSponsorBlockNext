@@ -1,12 +1,26 @@
+import { apiOrigin } from "./support/sponsorBlockApi";
 import { toggleRuleEngine } from "./support/ruleEngine";
 import type { Page, Worker } from "@playwright/test";
 import path from "path";
 import { expect, test } from "./fixtures/extension";
-import { readLocalStorage, readSyncStorage, writeSyncStorage } from "./support/extensionStorage";
+import { readLocalStorage, readSyncStorage, writeLocalStorage, writeSyncStorage } from "./support/extensionStorage";
 
 // Health-check UI tests should not open Chrome's optional host-permission prompt.
-const permittedTestServerAddress = "http://server-e2e.bsbsb.top";
+const permittedTestServerAddress = "https://server-e2e.bilibili.com";
 const activeServerAnimationName = "server-node-active-breathe";
+
+async function seedMirrorServers(worker: Worker): Promise<void> {
+    await writeLocalStorage(worker, {
+        officialServers: {
+            version: 100,
+            nodes: [
+                { id: "primary", address: apiOrigin, kind: "primary" },
+                { id: "alias", address: "https://alias.example", kind: "alias" },
+                { id: "mirror", address: "https://mirror.example", kind: "mirror" },
+            ],
+        },
+    });
+}
 
 async function openOptions(page: Page, extensionId: string, hash = ""): Promise<void> {
     await page.goto(`chrome-extension://${extensionId}/options/options.html${hash}`);
@@ -211,7 +225,7 @@ test("changes and persists a category skip policy", async ({ extensionId, extens
                 extensionServiceWorker,
                 "categorySelections",
             );
-            return selections.find((selection) => selection.name === "sponsor")?.option;
+            return selections?.find((selection) => selection.name === "sponsor")?.option;
         })
         .toBe(1);
 
@@ -244,6 +258,7 @@ test("shows mirror servers as individual rows and removes one", async ({
     extensionPage,
     extensionServiceWorker,
 }) => {
+    await seedMirrorServers(extensionServiceWorker);
     await writeSyncStorage(extensionServiceWorker, {
         serverPreferences: {
             migratedFrom: "0.16.0",
@@ -292,9 +307,11 @@ test("shows mirror servers as individual rows and removes one", async ({
         labels.custom,
     );
     await expect(settings.locator("#primaryServerRow")).toHaveAttribute("data-server-kind", "primary");
-    await expect(settings.locator("[data-server-kind='alias'] .server-node-address")).toHaveText("https://bsbsb.cc");
+    await expect(settings.locator("[data-server-kind='alias'] .server-node-address")).toHaveText(
+        "https://alias.example",
+    );
     await expect(settings.locator("[data-server-kind='mirror'] .server-node-address")).toHaveText(
-        "http://103.236.70.57:9876",
+        "https://mirror.example",
     );
 
     const communityMirror = settings.locator(".server-node-row").filter({ hasText: "mirror-community.test" });
@@ -366,6 +383,7 @@ test("updates the primary server state bar while checking", async ({
     extensionServiceWorker,
 }) => {
     const address = permittedTestServerAddress;
+    await extensionContext.route(`${address}/api/ready`, (route) => route.fulfill({ status: 200, body: "OK" }));
     await writeSyncStorage(extensionServiceWorker, {
         serverPreferences: {
             migratedFrom: "0.16.0",
@@ -413,15 +431,16 @@ test("updates node status when a background request opens the circuit", async ({
     extensionContext,
     extensionId,
     extensionPage,
+    extensionServiceWorker,
 }) => {
+    await seedMirrorServers(extensionServiceWorker);
     await openOptions(extensionPage, extensionId, "#advanced");
 
     const primaryRow = extensionPage.locator("#primaryServerRow");
     await expect(primaryRow.locator("#primaryServerHealth")).toHaveText("可用");
 
-    const endpoint = "/api/voteOnSponsorTime";
-    await extensionContext.unroute("https://bsbsb.top/**");
-    await extensionContext.route(`https://bsbsb.top${endpoint}`, async (route) => {
+    const endpoint = "/api/viewedVideoSponsorTime";
+    await extensionContext.route(`${apiOrigin}${endpoint}`, async (route) => {
         await route.fulfill({ status: 503, body: "Unavailable" });
     });
 
@@ -448,7 +467,7 @@ test("updates node status when a background request opens the circuit", async ({
     await expect(primaryRow).not.toHaveClass(/active/);
 
     await extensionPage.locator("#serverMirrorToggle").click();
-    const activeMirror = extensionPage.locator(".server-node-row").filter({ hasText: "https://bsbsb.cc" });
+    const activeMirror = extensionPage.locator(".server-node-row").filter({ hasText: "https://alias.example" });
     await expect(activeMirror).toHaveClass(/active/);
     await expect(activeMirror).toHaveCSS("animation-name", activeServerAnimationName);
 });
@@ -459,30 +478,32 @@ test("uses a later mirror when earlier nodes fail a hash request", async ({
     extensionPage,
     extensionServiceWorker,
 }) => {
+    await seedMirrorServers(extensionServiceWorker);
     await openOptions(extensionPage, extensionId, "#advanced");
 
     const endpoint = "/api/skipSegments/abcd";
     const requestedAddresses: string[] = [];
     const responses = [
-        ["https://bsbsb.top", 503, "Unavailable"],
-        ["https://bsbsb.cc", 503, "Unavailable"],
-        ["http://103.236.70.57:9876", 200, "[]"],
+        [apiOrigin, 503, "Unavailable"],
+        ["https://alias.example", 503, "Unavailable"],
+        ["https://mirror.example", 200, "[]"],
     ] as const;
 
-    const requiredHostPermissions = await extensionServiceWorker.evaluate(async () => {
-        const origins = ["https://bsbsb.top/*", "https://bsbsb.cc/*", "http://103.236.70.57/*"];
-        return Promise.all(
-            origins.map(
-                (origin) =>
-                    new Promise<boolean>((resolve) => {
-                        chrome.permissions.contains({ origins: [origin], permissions: [] }, resolve);
-                    }),
-            ),
-        );
-    });
-    expect(requiredHostPermissions).toEqual([false, false, false]);
+    const requiredHostPermissions = await extensionServiceWorker.evaluate(
+        async (origins) => {
+            return Promise.all(
+                origins.map(
+                    (origin) =>
+                        new Promise<boolean>((resolve) => {
+                            chrome.permissions.contains({ origins: [origin], permissions: [] }, resolve);
+                        }),
+                ),
+            );
+        },
+        [`${apiOrigin}/*`, "https://alias.example/*", "https://mirror.example/*"],
+    );
+    expect(requiredHostPermissions).toEqual([true, false, false]);
 
-    await extensionContext.unroute("https://bsbsb.top/**");
     for (const [address, status, body] of responses) {
         await extensionContext.route(`${address}${endpoint}`, async (route) => {
             requestedAddresses.push(address);
@@ -511,22 +532,27 @@ test("uses a later mirror when earlier nodes fail a hash request", async ({
     expect(requestedAddresses).toEqual(responses.map(([address]) => address));
 
     await extensionPage.locator("#serverMirrorToggle").click();
-    await expect(extensionPage.locator(".server-node-row").filter({ hasText: "103.236.70.57:9876" })).toHaveClass(
+    await expect(extensionPage.locator(".server-node-row").filter({ hasText: "https://mirror.example" })).toHaveClass(
         /active/,
     );
 });
 
-test("retries a safe read on only one mirror", async ({ extensionContext, extensionId, extensionPage }) => {
+test("retries a safe read on only one mirror", async ({
+    extensionContext,
+    extensionId,
+    extensionPage,
+    extensionServiceWorker,
+}) => {
+    await seedMirrorServers(extensionServiceWorker);
     await openOptions(extensionPage, extensionId, "#advanced");
 
     const endpoint = "/api/chapterNames";
     const requestedAddresses: string[] = [];
     const responses = [
-        ["https://bsbsb.top", 503],
-        ["https://bsbsb.cc", 200],
+        [apiOrigin, 503],
+        ["https://alias.example", 200],
     ] as const;
 
-    await extensionContext.unroute("https://bsbsb.top/**");
     for (const [address, status] of responses) {
         await extensionContext.route(`${address}${endpoint}**`, async (route) => {
             requestedAddresses.push(address);

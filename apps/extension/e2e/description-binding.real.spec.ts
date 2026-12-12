@@ -1,3 +1,4 @@
+import { apiOrigin } from "./support/sponsorBlockApi";
 import { expect, test } from "./fixtures/extension";
 import { writeSyncStorage } from "./support/extensionStorage";
 import { openRealBilibiliPage } from "./support/realBilibili";
@@ -12,7 +13,7 @@ test("@real retains description binding when the same player becomes ready again
     testInfo.setTimeout(120_000);
     await writeSyncStorage(extensionServiceWorker, { showPortVideoButton: true, autoHideInfoButton: false });
     let lookups = 0;
-    await extensionContext.route("https://bsbsb.top/api/portVideo/**", async (route) => {
+    await extensionContext.route(`${apiOrigin}/api/portVideo/**`, async (route) => {
         lookups++;
         const manifest = await page.evaluate(() =>
             (

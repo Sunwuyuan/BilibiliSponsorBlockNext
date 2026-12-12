@@ -145,6 +145,9 @@ select {
 .sbPopupLogo img {
 	margin: 8px;
 }
+.sbPopupLogo p {
+	overflow-wrap: anywhere;
+}
 
 #refreshSegmentsButton {
 	display: flex;

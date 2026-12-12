@@ -125,7 +125,7 @@ test("@local-server contribution page uses real backend without new permissions"
     await expect(community.locator(".community-ranking li")).toHaveCount(5);
     await expect(community.getByRole("link", { name: "支持项目 ↗" })).toHaveAttribute(
         "href",
-        "https://bsbsb.top/donate/",
+        "https://bsb.wuyuan.dev/donate/",
     );
     await page.getByLabel("社区榜单").selectOption("submissions");
     await expect(community.getByRole("list", { name: "今日贡献榜" })).toBeVisible();
