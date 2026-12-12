@@ -35,8 +35,9 @@ const dateAt = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 async function update() {
     const previous = await snapshot();
     const generatedAt = new Date().toISOString();
-    const source = (await rows("SELECT value FROM config WHERE key='updated'"))[0]?.value || generatedAt;
-    const end = Date.parse(source) || Date.now();
+    // The primary database receives live writes. Its imported dump timestamp can be days old.
+    const end = Math.floor(Date.parse(generatedAt) / 3600000) * 3600000;
+    const source = new Date(end).toISOString();
     const local = end + 8 * 3600000;
     const date = dateAt(local);
     const activity = await rows(sql.activity, [date]);

@@ -41,6 +41,11 @@ function timestamp(ms: number) {
 function record(s: Record<string, any>) {
     return {
         ...s,
+        votes: Number(s.votes),
+        views: Number(s.views),
+        hidden: Number(s.hidden),
+        shadowhidden: Number(s.shadowhidden),
+        locked: Number(s.locked),
         timesubmitted: timestamp(+s.timesubmitted),
         category: labels[s.category] || s.category,
         duration: time(s.duration),
@@ -158,7 +163,7 @@ export async function segmentPage(req: Request, res: Response) {
             const [c] = await rows(`SELECT count(*)${bindings}`, [video]);
             const p = pageBounds(query.get("bindings"), +c.count);
             data.youtube_bindings = await rows(
-                `SELECT "UUID" AS uuid,"ytbID" AS youtube,cid,votes${bindings} ORDER BY cid,"UUID" LIMIT 25 OFFSET $2`,
+                `SELECT "UUID" AS uuid,"ytbID" AS youtube,cid,votes::float8 AS votes${bindings} ORDER BY cid,"UUID" LIMIT 25 OFFSET $2`,
                 [video, p.offset],
             );
             data.binding_page = p.number;
