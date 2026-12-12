@@ -71,7 +71,7 @@ const playerUrl = computed(
         `https://player.bilibili.com/player.html?autoplay=0&${new URLSearchParams(p.videoid.startsWith('av') ? { aid: p.videoid.slice(2) } : { bvid: p.videoid })}`
 )
 const short = (v) => (v?.length > 24 ? v.slice(0, 12) + '…' + v.slice(-6) : v)
-const cell = (r, k) => (k === 'actiontype' ? actions[r[k]] || r[k] : ['hidden', 'shadowhidden'].includes(k) ? (r[k] ? '是' : '否') : r[k])
+const cell = (r, k) => (k === 'actiontype' ? actions[r[k]] || r[k] : ['hidden', 'shadowhidden'].includes(k) ? (Number(r[k]) ? '是' : '否') : r[k])
 </script>
 <template>
     <v-sheet color="transparent">
@@ -111,8 +111,8 @@ const cell = (r, k) => (k === 'actiontype' ? actions[r[k]] || r[k] : ['hidden', 
             </p>
             <p>提交于 {{ p.target.timesubmitted }} · 视频时长 {{ p.target.duration }}</p>
             <p>
-                投票 {{ p.target.votes }} · 观看 {{ p.target.views }} · 隐藏 {{ p.target.hidden ? '是' : '否' }} · 伪隐藏
-                {{ p.target.shadowhidden ? '是' : '否' }}{{ p.target.locked ? ' · 已锁定' : '' }}
+                投票 {{ p.target.votes }} · 观看 {{ p.target.views }} · 隐藏 {{ Number(p.target.hidden) ? '是' : '否' }} · 伪隐藏
+                {{ Number(p.target.shadowhidden) ? '是' : '否' }}{{ Number(p.target.locked) ? ' · 已锁定' : '' }}
             </p>
             <p>客户端 {{ p.target.useragent || '—' }}</p>
             <v-btn variant="text" :href="path('videoid', p.videoid)">{{ p.videoid }}</v-btn
@@ -219,7 +219,7 @@ const cell = (r, k) => (k === 'actiontype' ? actions[r[k]] || r[k] : ['hidden', 
                         ><template v-else
                             >{{ cell(r, k) ?? '—'
                             }}<small v-if="k === 'votes'"
-                                >{{ r.locked ? ' · 已锁定' : '' }}{{ r.vip ? ' · VIP' : '' }}{{ r.votes <= -2 ? ' · 已忽略' : '' }}</small
+                                >{{ Number(r.locked) ? ' · 已锁定' : '' }}{{ r.vip ? ' · VIP' : '' }}{{ r.votes <= -2 ? ' · 已忽略' : '' }}</small
                             ></template
                         >
                     </td>
