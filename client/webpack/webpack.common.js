@@ -92,6 +92,8 @@ module.exports = env => {
     }
 
     return {
+        // All supported browsers provide ResizeObserver natively.
+        externals: { 'resize-observer-polyfill': 'var globalThis.ResizeObserver' },
         entry: {
             contributions: path.join(__dirname, srcDir + "contributions/index.tsx"),
             popup: path.join(__dirname, srcDir + 'popup/popupRender.tsx'),
@@ -118,10 +120,6 @@ module.exports = env => {
                     }
                 },
                 {
-                    test: /js(\/|\\)document\.js$/,
-                    type: 'asset/source'
-                },
-                {
                     test: /\.css$/,
                     type: 'asset/source'
                 }
@@ -134,6 +132,7 @@ module.exports = env => {
         plugins: [
             // Prehook to start building document script before normal build
             new DocumentScriptCompiler(),
+            new webpack.DefinePlugin({ global: 'globalThis' }),
             // fork TS checker
             new ForkTsCheckerWebpackPlugin(),
             // exclude locale files in moment

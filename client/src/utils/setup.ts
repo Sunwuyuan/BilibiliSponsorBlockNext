@@ -18,25 +18,32 @@ export function generateUserID(length = 36): string {
 }
 
 export function localizeHtmlPage(): void {
-    // Localize by replacing __MSG_***__ meta tags
-    const localizedTitle = getLocalizedMessage(document.title);
-    if (localizedTitle) document.title = localizedTitle;
-
+    const translate = (text: string) => text.replace(/__MSG_(\w+)__/g, (_, key) => chrome.i18n.getMessage(key));
+    document.title = translate(document.title);
     const body = document.querySelector(".sponsorBlockPageBody");
-    const localizedMessage = getLocalizedMessage(body!.innerHTML.toString());
-    if (localizedMessage) body!.innerHTML = localizedMessage;
-}
-
-export function getLocalizedMessage(text: string): string | false {
-    const valNewH = text.replace(/__MSG_(\w+)__/g, function (match, v1) {
-        return v1
-            ? chrome.i18n.getMessage(v1).replace(/</g, "&#60;").replace(/"/g, "&quot;").replace(/\n/g, "<br/>")
-            : "";
-    });
-
-    if (valNewH != text) {
-        return valNewH;
-    } else {
-        return false;
+    if (!body) return;
+    for (const element of [body, ...body.querySelectorAll("[aria-label], [placeholder], [title]")]) {
+        for (const name of ["aria-label", "placeholder", "title"]) {
+            const value = element.getAttribute(name);
+            if (value?.includes("__MSG_")) element.setAttribute(name, translate(value));
+        }
+    }
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    const placeholders: Text[] = [];
+    while (walker.nextNode()) {
+        const node = walker.currentNode as Text;
+        if (node.data.includes("__MSG_") && !node.parentElement?.closest("script, style")) placeholders.push(node);
+    }
+    for (const node of placeholders) {
+        const parts = node.data.split(/(__MSG_\w+__)/g);
+        const fragment = document.createDocumentFragment();
+        for (const part of parts) {
+            const lines = part.startsWith("__MSG_") ? translate(part).split("\n") : [part];
+            lines.forEach((line, i) => {
+                if (i) fragment.append(document.createElement("br"));
+                fragment.append(line);
+            });
+        }
+        node.replaceWith(fragment);
     }
 }

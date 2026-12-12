@@ -1,4 +1,3 @@
-import * as documentScript from "../../dist/js/document.js";
 import Config from "../config";
 import { getContentApp } from "../content/app";
 import { CONTENT_EVENTS } from "../content/app/events";
@@ -11,7 +10,7 @@ import { getActivePlayerVideo } from "./pageUtils";
 import { getPropertyFromWindow } from "./injectedScriptMessageUtils";
 import { logUiLifecycle } from "./logger";
 import { getBilibiliVideoID } from "./parseVideoID";
-import { injectScript } from "./scriptInjector";
+import { injectDocumentScript } from "./scriptInjector";
 import { parseBvidAndCidFromVideoId } from "./videoIdUtils";
 
 export type ChannelID = string & { __channelID: never };
@@ -489,8 +488,9 @@ function windowListenerHandler(event: MessageEvent): void {
 }
 
 function addPageListeners(): void {
-    if (chrome.runtime.getManifest().manifest_version === 2) {
-        injectScript(documentScript);
+    const manifest = chrome.runtime.getManifest();
+    if (manifest.manifest_version === 2 && !manifest.content_scripts?.some(script => script.js?.includes("js/document.js"))) {
+        injectDocumentScript();
     }
 
     window.addEventListener("message", windowListenerHandler);

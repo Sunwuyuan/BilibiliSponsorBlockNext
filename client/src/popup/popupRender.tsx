@@ -4,8 +4,6 @@ import Config from "../config";
 import { waitFor } from "../utils/index";
 import App from "./app";
 
-document.body.innerHTML = '<div id="app"></div>';
-
 // To prevent clickjacking
 let allowPopup = window === window.top;
 window.addEventListener("message", async (e): Promise<void> => {
