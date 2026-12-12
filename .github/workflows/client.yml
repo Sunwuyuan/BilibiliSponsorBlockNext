@@ -35,7 +35,11 @@ jobs:
           assert((m.host_permissions || m.permissions).includes('https://bsb.wuyuan.dev/*'));
           for (const path of ['js/document.js','js/content.js','js/background.js','popup.html','options/options.html']) assert(fs.statSync('dist/'+path).size);
           assert(fs.readFileSync('dist/js/background.js','utf8').includes('https://bsb.wuyuan.dev'));
-          if (process.argv[2] === 'firefox') assert.equal(m.browser_specific_settings.gecko.id, 'bsb-next@wuyuan.dev');
+          if (process.argv[2] === 'firefox') {
+            const gecko = m.browser_specific_settings.gecko;
+            assert.equal(gecko.id, 'bsb-next@wuyuan.dev');
+            assert(gecko.data_collection_permissions.required.length > 0);
+          }
           JS
             cp LICENSE dist/
             cmp dist/PrivacyPolicy.html ../frontend/ui/public/privacy/index.html
