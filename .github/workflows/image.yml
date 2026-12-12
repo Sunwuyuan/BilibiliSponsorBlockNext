@@ -16,9 +16,6 @@ jobs:
           - context: .
             suffix: ''
             target: app
-          - context: frontend
-            suffix: '-browser'
-            target: browser
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -60,7 +57,5 @@ jobs:
         run: |
           head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha)
           [ "$head" = "$GITHUB_SHA" ] || exit 0
-          for suffix in '' '-browser'; do
-            image="ghcr.io/${GITHUB_REPOSITORY,,}$suffix"
-            docker buildx imagetools create --prefer-index=false -t "$image:latest" "$image:sha-$GITHUB_SHA"
-          done
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker buildx imagetools create --prefer-index=false -t "$image:latest" "$image:sha-$GITHUB_SHA"

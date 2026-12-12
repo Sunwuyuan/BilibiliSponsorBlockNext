@@ -1,3 +1,5 @@
+import { reportingEnabled } from "../site/reporting";
+import { startSiteStatistics } from "../site/statistics";
 import { config } from "../config";
 import { Logger } from "../utils/logger";
 import { dumpDatabaseJob } from "./dumpDatabase";
@@ -8,6 +10,7 @@ import { startMirrorStatusReporter } from "../service/mirrorStatus";
 
 export function startAllCrons(): void {
     startMirrorStatusReporter();
+    if (reportingEnabled && config.mode === "production") startSiteStatistics();
 
     if (getServiceRole(config.mode) === "primary" && config.mode === "production" && !config.readOnly) {
         void updateMirrorHeartbeat().catch((error) => Logger.error(`Initial mirror heartbeat failed: ${error}`));

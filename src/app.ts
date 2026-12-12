@@ -1,3 +1,4 @@
+import { installSiteRoutes } from "./site/routes";
 import { installFederation } from "./service/federation";
 import { getCommunityStats } from "./routes/getCommunityStats";
 import { getChapterNames } from "./routes/getChapterNames";
@@ -97,6 +98,7 @@ export function createServer(callback: () => void): Server {
     }
     const stopFederation = installFederation(router);
     server.once("close", stopFederation);
+    installSiteRoutes(router);
     setupRoutes(router, server);
 
     return server;

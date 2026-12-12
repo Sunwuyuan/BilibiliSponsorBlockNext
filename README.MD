@@ -14,7 +14,7 @@
 | --- | --- |
 | `src/`、`federation/` | API 服务和联邦账户、事件同步 |
 | `client/` | 浏览器扩展及其单元测试和端到端测试 |
-| `frontend/` | Django 数据浏览器和 `ui/` 下的 Vue 页面 |
+| `frontend/` | 可独立分发的 Vue 静态站点 |
 | `databases/` | 数据库初始化与升级 SQL |
 | `test/` | API 服务测试，`cases/` 放用例，`config/` 放 SQLite 和 PostgreSQL 测试配置 |
 | `deploy/`、`docker/` | 主站和镜像的部署配置、Docker 配套服务；辅助镜像构建目录位于 `docker/images/` |
@@ -23,7 +23,7 @@
 
 ### 构建与分发
 
-根目录提供 `npm run build:api`、`build:site`、`build:chrome` 和 `build:firefox`。API、Vue 和扩展各自在原目录用 `npm ci` 安装锁定依赖。Python 数据服务独立使用 `frontend/requirements.txt`。后端镜像运行编译打包的 Node 程序，原生依赖留在镜像中。
+根目录提供 `npm run build:api`、`build:site`、`build:chrome` 和 `build:firefox`。API、Vue 和扩展各自在原目录用 `npm ci` 安装锁定依赖。后端镜像运行编译打包的 Node 程序，原生依赖留在镜像中。
 
 网站产物是 `frontend/ui/dist/`，CI 附件名为 `static-site-<提交号>`。可用已有 Web 服务器、对象存储或 CDN 分发。静态托管需把页面深链接回退到 `index.html`，保留 `/privacy/` 的独立 HTML。带哈希的 `/assets/` 可缓存一年，入口 HTML 重新验证。发布时先上传新资源，再替换入口，保留上一版资源供已打开的页面使用。
 
@@ -33,13 +33,13 @@
 
 ### 使用已有 PostgreSQL 部署
 
-附件 BSBbrowser 的 Django 数据浏览器支持 BV 号、视频链接、公开用户 ID、用户名和片段 UUID 查询。页面数据接口由 Django 提供。[在线浏览](https://bsb.wuyuan.dev/browser/) · [示例视频](https://bsb.wuyuan.dev/video/BV14741127BN/)
+静态站点支持 BV 号、视频链接、公开用户 ID、用户名和片段 UUID 查询。页面与扩展均通过 Node 服务端的 API 获取数据。[在线浏览](https://bsb.wuyuan.dev/browser/) · [示例视频](https://bsb.wuyuan.dev/video/BV14741127BN/)
 
-为浏览器创建独立 PostgreSQL 登录角色 `bsb_browser`。在应用数据库以库所有者执行 `deploy/browser-access.sql`，并为该角色设置 `search_path=browser_reporting,public`。在项目根目录从 `frontend.env.example` 创建权限为 `600` 的 `frontend.env`，填写数据库连接和随机生成的 Django 密钥。主站 Compose 默认运行 API 和页面数据两个容器。用宿主机定时任务每小时执行 `docker compose exec -T browser python manage.py refresh_stats`，结果写入 `browser-stats` 数据卷。
+为报表查询创建独立 PostgreSQL 登录角色 `bsb_browser`。在应用数据库以库所有者执行 `deploy/browser-access.sql`。从 `frontend.env.example` 创建权限为 `600` 的 `frontend.env`，填写报表库连接和 `STATS_DATA_FILE`。主站 Compose 运行一个应用容器。服务端启动后刷新统计，之后每小时更新，刷新期间继续提供上次完整快照。历史记录保存在 `browser-stats` 数据卷。
 
 1. 在现有 PostgreSQL 实例创建专用登录角色和由该角色拥有的空数据库。
-2. 执行 `umask 077`，复制 `deploy/primary/config.json.example` 为 `config.json`。填写 `postgres.host`（数据库容器网络别名）、`db`、`user`、`password`，设置随机 `globalSalt`。容器通过数据库网络连接 `zerocat_redis`，API 和 Django 各使用一个专用逻辑库（默认 12、13），`bilibiliApiURL` 为 `https://api.bilibili.com`。如需贡献仪表盘，启用 `contributionStats` 并填写本实例开始采集时的 UTC 时间。
-3. 在 `.env` 中填写 `POSTGRES_NETWORK`（数据库所在 Docker 网络）。主站默认拉取两个 `latest` 镜像；部署前执行 `docker compose pull`，核对两个 revision 均为 CI 成功的 master 提交，再运行 `docker compose up -d --no-build`。实例默认监听 `127.0.0.1:9876`。页面数据服务默认监听 `127.0.0.1:18000`。
+2. 执行 `umask 077`，复制 `deploy/primary/config.json.example` 为 `config.json`。填写 `postgres.host`（数据库容器网络别名）、`db`、`user`、`password`，设置随机 `globalSalt`。容器通过数据库网络连接 `zerocat_redis`，默认使用逻辑库 12。`bilibiliApiURL` 为 `https://api.bilibili.com`。如需贡献仪表盘，启用 `contributionStats` 并填写本实例开始采集时的 UTC 时间。
+3. 在 `.env` 中填写 `POSTGRES_NETWORK`（数据库所在 Docker 网络）。主站默认拉取服务端 `latest` 镜像。部署前执行 `docker compose pull`，核对 revision 为 CI 成功的 master 提交，再运行 `docker compose up -d --no-build`。实例默认监听 `127.0.0.1:9876`。
 4. 首次恢复时，等 `/api/ready` 返回 200 后执行 `docker compose stop server`。在数据库容器允许本地角色认证的环境中运行下方导入命令。导入采用一个事务，要求五张目标表均为空，遇到错误会回滚。
 
 ```sh

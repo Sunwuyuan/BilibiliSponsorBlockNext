@@ -1,25 +1,12 @@
 name: bilibili-sponsor-block-next
 services:
-  browser:
-    ports:
-      - "127.0.0.1:${BSB_SITE_API_PORT:-18000}:8000"
-    image: ${BSB_BROWSER_IMAGE:-ghcr.io/sunwuyuan/bilibilisponsorblocknext-browser:latest}
-    restart: unless-stopped
-    env_file: ./frontend.env
-    networks: [default, postgres]
-    volumes:
-      - browser-stats:/app/data
-    healthcheck:
-      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8000/static/browser/logo.png', timeout=3)"]
-      interval: 10s
-      timeout: 5s
-      retries: 6
   server:
     ports:
       - "${BSB_BIND:-127.0.0.1}:${BSB_PORT:-9876}:9876"
     image: ${BSB_IMAGE:-ghcr.io/sunwuyuan/bilibilisponsorblocknext:latest}
     restart: unless-stopped
     init: true
+    env_file: ./frontend.env
     environment:
       redis_socket_host: ${BSB_REDIS_HOST:-zerocat_redis}
       redis_database: "${BSB_REDIS_DB:-12}"
@@ -27,6 +14,7 @@ services:
       BSB_FEDERATION_DIR: /var/lib/bsb-federation
       BSB_FEDERATION_ADMIN_TOKEN: ${BSB_FEDERATION_ADMIN_TOKEN:-}
     volumes:
+      - browser-stats:/app/data
       - ./config.json:/usr/src/app/config.json:ro
       - cid-cache:/usr/src/app/databases/cache/cid
       - federation-state:/var/lib/bsb-federation
