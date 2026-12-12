@@ -42,7 +42,7 @@ function loadOtelConfig(): OtelConfig {
     };
 
     try {
-        const configFile = process.env.TEST_POSTGRES ? "ci.json" : "config.json";
+        const configFile = process.env.TEST_POSTGRES ? "test/config/postgres.json" : "config.json";
         const raw = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), configFile)).toString("utf8"));
         const otel = raw?.otel ?? {};
 

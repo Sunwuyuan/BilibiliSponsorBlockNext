@@ -8,13 +8,26 @@
 
 扩展源码位于 `client/`。使用 Node 22，在该目录执行 `npm ci`、`cp config.json.example config.json` 和 `npm run build:chrome` 或 `npm run build:firefox`。产物位于 `client/dist/`。Chrome 和 Edge 共用 Chromium 包。Firefox 发行包支持临时载入。扩展沿用上游 GPL-3.0 许可。
 
+### 仓库目录
+
+| 目录 | 内容 |
+| --- | --- |
+| `src/`、`federation/` | API 服务和联邦账户、事件同步 |
+| `client/` | 浏览器扩展及其单元测试和端到端测试 |
+| `frontend/` | Django 数据浏览器和 `ui/` 下的 Vue 页面 |
+| `databases/` | 数据库初始化与升级 SQL |
+| `test/` | API 服务测试，`cases/` 放用例，`config/` 放 SQLite 和 PostgreSQL 测试配置 |
+| `deploy/`、`docker/` | 主站和镜像的部署配置、Docker 配套服务；辅助镜像构建目录位于 `docker/images/` |
+| `scripts/` | 生产检查、部署、备份和数据迁移工具 |
+| `.github/workflows/` | 项目 CI 与发布；推送 `client-v<扩展版本>` 标签会发布 Chrome 和 Firefox 安装包 |
+
 ### 使用已有 PostgreSQL 部署
 
 附件 BSBbrowser 的 Django 数据浏览器支持 BV 号、视频链接、公开用户 ID、用户名和片段 UUID 查询。Nginx 将浏览页面与插件 API 发布在同一域名。[在线浏览](https://bsb.wuyuan.dev/browser/) · [示例视频](https://bsb.wuyuan.dev/video/BV14741127BN/)
 
 为浏览器创建独立 PostgreSQL 登录角色 `bsb_browser`。在应用数据库以库所有者执行 `deploy/browser-access.sql`，并为该角色设置 `search_path=browser_reporting,public`。在项目根目录从 `frontend.env.example` 创建权限为 `600` 的 `frontend.env`，填写数据库连接和随机生成的 Django 密钥。在 `.env` 中将 `BSB_BROWSER_IMAGE` 设置为 `ghcr.io/sunwuyuan/bilibilisponsorblocknext-browser:sha-<完整提交号>`。浏览进程只读公开业务表，小时统计任务将结果写入 `browser-stats` 数据卷。
 
-1. 在现有 PostgreSQL 实例创建专用登录角色和由该角色拥有的空数据库。上游建库步骤见 [生产部署文档](doc/Production-Deployment.md)。
+1. 在现有 PostgreSQL 实例创建专用登录角色和由该角色拥有的空数据库。
 2. 执行 `umask 077`，复制 `deploy/primary/config.json.example` 为 `config.json`。填写 `postgres.host`（数据库容器网络别名）、`db`、`user`、`password`，设置随机 `globalSalt`。设置 `redis.socket.host` 为 `cache`，`bilibiliApiURL` 为 `https://api.bilibili.com`。如需贡献仪表盘，启用 `contributionStats` 并填写本实例开始采集时的 UTC 时间。
 3. 在 `.env` 中填写 `POSTGRES_NETWORK`（数据库所在 Docker 网络）和 `BSB_IMAGE=ghcr.io/sunwuyuan/bilibilisponsorblocknext:sha-<完整提交号>`。运行 `docker compose up -d --no-build`。实例默认监听 `127.0.0.1:9876`。已有 HTTPS 反向代理可转发到该端口。
 4. 首次恢复时，等 `/api/ready` 返回 200 后执行 `docker compose stop server`。在数据库容器允许本地角色认证的环境中运行下方导入命令。导入采用一个事务，要求五张目标表均为空，遇到错误会回滚。
@@ -53,7 +66,7 @@ Bilibili Sponsor Block是一个帮你跳过视频中恰饭部分的浏览器插�
 
     如果您想要链接postgres数据库，需要在`config.json`文件中配置数据库地址；如果没有配置数据库，那么将会在`database`文件夹中自动创建一个sqlite数据库。
 
-3. 执行 `npm run test` 运行所有测试，执行 `npm run start` 启动项目。
+3. 执行 `npm start` 启动 API 服务。运行服务端测试前，为 `test/config/sqlite.json` 配置专用 Redis，测试启动时会清空该实例。`npm test` 运行 SQLite 套件，`TEST_POSTGRES=1 npm test` 使用 `test/config/postgres.json` 并重建测试数据库。单独验证一个用例文件可执行 `TEST_FILE=getUserStats.ts npm test`。
 
 # 开发
 
@@ -66,15 +79,6 @@ Bilibili Sponsor Block是一个帮你跳过视频中恰饭部分的浏览器插�
 ## CID 替换与片段迁移
 
 主站支持通过 `POST /api/cidReplacement` 上报同一 BV 的单 P 视频更换 CID。服务端验证新旧预览后，只迁移通过检查的片段，保留 UUID、投票和播放次数；证据不足的片段留在旧 CID。
-
-接口、判定标准、原子写入、缓存限制及客户端接入见 [CID 迁移说明](doc/CID-Migration.md)。
-
-# 部署文档
-
-- [分类配置](doc/Category-Configuration.md)：统一分类定义、动作、来源和旧配置迁移。
-- [主站构建与部署](doc/Production-Deployment.md)：环境依赖、应用配置、构建发布和运行检查。
-- [镜像部署](doc/Mirror-Deployment.md)：网络要求、PostgreSQL 逻辑复制、Redis、Nginx 提交回源和验收。
-- [镜像状态协议](doc/Mirror-Status.md)：可选的节点注册、签名上报和公开状态接口。
 
 
 # 协议

@@ -3,6 +3,8 @@ import { db } from "../../src/databases/databases";
 import { getHash } from "../../src/utils/HashCacheUtil";
 import assert from "assert";
 import { client } from "../utils/httpClient";
+import { genUsers, User } from "../utils/genUser";
+import { insertSegment } from "../utils/segmentQueryGen";
 
 const userOnePrivateID = "getuserstats_user_01";
 const userOnePublicID = getHash(userOnePrivateID);
@@ -181,5 +183,106 @@ describe("getUserStats", () => {
                 done();
             })
             .catch(err => done(err));
+    });
+});
+
+describe("getViewsForUser", function() {
+    // helpers
+    const endpoint = "/api/getViewsForUser";
+    const getViewsForUser = (userID: string) => client({
+        url: endpoint,
+        params: { userID }
+    });
+
+    const cases = [
+        "u-1",
+        "u-2",
+        "u-3"
+    ];
+    const users = genUsers("getViewUser", cases);
+
+    // set views for users
+    users["u-1"].info["views1"] = 30;
+    users["u-1"].info["views2"] = 0;
+    users["u-1"].info["views"] = users["u-1"].info.views1 + users["u-1"].info.views2;
+    users["u-2"].info["views"] = 0;
+    users["u-3"].info["views"] = 0;
+
+    const checkUserViews = (user: User) =>
+        getViewsForUser(user.privID)
+            .then(result => {
+                assert.strictEqual(result.status, 200);
+                assert.strictEqual(result.data.viewCount, user.info.views);
+            });
+
+    before(async () => {
+        // add views for users
+        await insertSegment(db, { userID: users["u-1"].pubID, views: users["u-1"].info.views1 });
+        await insertSegment(db, { userID: users["u-1"].pubID, views: users["u-1"].info.views2 });
+        await insertSegment(db, { userID: users["u-1"].pubID, views: 42, shadowHidden: true });
+        await insertSegment(db, { userID: users["u-2"].pubID, views: users["u-2"].info.views });
+    });
+    it("Should get back views for user one", () =>
+        checkUserViews(users["u-1"])
+    );
+    it("Should get back views for user two", () =>
+        checkUserViews(users["u-2"])
+    );
+    it("Should get 404 if no submissions", () =>
+        getViewsForUser(users["u-3"].pubID)
+            .then(result => assert.strictEqual(result.status, 404))
+    );
+    it("Should return 400 if no userID provided", () =>
+        client({ url: endpoint })
+            .then(res => assert.strictEqual(res.status, 400))
+    );
+});
+
+describe("getSavedTimeForUser", () => {
+    // helpers
+    const endpoint = "/api/getSavedTimeForUser";
+    const getSavedTimeForUser = (userID: string) => client({
+        url: endpoint,
+        params: { userID }
+    });
+
+    const user1 = "getSavedTimeForUser1";
+    const user2 = "getSavedTimeforUser2";
+    const [ start, end, views ] = [1, 11, 50];
+
+    before(async () => {
+        const startOfQuery = 'INSERT INTO "sponsorTimes" ("videoID", "startTime", "endTime", "votes", "UUID", "userID", "timeSubmitted", "views", "shadowHidden") VALUES';
+        await db.prepare("run", `${startOfQuery}(?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            ["getSavedTimeForUser", start, end, 2, "getSavedTimeUUID0", getHash(user1), 0, views, 0]);
+        return;
+    });
+    it("Should be able to get a saved time", (done) => {
+        getSavedTimeForUser(user1)
+            .then(res => {
+                // (end-start)*minute * views
+                const savedMinutes = ((end-start)/60) * views;
+                const expected = {
+                    timeSaved: savedMinutes
+                };
+                assert.deepStrictEqual(res.data, expected);
+                done();
+            })
+            .catch((err) => done(err));
+    });
+    it("Should return 404 if no submissions", (done) => {
+        getSavedTimeForUser(user2)
+            .then(res => {
+                assert.strictEqual(res.status, 404);
+                done();
+            })
+            .catch((err) => done(err));
+    });
+    it("Should return 400 if no userID", (done) => {
+        client({ url: endpoint })
+            .then(res => {
+                assert.strictEqual(res.status, 400);
+                done();
+            })
+            .catch((err) => done(err));
     });
 });

@@ -13,6 +13,11 @@ import { resetRedis, resetPostgres } from "./utils/reset";
 import { installVideoDetailsMock } from "./mocks/videoDetailsMock";
 
 async function init() {
+    const caseDirectory = path.join(__dirname, "cases");
+    const filter = process.env.TEST_FILE;
+    const files = fs.readdirSync(caseDirectory).filter(file => file.endsWith(".ts") && (!filter || file === filter));
+    if (!files.length) throw new Error(`No test cases found for ${filter || caseDirectory}`);
+
     ImportMock.mockFunction(rateLimitMiddlewareModule, "rateLimitMiddleware", rateLimit({
         skip: () => true
     }));
@@ -34,24 +39,7 @@ async function init() {
 
     // Instantiate a Mocha instance.
     const mocha = new Mocha();
-    const testFileFilter = process.env.TEST_FILE;
-
-    const testDirs = ["./test/cases"];
-
-    // Add each .ts file to the mocha instance
-    testDirs.forEach(testDir => {
-        fs.readdirSync(testDir)
-            .filter((file) =>
-                // Only keep the .ts files
-                file.slice(-3) === ".ts"
-                && (!testFileFilter || file === testFileFilter)
-            )
-            .forEach(function(file) {
-                mocha.addFile(
-                    path.join(testDir, file)
-                );
-            });
-    });
+    for (const file of files) mocha.addFile(path.join(caseDirectory, file));
 
     await mocha.loadFilesAsync();
     installVideoDetailsMock();

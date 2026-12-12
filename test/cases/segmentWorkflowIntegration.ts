@@ -221,7 +221,7 @@ describe("segment submission and query workflows", () => {
     });
 
     it("returns submissions from both cids together and filters them individually", async () => {
-        const videoID = "multi-page-video";
+        const videoID = "workflow-multi-page-video";
         const first = await postSkipSegmentJSON({
             videoID,
             cid: "1",

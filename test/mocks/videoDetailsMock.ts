@@ -26,7 +26,7 @@ export function getVideoDetailsMock(videoID: string): Promise<VideoDetail | null
         part: "P1",
         duration,
     }];
-    if (["multi-page-video", "concurrent-multi-page-video"].includes(videoID)) {
+    if (["multi-page-video", "concurrent-multi-page-video", "workflow-multi-page-video"].includes(videoID)) {
         page.push({
             cid: "2",
             page: 2,
