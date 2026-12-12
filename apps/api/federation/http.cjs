@@ -159,7 +159,10 @@ function install(router, { url, dir, legacy, adminToken, scan, localBan, minLeng
                 if (!bans.has(b.user)) bans.set(b.user, await localBan(b.user));
                 if (!bans.get(b.user) && !deny(b.user, b.kind === "name" ? "name" : "submit")) selected.push(b);
             }
-            res.json({ ...view, current: selected, categoryActions });
+            const { nameRecord, ...profile } = view;
+            const username =
+                nameRecord && !deny(nameRecord.user, "name") && !(await localBan(nameRecord.user)) ? nameRecord.data.name : null;
+            res.json({ ...profile, username, current: selected, categoryActions });
         }),
     );
     router.use(prefix + "/admin", (req, res, next) => {

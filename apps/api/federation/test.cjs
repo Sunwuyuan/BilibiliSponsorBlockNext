@@ -68,11 +68,15 @@ test("later binding, signed replica replay, inherited blocks, local untrust and 
         assert.equal(b.last(a.url).seq, 2);
         assert.ok(b.blocked().has("https://blocked.example"));
         assert.equal(b.profile(user, 999).history.length, 2);
+        assert.equal(b.profile(user, 1).nameRecord.data.name, "before linking");
+        assert.deepEqual(b.profile(k.pub, 1).activityOrigins, [a.url]);
         b.policy(a.url, "normal");
         assert.ok(!b.blocked().has("https://blocked.example"));
         assert.equal(b.profile(user, 999).bindings.length, 0);
         b.policy(a.url, "blocked");
         assert.equal(b.profile(user, 999).history.length, 0);
+        assert.equal(b.profile(k.pub, 999).nameRecord, null);
+        assert.deepEqual(b.profile(k.pub, 999).activityOrigins, []);
         b.policy(a.url, "trusted");
         a.policy("https://blocked.example", "normal");
         await sync(b, a.url, read);
@@ -84,6 +88,7 @@ test("later binding, signed replica replay, inherited blocks, local untrust and 
         assert.equal(b.last(a.url).seq, 2);
         await sync(b, a.url, read);
         assert.equal(b.profile(user, 999).current.length, 2);
+        assert.equal(b.profile(k.pub, 1).nameRecord.data.name, "public name");
     } finally {
         for (const j of [a, b, k]) j.db.close();
         rmSync(dir, { recursive: true, force: true });

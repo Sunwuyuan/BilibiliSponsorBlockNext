@@ -159,7 +159,7 @@ navigate(location.href, true);
                         :key="locationKey"
                         :verified="verified"
                         @migrate="migrationOpen = true"
-                        v-slot="{ contributor }"
+                        v-slot="{ contributor, updateProfile }"
                         :public-key="page.publicKey"
                         :account="page.userid"
                         :username="page.username"
@@ -171,6 +171,7 @@ navigate(location.href, true);
                             v-if="page.kind === 'userid' || contributor"
                             :p="contributor || page"
                             :report-path="'/userid/' + (contributor?.userid || page.userid) + '/' + search"
+                            @profile="updateProfile"
                             @navigate="navigate"
                             @notice="notify"
                         /> </Federation

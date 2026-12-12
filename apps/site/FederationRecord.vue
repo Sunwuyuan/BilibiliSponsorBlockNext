@@ -89,14 +89,14 @@ const fields = {
         v-if="record.data.key"
         :value="record.data.key"
         label="公钥"
-        :href="record.origin + '/userid/' + encodeURIComponent(record.user) + '/'"
+        :href="'/pubkey/' + encodeURIComponent(record.data.key) + '/'"
         @notice="emit('notice', $event)"
     />
     <RecordLink
         v-if="record.kind === 'name' && record.data.name"
         :value="record.data.name"
         :label="record.data.name"
-        :href="record.origin + '/userid/' + encodeURIComponent(record.user) + '/'"
+        :href="'/userid/' + encodeURIComponent(record.user) + '/'"
         @notice="emit('notice', $event)"
     />
     <span v-else-if="record.kind === 'name'">已清除用户名</span>

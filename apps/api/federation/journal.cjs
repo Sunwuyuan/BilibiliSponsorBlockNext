@@ -272,6 +272,16 @@ class Journal {
             .all(id, id, id, ...accepted);
         const ids = [...new Set([id, ...(hex.test(id) ? [account(id)] : []), ...bindings.flatMap((b) => [b.user, account(b.key)])])];
         const blockedList = [...blocked];
+        const activityOrigins = this.db
+            .prepare(`SELECT DISTINCT origin FROM events WHERE user IN (${ids.map(() => "?")}) ORDER BY origin`)
+            .all(...ids)
+            .map((r) => r.origin)
+            .filter((o) => !blocked.has(o));
+        const latestName = this.db
+            .prepare(
+                `SELECT e.raw FROM objects o JOIN events e ON e.origin=o.origin AND e.seq=o.seq WHERE o.user IN (${ids.map(() => "?")}) AND e.kind='name' AND o.origin IN (${marks}) ORDER BY json_extract(e.raw,'$.body.at') DESC,e.origin,e.seq DESC LIMIT 1`,
+            )
+            .get(...ids, ...accepted);
         const contributionOrigins = this.db
             .prepare(
                 `SELECT DISTINCT origin FROM events WHERE user IN (${ids.map(() => "?")}) AND kind IN ('segment','port') ORDER BY origin`,
@@ -308,8 +318,11 @@ class Journal {
         });
         return {
             id,
+            nativeAccount: hex.test(id) ? account(id) : null,
             bindings,
             contributionOrigins,
+            activityOrigins,
+            nameRecord: latestName ? JSON.parse(latestName.raw).body : null,
             current: states.slice(0, 50).map((r) => JSON.parse(r.raw).body),
             nextCurrent: states.length > 50 ? states[49].n : null,
             history,

@@ -15,6 +15,23 @@ const base = "/api/federation",
     error = ref(""),
     busy = ref(false);
 const contributor = ref(null);
+const reportProfile = ref({});
+const usedServers = computed(() =>
+    [
+        ...new Set([...(view.value?.activityOrigins || view.value?.contributionOrigins || []), ...(reportProfile.value.origins || [])]),
+    ].sort(),
+);
+const displayName = computed(
+    () =>
+        props.username ||
+        contributor.value?.username ||
+        view.value?.username ||
+        reportProfile.value.name ||
+        contributor.value?.userid ||
+        props.account ||
+        props.publicKey,
+);
+const bindingKeys = computed(() => [...new Set(view.value?.bindings.map((b) => b.key) || [])]);
 const categoryLabels = computed(() => props.categories || contributor.value?.categories);
 let active = true;
 onBeforeUnmount(() => {
@@ -55,7 +72,8 @@ async function lookup(more = false, replace = false) {
     }
     if (!active) return;
     const binding = result.bindings.find((b) => b.origin === localOrigin) || result.bindings[0];
-    const canonical = binding ? "/pubkey/" + binding.key + "/" : "/userid/" + user + "/";
+    const key = binding?.key || (user === props.publicKey ? user : null);
+    const canonical = key ? "/pubkey/" + key + "/" : "/userid/" + user + "/";
     if (canonical !== location.pathname) {
         const alias = replace || user === props.account || user === props.publicKey;
         const params = new URLSearchParams(alias ? location.search : "");
@@ -64,8 +82,9 @@ async function lookup(more = false, replace = false) {
         return;
     }
     view.value = result;
-    if (props.publicKey && binding) {
-        contributor.value = await api("/api/site/userid/" + binding.user + "/" + location.search);
+    if (props.publicKey) {
+        const accountId = binding?.user || result.nativeAccount;
+        if (accountId) contributor.value = await api("/api/site/userid/" + accountId + "/" + location.search);
     }
 }
 function refreshAccount() {
@@ -80,14 +99,14 @@ onMounted(() => {
     <div>
         <h1 v-if="!account && !publicKey" class="text-h4 mb-5">贡献者账户</h1>
         <v-alert v-if="error" type="error" class="mb-4" role="alert">{{ error }}</v-alert>
-        <v-form @submit.prevent="run(lookup)"
+        <v-form @submit.prevent="run(() => lookup())"
             ><v-text-field v-model="id" label="公开用户 ID 或 Ed25519 公钥" />
             <div class="d-flex align-center ga-2 mb-3">
                 <v-btn type="submit" color="primary" :loading="busy">查询账户</v-btn
                 ><v-btn type="button" variant="text" aria-haspopup="dialog" @click="emit('migrate')">账户迁移</v-btn>
             </div></v-form
         >
-        <h1 v-if="account || publicKey" class="profile-name">{{ contributor?.username || username || "贡献者账户" }}</h1>
+        <h1 v-if="account || publicKey" class="profile-name">{{ displayName }}</h1>
         <AccountActions
             v-if="verified && view"
             ref="accountActions"
@@ -97,18 +116,12 @@ onMounted(() => {
             @notice="emit('notice', $event)"
             @saved="refreshAccount"
         />
-        <slot :contributor="contributor" />
+        <slot :contributor="contributor" :update-profile="(profile) => (reportProfile = profile)" />
         <template v-if="view">
             <h2 class="mt-5">已验证的关联</h2>
             <v-list v-if="view.bindings.length"
-                ><v-list-item v-for="b in view.bindings" :key="b.origin + b.key"
-                    ><ServerLink :origin="b.origin" />
-                    <RecordLink
-                        :value="b.key"
-                        :label="b.key"
-                        :href="b.origin + '/pubkey/' + b.key + '/'"
-                        @notice="emit('notice', $event)"
-                    /> </v-list-item
+                ><v-list-item v-for="key in bindingKeys" :key="key">
+                    <RecordLink :value="key" :label="key" :href="'/pubkey/' + key + '/'" @notice="emit('notice', $event)" /> </v-list-item
             ></v-list>
             <p v-else>该账户尚无本站采信的公钥关联。</p>
             <h2 class="mt-5">账户活动</h2>
@@ -154,10 +167,10 @@ onMounted(() => {
                 </dd>
             </div>
             <div>
-                <dt>贡献过的服务器</dt>
+                <dt>使用过的服务器</dt>
                 <dd>
-                    <ul v-if="view?.contributionOrigins?.length">
-                        <li v-for="origin in view.contributionOrigins" :key="origin">
+                    <ul v-if="usedServers.length">
+                        <li v-for="origin in usedServers" :key="origin">
                             <ServerLink :origin="origin" />
                         </li>
                     </ul>

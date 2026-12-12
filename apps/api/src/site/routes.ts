@@ -23,6 +23,29 @@ export function installSiteRoutes(router: Router) {
         const home = req.path.replace(/\/$/, "") === "/api/site";
         if (home && ["videoid", "uuid", "username", "userid"].some((k) => req.query[k]))
             return res.redirect("/api/site/browser/" + new URL(req.originalUrl, "http://site").search);
+        if (!home && req.query.accounts === "1") {
+            const accounts = await cached("site-account-ranking", async () =>
+                rows(`
+                WITH contributions AS (
+                    SELECT s."userID", count(*) AS submissions, sum(s.views) AS views,
+                        sum((s."endTime"-s."startTime")/60*s.views) AS minutes
+                    FROM "sponsorTimes" s WHERE s.votes > -2 AND s."shadowHidden" <> 1 GROUP BY s."userID"
+                    UNION ALL SELECT DISTINCT "userID",0,0,0 FROM "portVideo" WHERE votes > -2 AND hidden=0
+                ) SELECT c."userID",u."userName",sum(submissions) AS submissions,sum(views) AS views,sum(minutes) AS minutes
+                FROM contributions c LEFT JOIN "userNames" u USING ("userID")
+                WHERE NOT EXISTS (SELECT 1 FROM "shadowBannedUsers" b WHERE b."userID"=c."userID")
+                GROUP BY c."userID",u."userName" ORDER BY submissions DESC,c."userID"`),
+            );
+            const p = pageBounds(req.query.page, accounts.length, 500);
+            return res.json({
+                kind: "ranking",
+                number: p.number,
+                pages: p.pages,
+                leaders: accounts
+                    .slice(p.offset, p.offset + 500)
+                    .map((r) => [r.userName || r.userID, +r.submissions, +r.minutes, +r.views, r.userID]),
+            });
+        }
         const ranked = await ranking("totalSubmissions");
         const leaders = ranked.map((r) => [r.userName, +r.totalSubmissions, +r.minutesSaved, +r.viewCount]);
         if (home) return res.json({ kind: "home", summary: (await snapshot())?.summary || {}, leaders: leaders.slice(0, 5) });

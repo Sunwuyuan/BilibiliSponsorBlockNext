@@ -3,7 +3,7 @@ import { computed, reactive, ref } from "vue";
 import RecordLink from "./RecordLink.vue";
 import ServerLink from "./ServerLink.vue";
 import { mdiContentCopy, mdiArrowLeft, mdiMagnify, mdiSort, mdiPlay } from "@mdi/js";
-const { p, origin, secondary, hideRecords } = defineProps({ p: Object, origin: String, secondary: Boolean, hideRecords: Boolean });
+const { p, origin } = defineProps({ p: Object, origin: String });
 const emit = defineEmits(["navigate", "notice"]);
 const labels = {
     videoid: "视频 ID",
@@ -86,8 +86,8 @@ const cell = (r, k) =>
             :prepend-icon="mdiArrowLeft"
             >片段浏览器</v-btn
         >
-        <h1 v-if="p.kind !== 'userid' && !(secondary && p.kind === 'index')">{{ title }}</h1>
-        <template v-if="p.kind === 'index' && !secondary"
+        <h1 v-if="p.kind !== 'userid'">{{ title }}</h1>
+        <template v-if="p.kind === 'index'"
             ><p class="lede">查找视频里的标注，或按贡献者和片段编号检索。</p>
             <v-form class="search" @submit.prevent="search"
                 ><v-select
@@ -106,8 +106,9 @@ const cell = (r, k) =>
             <h2>匹配的账户</h2>
             <v-list v-if="p.account_search.ids.length"
                 ><v-list-item v-for="uid in p.account_search.ids" :key="uid" :subtitle="uid"
-                    ><a :href="path('userid', uid)">{{ p.account_search.name }}</a> <ServerLink :origin="origin" /></v-list-item
-            ></v-list>
+                    ><a :href="path('userid', uid)">{{ p.account_search.name }}</a></v-list-item
+                ></v-list
+            >
             <p v-else>没有使用该用户名的账户。</p>
             <v-pagination
                 v-if="p.account_search.pages > 1"
@@ -152,7 +153,7 @@ const cell = (r, k) =>
         ></template>
         <section v-if="p.youtube_bindings?.length" class="my-4">
             <h2>YouTube 搬运关联</h2>
-            <div v-for="b in p.youtube_bindings" :key="b.uuid">
+            <div v-for="b in p.youtube_bindings" :key="b.origin + b.uuid">
                 <RecordLink
                     :value="b.youtube"
                     :label="b.youtube"
@@ -160,7 +161,7 @@ const cell = (r, k) =>
                     @notice="emit('notice', $event)"
                 />
                 <RecordLink :value="b.uuid" label="关联 UUID" @notice="emit('notice', $event)" />
-                <ServerLink :origin="origin" />
+                <ServerLink :origin="b.origin" />
                 <span v-if="b.cid">CID {{ b.cid }} · </span>{{ b.votes }} 票
             </div>
             <v-pagination
@@ -176,107 +177,103 @@ const cell = (r, k) =>
             <p>观看 {{ p.views || 0 }} · 忽略片段观看 {{ p.ignored_views }}（{{ p.percent_ignored_views }}%）</p>
             <v-alert v-for="w in p.warnings" :key="w" type="warning" class="mt-3">{{ w }}</v-alert></template
         >
-        <template v-if="!hideRecords"
-            ><div class="section-head">
-                <h2>{{ p.kind === "index" ? "最近提交" : "片段列表" }}</h2>
-                <small>{{ p.updated }}</small>
-            </div>
-            <v-expansion-panels v-if="fields.length" v-model="visibleFilters" variant="accordion" flat class="mb-4"
-                ><v-expansion-panel
-                    ><v-expansion-panel-title>条件筛选</v-expansion-panel-title
-                    ><v-expansion-panel-text
-                        ><v-form @submit.prevent="apply"
-                            ><v-row dense
-                                ><v-col v-for="k in fields" :key="k" cols="12" sm="6" md="4"
-                                    ><v-select
-                                        v-if="choices[k]"
-                                        v-model="filters[k]"
-                                        :label="labels[k]"
-                                        :multiple="isMulti(k)"
-                                        clearable
-                                        :items="Object.entries(choices[k]).map(([value, title]) => ({ value, title }))" /><v-text-field
-                                        v-else
-                                        v-model="filters[k]"
-                                        :type="k.includes('_') ? 'number' : 'text'"
-                                        :label="
-                                            labels[k] || labels[k.split('_')[0]] + (k.endsWith('_min') ? '下限' : '上限')
-                                        " /></v-col></v-row
-                            ><v-btn class="mt-4" type="submit" color="primary">应用筛选</v-btn
+        <div class="section-head">
+            <h2>{{ p.kind === "index" ? "最近提交" : "片段列表" }}</h2>
+            <small>{{ p.updated }}</small>
+        </div>
+        <v-expansion-panels v-if="fields.length" v-model="visibleFilters" variant="accordion" flat class="mb-4"
+            ><v-expansion-panel
+                ><v-expansion-panel-title>条件筛选</v-expansion-panel-title
+                ><v-expansion-panel-text
+                    ><v-form @submit.prevent="apply"
+                        ><v-row dense
+                            ><v-col v-for="k in fields" :key="k" cols="12" sm="6" md="4"
+                                ><v-select
+                                    v-if="choices[k]"
+                                    v-model="filters[k]"
+                                    :label="labels[k]"
+                                    :multiple="isMulti(k)"
+                                    clearable
+                                    :items="Object.entries(choices[k]).map(([value, title]) => ({ value, title }))" /><v-text-field
+                                    v-else
+                                    v-model="filters[k]"
+                                    :type="k.includes('_') ? 'number' : 'text'"
+                                    :label="labels[k] || labels[k.split('_')[0]] + (k.endsWith('_min') ? '下限' : '上限')" /></v-col></v-row
+                        ><v-btn class="mt-4" type="submit" color="primary">应用筛选</v-btn
+                        ><v-btn
+                            class="mt-4"
+                            variant="text"
+                            :href="
+                                '/' +
+                                p.kind +
+                                '/' +
+                                encodeURIComponent(p.kind === 'uuid' ? p.target.uuid : p[p.kind === 'video' ? 'videoid' : p.kind]) +
+                                '/'
+                            "
+                            >清除</v-btn
+                        ></v-form
+                    ></v-expansion-panel-text
+                ></v-expansion-panel
+            ></v-expansion-panels
+        >
+        <v-table density="comfortable" class="records"
+            ><thead>
+                <tr>
+                    <th v-if="origin">来源服务器</th>
+                    <th v-for="k in tableCols" :key="k">
+                        <v-btn
+                            size="small"
+                            variant="text"
+                            :href="sort(k)"
+                            :append-icon="params.get('sort')?.replace('-', '') === k ? mdiSort : undefined"
+                            >{{ labels[k] }}</v-btn
+                        >
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr v-for="r in p.records" :key="(r.origin || origin) + r.uuid">
+                    <td v-if="origin"><ServerLink :origin="r.origin || origin" /></td>
+                    <td v-for="k in tableCols" :key="k" :title="k === 'category' ? r.description : undefined">
+                        <template v-if="entities.includes(k) && r[k]"
                             ><v-btn
-                                class="mt-4"
                                 variant="text"
-                                :href="
-                                    '/' +
-                                    p.kind +
-                                    '/' +
-                                    encodeURIComponent(p.kind === 'uuid' ? p.target.uuid : p[p.kind === 'video' ? 'videoid' : p.kind]) +
-                                    '/'
-                                "
-                                >清除</v-btn
-                            ></v-form
-                        ></v-expansion-panel-text
-                    ></v-expansion-panel
-                ></v-expansion-panels
-            >
-            <v-table density="comfortable" class="records"
-                ><thead>
-                    <tr>
-                        <th v-if="origin">来源服务器</th>
-                        <th v-for="k in tableCols" :key="k">
-                            <v-btn
                                 size="small"
+                                :href="k === 'username' ? path('userid', r.userid) : path(k, r[k])"
+                                :title="r[k]"
+                                >{{ short(r[k]) }}</v-btn
+                            ><v-btn
                                 variant="text"
-                                :href="sort(k)"
-                                :append-icon="params.get('sort')?.replace('-', '') === k ? mdiSort : undefined"
-                                >{{ labels[k] }}</v-btn
-                            >
-                        </th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr v-for="r in p.records" :key="(r.origin || origin) + r.uuid">
-                        <td v-if="origin"><ServerLink :origin="r.origin || origin" /></td>
-                        <td v-for="k in tableCols" :key="k" :title="k === 'category' ? r.description : undefined">
-                            <template v-if="entities.includes(k) && r[k]"
-                                ><v-btn
-                                    variant="text"
-                                    size="small"
-                                    :href="k === 'username' ? path('userid', r.userid) : path(k, r[k])"
-                                    :title="r[k]"
-                                    >{{ short(r[k]) }}</v-btn
-                                ><v-btn
-                                    variant="text"
-                                    size="x-small"
-                                    :icon="mdiContentCopy"
-                                    :aria-label="'复制' + labels[k]"
-                                    @click="copy(r[k])"
-                                /><v-btn
-                                    v-if="k === 'videoid'"
-                                    variant="text"
-                                    size="x-small"
-                                    :href="'https://www.bilibili.com/video/' + encodeURIComponent(r[k])"
-                                    >B 站 ↗</v-btn
-                                ></template
-                            ><template v-else
-                                >{{ cell(r, k) ?? "—"
-                                }}<small v-if="k === 'votes'"
-                                    >{{ Number(r.locked) ? " · 已锁定" : "" }}{{ r.vip ? " · VIP" : ""
-                                    }}{{ r.votes <= -2 ? " · 已忽略" : "" }}</small
-                                ></template
-                            >
-                        </td>
-                    </tr>
-                    <tr v-if="!p.records.length">
-                        <td :colspan="tableCols.length">没有符合条件的片段</td>
-                    </tr>
-                </tbody></v-table
-            ><v-pagination
-                v-if="p.pages > 1"
-                class="mt-4"
-                :model-value="p.number"
-                :length="p.pages"
-                :total-visible="5"
-                @update:model-value="(n) => emit('navigate', change('page', n))"
-            /> </template
-    ></v-sheet>
+                                size="x-small"
+                                :icon="mdiContentCopy"
+                                :aria-label="'复制' + labels[k]"
+                                @click="copy(r[k])"
+                            /><v-btn
+                                v-if="k === 'videoid'"
+                                variant="text"
+                                size="x-small"
+                                :href="'https://www.bilibili.com/video/' + encodeURIComponent(r[k])"
+                                >B 站 ↗</v-btn
+                            ></template
+                        ><template v-else
+                            >{{ cell(r, k) ?? "—"
+                            }}<small v-if="k === 'votes'"
+                                >{{ Number(r.locked) ? " · 已锁定" : "" }}{{ r.vip ? " · VIP" : ""
+                                }}{{ r.votes <= -2 ? " · 已忽略" : "" }}</small
+                            ></template
+                        >
+                    </td>
+                </tr>
+                <tr v-if="!p.records.length">
+                    <td :colspan="tableCols.length">没有符合条件的片段</td>
+                </tr>
+            </tbody></v-table
+        ><v-pagination
+            v-if="p.pages > 1"
+            class="mt-4"
+            :model-value="p.number"
+            :length="p.pages"
+            :total-visible="5"
+            @update:model-value="(n) => emit('navigate', change('page', n))"
+    /></v-sheet>
 </template>

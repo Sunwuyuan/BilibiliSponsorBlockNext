@@ -102,12 +102,6 @@ onBeforeUnmount(() => controller.abort());
     <section>
         <h1>社区数据</h1>
         <p class="lede">各服务器合计覆盖 {{ sum("coveredVideos") }} 个视频，过去 30 天贡献人数合计 {{ sum("mau30") }} 人。</p>
-        <p v-if="sources.some((s) => s.url && s.report)">
-            参与汇总的服务器
-            <template v-for="s in sources.filter((s) => s.url && s.report)" :key="s.url"
-                ><ServerLink class="me-2" :origin="s.url"
-            /></template>
-        </p>
         <p v-if="loading" role="status">正在汇总服务器数据…</p>
         <v-alert v-if="directoryError || sources.some((s) => s.error || (!s.local && !s.key))" type="warning"
             >部分数据未取得。<template v-for="s in sources.filter((s) => s.error || (!s.local && !s.key))" :key="s.url"
