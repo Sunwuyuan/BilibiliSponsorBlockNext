@@ -1,4 +1,20 @@
 {
+    "accountKeyTitle": {"message": "Account signing key"},
+    "accountKeyHelp": {"message": "Import the private key from account migration. It stays in this browser. Change the preferred server below and verify it to send submissions, votes and name changes there."},
+    "accountSeedLabel": {"message": "Private key (64 hex characters)"},
+    "accountVerify": {"message": "Verify and use"},
+    "accountUseLegacy": {"message": "Switch to legacy account"},
+    "accountProfile": {"message": "Open account page"},
+    "accountLegacyActive": {"message": "Using legacy account"},
+    "accountVerified": {"message": "Verified signing key"},
+    "accountVerifyServer": {"message": "Verify this server in the advanced extension settings"},
+    "accountSeedInvalid": {"message": "Enter the 64-character hex private key from account migration"},
+    "accountSeedMissing": {"message": "Import the private key again"},
+    "accountPermission": {"message": "Server access permission was denied"},
+    "accountResponseInvalid": {"message": "Invalid account returned by the server"},
+    "accountVerifyFailed": {"message": "Key verification failed"},
+    "accountLegacyOnly": {"message": "This operation requires the legacy account"},
+
     "submissionUnavailableInPip": {
         "message": "请返回主播放器编辑和提交片段，草稿已保留。"
     },
@@ -382,6 +398,9 @@
     "yourWork": {
         "message": "您的信息",
         "description": "Used to describe the section that will show you the statistics from your submissions."
+    },
+    "403": {
+        "message": "The server declined this request."
     },
     "errorCode": {
         "message": "错误代码： "

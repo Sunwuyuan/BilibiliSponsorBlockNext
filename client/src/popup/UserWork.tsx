@@ -6,7 +6,7 @@ import * as React from "react";
 import Config from "../config";
 import { getUserInfo, setUsername } from "../requests/user";
 import { getErrorMessage, getFormattedHours } from "../utils/formating";
-import { getHash } from "../utils/hash";
+import { currentPublicUserID } from "../requests/user";
 
 interface UserWorkProps {
     messageApi: MessageInstance;
@@ -42,7 +42,7 @@ class UserWork extends React.Component<UserWorkProps, UserWorkState> {
 
         this.userNameInputRef = React.createRef<HTMLInputElement>();
 
-        getHash(Config.config.userID)
+        currentPublicUserID()
             .then((hash) => getUserInfo(hash))
             .then((res) => {
                 if (res.status === 200) {
@@ -144,7 +144,7 @@ class UserWork extends React.Component<UserWorkProps, UserWorkState> {
                                         id="copyUserID"
                                         title={chrome.i18n.getMessage("copyPublicID")}
                                         onClick={async () =>
-                                            this.props.copyToClipboard(await getHash(Config.config.userID))
+                                            this.props.copyToClipboard(await currentPublicUserID())
                                         }
                                     >
                                         <img

@@ -3,12 +3,10 @@ import { config } from "../../config";
 import { VideoDuration } from "../../types/segments.model";
 import { APIVideoData, APIVideoInfo } from "../../types/youtubeApi.model";
 import DiskCache from "../redis/diskCache";
-import { ISODurationRegex, parseISODurationToVideoDuration } from "../../utils/durationUtil";
+import { parseISODurationToVideoDuration } from "../../utils/durationUtil";
 import { Logger } from "../../utils/logger";
 
 export class YouTubeAPI {
-    static ytbTimeRegex = new RegExp(`"duration: ?(${ISODurationRegex.source}|no result)"`);
-
     static async listVideos(videoID: string, ignoreCache = false): Promise<APIVideoInfo> {
         if (!videoID || videoID.length !== 11 || videoID.includes(".")) {
             return { err: "Invalid video ID" };
@@ -58,29 +56,32 @@ export class YouTubeAPI {
         }
     }
 
-    /**
-     * use YouTube Data API to get video information via shield.io
-     */
-    static getYoutubeVideoDuration(ytbID: string): Promise<VideoDuration | null> {
-        // the video ID is assumed to be checked and clean
-        Logger.info(`Retrieving YTB video duration ${ytbID} using Data API`);
-        return axios
-            .get(
-                `https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.googleapis.com%2Fyoutube%2Fv3%2Fvideos%3Fid%3D${ytbID}%26part%3DcontentDetails%26key%3D${config.youtubeDataApiKey}&query=%24.items%5B%3A1%5D.contentDetails.duration&label=duration`,
-                { timeout: 10000 }
-            )
-            .then((res) => {
-                const match = res.data.match(this.ytbTimeRegex);
-                if (!match || match[1] === "no result") {
-                    return null;
-                }
-                return parseISODurationToVideoDuration(match[1]);
-            })
-            .catch((e): null => {
-                Logger.error(`Error when trying to retrieve YTB video duration ${ytbID}`);
-                Logger.error(e.message);
-                return null;
-            });
+    static async getYoutubeVideoDuration(videoID: string): Promise<VideoDuration | null> {
+        if (!/^[A-Za-z0-9_-]{11}$/.test(videoID)) return null;
+        if (config.youtubeDataApiKey) {
+            try {
+                const { data } = await axios.get("https://www.googleapis.com/youtube/v3/videos", {
+                    params: { id: videoID, part: "contentDetails", key: config.youtubeDataApiKey }, timeout: 5000,
+                });
+                const item = data.items?.find((video: { id: string }) => video.id === videoID);
+                const duration = parseISODurationToVideoDuration(item?.contentDetails?.duration || "");
+                if (duration > 0) return duration;
+            } catch {
+                Logger.warn(`YouTube Data API unavailable for ${videoID}`);
+            }
+        }
+        try {
+            const url = `https://www.youtube.com/watch?v=${videoID}`;
+            const { data } = await axios.get<string>(url, { timeout: 8000, responseType: "text", maxContentLength: 8 * 1024 * 1024 });
+            const head = data.split("</head>", 1)[0];
+            if (head.match(/<link rel="canonical" href="([^"]+)"/i)?.[1] !== url) return null;
+            const iso = head.match(/<meta itemprop="duration" content="([^"]+)"/i)?.[1];
+            const duration = parseISODurationToVideoDuration(iso || "");
+            return duration > 0 ? duration : null;
+        } catch {
+            Logger.warn(`YouTube watch metadata unavailable for ${videoID}`);
+            return null;
+        }
     }
 }
 

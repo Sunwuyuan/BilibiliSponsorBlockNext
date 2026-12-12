@@ -48,6 +48,26 @@ def _bad_request() -> HttpResponse:
     return HttpResponse("Bad Request", status=400, content_type="text/plain")
 
 
+def _page_bounds(request, total):
+    page = request.GET.get('page', '1')
+    size = request.GET.get('pageSize', '25')
+    if not re.fullmatch(r'[1-9][0-9]{0,8}', page) or not re.fullmatch(r'[1-9][0-9]{0,2}', size) or int(size) > 100:
+        raise ValueError('invalid pagination')
+    page, size = int(page), int(size)
+    start = (page - 1) * size
+    return slice(start, start + size), dict(page=page, pageSize=size, total=total, pages=(total + size - 1) // size)
+
+
+def _ranking_response(request, data):
+    if 'page' not in request.GET and 'pageSize' not in request.GET:
+        return _json_response(data)
+    try:
+        bounds, meta = _page_bounds(request, len(data['userNames']))
+    except ValueError:
+        return _bad_request()
+    return _json_response({**{key: values if key == 'categoryIds' else values[bounds] for key, values in data.items()}, 'pagination': meta})
+
+
 def _parse_javascript_integer(value: str | None) -> int | None:
     """Match the useful part of JavaScript's parseInt behaviour."""
     if value is None:
@@ -189,7 +209,7 @@ def _fetch_top_users(sort_by: str, category_stats_enabled: bool) -> dict[str, An
 
     with connection.cursor() as cursor:
         cursor.execute(
-            f'SELECT {quoted_fields} FROM "topUser" ORDER BY "{sort_by}" DESC LIMIT 100'
+            f'SELECT {quoted_fields} FROM "topUser" ORDER BY "{sort_by}" DESC, "userName" LIMIT 100'
         )
         rows = cursor.fetchall()
 
@@ -258,7 +278,7 @@ def _fetch_top_category_users(sort_by: str, category: str) -> dict[str, Any]:
               AND "shadowBannedUsers"."userID" IS NULL
             GROUP BY COALESCE("userNames"."userName", "sponsorTimes"."userID")
             HAVING SUM("sponsorTimes"."votes") >= 0
-            ORDER BY "{sort_by}" DESC
+            ORDER BY "{sort_by}" DESC, "userName"
             LIMIT 100
             ''',
             [max_reward_seconds, max_reward_seconds, category],
@@ -405,7 +425,7 @@ def get_top_users(request: HttpRequest) -> HttpResponse:
         sort_by,
         str(category_stats_enabled).lower(),
     )
-    return _json_response(result)
+    return _ranking_response(request, result)
 
 
 @require_GET
@@ -421,7 +441,7 @@ def get_top_category_users(request: HttpRequest) -> HttpResponse:
         sort_by,
         category,
     )
-    return _json_response(result)
+    return _ranking_response(request, result)
 
 
 @require_GET
@@ -430,6 +450,17 @@ def get_stats_overview(request: HttpRequest) -> HttpResponse:
     if data is None:
         return JsonResponse({"detail": "Statistics have not been generated yet"}, status=503)
     etag = f'"stats-{data.get("sourceUpdatedAt", data.get("generatedAt", "unknown"))}"'
+    if any(k in request.GET for k in ('page', 'pageSize', 'collection')):
+        field = request.GET.get('collection', 'activity')
+        if field not in ('activity', 'skipSnapshots', 'categoryDistribution', 'contributorDistribution', 'hourlyContribution'):
+            return _bad_request()
+        rows = data.get(field, []) if field != 'hourlyContribution' else data.get(field, {}).get('points', [])
+        try:
+            bounds, meta = _page_bounds(request, len(rows))
+        except ValueError:
+            return _bad_request()
+        data = {'collection': field, 'items': rows[bounds], 'pagination': meta}
+        etag = etag[:-1] + f'-{field}-{meta["page"]}-{meta["pageSize"]}"'
     if request.headers.get("If-None-Match") == etag:
         response = HttpResponseNotModified()
     else:

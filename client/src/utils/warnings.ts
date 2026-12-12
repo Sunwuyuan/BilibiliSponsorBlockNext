@@ -2,7 +2,7 @@ import { objectToURI } from ".";
 import Config from "../config";
 import GenericNotice, { NoticeOptions } from "../render/GenericNotice";
 import { asyncRequestToServer } from "../requests/requests";
-import { getHash } from "../utils/hash";
+import { currentPublicUserID } from "../requests/user";
 
 export interface ChatConfig {
     displayName: string;
@@ -12,15 +12,14 @@ export interface ChatConfig {
 
 export async function openWarningDialog(): Promise<void> {
     const userInfo = await asyncRequestToServer("GET", "/api/userInfo", {
-        publicUserID: await getHash(Config.config.userID),
-        values: ["warningReason"],
+        publicUserID: await currentPublicUserID(),
+        values: ["warningReason", "userName"],
     });
 
     if (userInfo.ok) {
         const warningReason = JSON.parse(userInfo.responseText)?.warningReason;
-        const userNameData = await asyncRequestToServer("GET", "/api/getUsername?userID=" + Config.config.userID);
-        const userName = userNameData.ok ? JSON.parse(userNameData.responseText).userName : "";
-        const publicUserID = await getHash(Config.config.userID);
+        const userName = JSON.parse(userInfo.responseText)?.userName || "";
+        const publicUserID = await currentPublicUserID();
 
         let notice: GenericNotice = null;
         const options: NoticeOptions = {

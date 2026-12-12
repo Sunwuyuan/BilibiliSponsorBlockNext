@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 
 import * as CompileConfig from "../config.json";
 import Config from "./config";
+import { importSeed, signedPost, storedSigner } from "./requests/accountKey";
 import {
     normalizeServerAddress,
     SERVER_ROUTER_STORAGE_KEY,
@@ -55,6 +56,7 @@ async function init() {
     await waitFor(() => Config.config !== null, 5000, 10);
 
     localizeHtmlPage();
+    setupAccountKey();
 
     // setup message component
     setMessageNotice(Config.config.darkMode);
@@ -534,12 +536,14 @@ function optionsConfigUpdateListener(changes: StorageChangesObject) {
         }
     }
 
-    if (changes.serverPreferences || changes.serverAddress || changes.mirrorServerAddresses) {
+    if (changes.testingServer || changes.serverPreferences || changes.serverAddress || changes.mirrorServerAddresses) {
         refreshServerStatus();
+        refreshAccountKey();
     }
 }
 
 function optionsLocalConfigUpdateListener(changes: StorageChangesObject) {
+    if (changes.signingAccount || changes.officialServers) refreshAccountKey();
     if (changes[SERVER_ROUTER_STORAGE_KEY] || changes.officialServers) {
         refreshServerStatus();
     }
@@ -746,6 +750,46 @@ async function requestServerPermissions(addresses: string[]): Promise<boolean> {
     return new Promise<boolean>((resolve) => {
         chrome.permissions.request({ origins, permissions: [] }, resolve);
     });
+}
+
+function refreshAccountKey(): void {
+    const server = Config.config.testingServer ? CompileConfig.testingServerAddress : getEffectiveServers().primary;
+    const account = Config.local.signingAccount;
+    const status = document.getElementById("account-key-status");
+    const label = !account ? "accountLegacyActive" : account.server === server ? "accountVerified" : "accountVerifyServer";
+    status.textContent = [chrome.i18n.getMessage(label), server, account?.key].filter(Boolean).join(" · ");
+    (document.getElementById("use-legacy-account") as HTMLButtonElement).disabled = !account;
+    (document.getElementById("account-profile") as HTMLAnchorElement).href = server + (account ? "/pubkey/" + account.key + "/" : "/federation/");
+}
+
+function setupAccountKey(): void {
+    refreshAccountKey();
+    const input = document.getElementById("account-seed") as HTMLInputElement;
+    const verify = document.getElementById("verify-account-key") as HTMLButtonElement;
+    const status = document.getElementById("account-key-status");
+    verify.onclick = async () => {
+        const server = Config.config.testingServer ? CompileConfig.testingServerAddress : getEffectiveServers().primary;
+        const previous = Config.local.signingAccount;
+        verify.disabled = true;
+        try {
+            if (!await requestServerPermissions([server])) throw Error(chrome.i18n.getMessage("accountPermission"));
+            const pair = input.value.trim() || !previous ? await importSeed(input.value.trim()) : {key:previous.key, privateKey:await storedSigner(previous.key)};
+            const response = await signedPost(new URL(server + "/api/federation/auth"), {}, pair.key, pair.privateKey);
+            if (!response.ok) throw Error("HTTP " + response.status);
+            const {user, key} = await response.json();
+            if (key !== pair.key || typeof user !== "string" || !/^[a-f\d]{64}$/.test(user)) throw Error(chrome.i18n.getMessage("accountResponseInvalid"));
+            await storedSigner(key, pair.privateKey);
+            Config.local.signingAccount = {key, user, server};
+            input.value = "";
+            refreshAccountKey();
+        } catch (error) { status.textContent = chrome.i18n.getMessage("accountVerifyFailed") + " · " + error.message; }
+        finally { verify.disabled = false; }
+    };
+    document.getElementById("use-legacy-account").onclick = () => {
+        Config.local.signingAccount = null;
+        input.value = "";
+        refreshAccountKey();
+    };
 }
 
 function setupServerList(element: HTMLElement): void {

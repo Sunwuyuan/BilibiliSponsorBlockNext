@@ -1,3 +1,4 @@
+import { sendList } from "../utils/listResponse";
 import { db } from "../databases/databases";
 import { Logger } from "../utils/logger";
 import { Request, Response } from "express";
@@ -59,9 +60,9 @@ export async function getLockCategoriesByHash(req: Request, res: Response): Prom
     try {
         // Get existing lock categories markers
         const lockedRows = await db.prepare("all", 'SELECT "videoID", "hashedVideoID" as "hash", "category", "reason", "actionType" from "lockCategories" where "hashedVideoID" LIKE ?', [`${hashPrefix}%`]) as DBLock[];
-        if (lockedRows.length === 0 || !lockedRows[0]) return res.send([]);
+        if (lockedRows.length === 0 || !lockedRows[0]) return sendList(req, res, []);
         // merge all locks
-        return res.send(mergeLocks(lockedRows, actionTypes));
+        return sendList(req, res, mergeLocks(lockedRows, actionTypes));
     } catch (err) /* istanbul ignore next */ {
         Logger.error(err as string);
         return res.sendStatus(500);

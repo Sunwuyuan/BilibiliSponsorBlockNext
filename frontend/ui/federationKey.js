@@ -5,28 +5,18 @@ function canonical(x){
     if(x!==null&&typeof x==='object')return '{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canonical(x[k])).join(',')+'}'
     return JSON.stringify(x)
 }
-function request(r){return new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
-export async function keys(){
-    const open=indexedDB.open('bsb-native-account',1)
-    open.onupgradeneeded=()=>open.result.createObjectStore('keys')
-    const db=await request(open)
-    try{
-        const read=()=>request(db.transaction('keys').objectStore('keys').get('root'))
-        let pair=await read()
-        if(!pair){
-            const candidate=await crypto.subtle.generateKey('Ed25519',true,['sign','verify'])
-            const tx=db.transaction('keys','readwrite')
-            try{await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);tx.objectStore('keys').add(candidate,'root')});pair=candidate}
-            catch(e){if(e.name!=='ConstraintError')throw e;pair=await read()}
-        }
-        return {key:hex(await crypto.subtle.exportKey('raw',pair.publicKey)),privateKey:pair.privateKey}
-    }finally{db.close()}
+export async function deriveLegacyKey(secret){
+    const material=await crypto.subtle.importKey('raw',enc.encode(secret),'PBKDF2',false,['deriveBits'])
+    const seed=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode('bsb-federation/legacy-key/v1'),iterations:210000},material,256)
+    const der=new Uint8Array(48)
+    der.set([0x30,0x2e,0x02,0x01,0x00,0x30,0x05,0x06,0x03,0x2b,0x65,0x70,0x04,0x22,0x04,0x20])
+    der.set(new Uint8Array(seed),16)
+    const imported=await crypto.subtle.importKey('pkcs8',der,'Ed25519',true,['sign'])
+    const {x}=await crypto.subtle.exportKey('jwk',imported)
+    const key=hex(Uint8Array.from(atob(x.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)))
+    const privateKey=await crypto.subtle.importKey('pkcs8',der,'Ed25519',false,['sign'])
+    return {key,privateKey,seedHex:hex(seed)}
 }
 export async function sign(pair,domain,data){
     return hex(await crypto.subtle.sign('Ed25519',pair.privateKey,enc.encode('bsb-federation/1/'+domain+'\0'+canonical(data))))
-}
-export async function header(pair,path,body){
-    const data={origin:location.origin,method:'POST',path,body,key:pair.key,time:Date.now(),nonce:crypto.randomUUID()}
-    const sig=await sign(pair,'request',data)
-    return btoa(JSON.stringify({key:pair.key,time:data.time,nonce:data.nonce,sig})).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_')
 }

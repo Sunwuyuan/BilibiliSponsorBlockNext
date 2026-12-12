@@ -1,4 +1,20 @@
 {
+    "accountKeyTitle": {"message": "账户公钥"},
+    "accountKeyHelp": {"message": "从账户迁移页复制私钥并在此导入。私钥保存在此浏览器。可在下方修改首选服务器，再点击验证。投稿、投票和改名将提交到已验证的服务器。"},
+    "accountSeedLabel": {"message": "私钥（64 位十六进制）"},
+    "accountVerify": {"message": "验证并使用"},
+    "accountUseLegacy": {"message": "切换回旧账户"},
+    "accountProfile": {"message": "打开账户页"},
+    "accountLegacyActive": {"message": "正在使用旧账户"},
+    "accountVerified": {"message": "已验证公钥"},
+    "accountVerifyServer": {"message": "请在扩展高级设置中验证当前服务器"},
+    "accountSeedInvalid": {"message": "请输入迁移页显示的 64 位十六进制私钥"},
+    "accountSeedMissing": {"message": "请重新导入私钥"},
+    "accountPermission": {"message": "未获得服务器访问权限"},
+    "accountResponseInvalid": {"message": "服务器返回的账户信息无效"},
+    "accountVerifyFailed": {"message": "公钥验证失败"},
+    "accountLegacyOnly": {"message": "此操作需要旧账户"},
+
     "submissionUnavailableInPip": {
         "message": "请返回主播放器编辑和提交片段，草稿已保留。"
     },
@@ -382,6 +398,9 @@
     "yourWork": {
         "message": "您的信息",
         "description": "Used to describe the section that will show you the statistics from your submissions."
+    },
+    "403": {
+        "message": "服务器已拒绝此次请求。"
     },
     "errorCode": {
         "message": "错误代码： "

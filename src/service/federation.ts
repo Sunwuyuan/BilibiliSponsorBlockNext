@@ -5,6 +5,7 @@ import { Router } from 'express';
 import { config } from '../config';
 import { db } from '../databases/databases';
 import { getHashCache } from '../utils/HashCacheUtil';
+import { getCategoryNames, getCategoryDefinition } from "../config/categories";
 import { isUserBanned } from './checkBan';
 
 // The journal contains public records only. Repeated scans reconcile edits and withdrawals.
@@ -50,6 +51,18 @@ async function scan(journal:Journal) {
         }
         journal.set('segmentsCursor',rows.length===256?rows[rows.length-1].uuid:'');
     });
+    const portCursor=journal.setting('portsCursor') || '';
+    const ports=await db.prepare('all', `SELECT "UUID" AS uuid,"userID" AS actor,"bvID" AS video,"ytbID" AS youtube,cid,votes,hidden FROM public."portVideo" WHERE "UUID">? ORDER BY "UUID" LIMIT 256`,[portCursor]);
+    journal.transaction(()=>{
+        for(const p of ports){
+            if(!/^[a-f0-9]{64}$/.test(p.actor) || !/^[\w-]{1,128}$/.test(p.uuid))continue;
+            if(Number(p.hidden) || Number(p.votes)<=-2)journal.observe('unport',p.actor,{uuid:p.uuid});
+            else if(/^BV[0-9A-Za-z]{10}$/.test(p.video) && /^[A-Za-z0-9_-]{11}$/.test(p.youtube) && /^\d{0,32}$/.test(p.cid??'')){
+                journal.observe('port',p.actor,{uuid:p.uuid,video:p.video,youtube:p.youtube,cid:String(p.cid??''),votes:Number(p.votes)});
+            }
+        }
+        journal.set('portsCursor',ports.length===256?ports[ports.length-1].uuid:'');
+    });
     const nameCursor=journal.setting('namesCursor')||'';
     const names=await db.prepare('all',`SELECT "userID" AS actor,"userName" AS name FROM public."userNames" WHERE "userID">? ORDER BY "userID" LIMIT 96`,[nameCursor]);
     journal.transaction(()=>{for(const n of names)if(/^[a-f0-9]{64}$/.test(n.actor)&&typeof n.name==='string'&&n.name.length<=128)journal.observe('name',n.actor,{name:n.name});journal.set('namesCursor',names.length===96?names[names.length-1].actor:'');});
@@ -57,5 +70,8 @@ async function scan(journal:Journal) {
 export function installFederation(router:Router) {
     if(!process.env.BSB_FEDERATION_ORIGIN)return ()=>{};
     const {install}=require(join(process.cwd(),'federation/http.cjs'));
-    return install(router,{url:process.env.BSB_FEDERATION_ORIGIN,dir:process.env.BSB_FEDERATION_DIR||'./federation-state',adminToken:process.env.BSB_FEDERATION_ADMIN_TOKEN,minLength:config.minUserIDLength,legacy:getHashCache,localBan:isUserBanned,scan});
+    const url = process.env.BSB_FEDERATION_ORIGIN;
+    const localOnly = config.mode === 'development' && /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(url);
+    const categoryActions = Object.fromEntries(getCategoryNames().map(name => [name, getCategoryDefinition(name).actions]));
+    return install(router,{url,localOnly,categoryActions,dir:process.env.BSB_FEDERATION_DIR||'./federation-state',adminToken:process.env.BSB_FEDERATION_ADMIN_TOKEN,minLength:config.minUserIDLength,legacy:getHashCache,localBan:isUserBanned,scan});
 }

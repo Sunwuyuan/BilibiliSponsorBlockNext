@@ -1,3 +1,4 @@
+import { sendList } from "../utils/listResponse";
 import { Request, Response } from "express";
 import { getEtag } from "../middleware/etag";
 import { queryVideoLabelsByHash } from "../service/segment/videoLabels";
@@ -31,5 +32,5 @@ export async function getVideoLabelsByHash(req: Request, res: Response): Promise
         .then((etag) => res.set("ETag", etag))
         .catch(/* istanbul ignore next */ (): any => null);
     setSegmentCacheHeaders(res, hashPrefix);
-    return res.status(200).json(output);
+    return sendList(req, res, output);
 }

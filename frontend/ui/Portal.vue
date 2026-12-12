@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { mdiArrowRight, mdiDownload } from '@mdi/js'
 const { p } = defineProps({ p: Object })
+const emit = defineEmits(['navigate'])
 const repo = 'https://github.com/Sunwuyuan/BilibiliSponsorBlockNext'
 const release = repo + '/releases/download/client-v0.18.0.2/'
 const metrics = [
@@ -62,7 +63,7 @@ function choose(key) {
                 </thead>
                 <tbody>
                     <tr v-for="([name, count, minutes, views], i) in p.leaders" :key="i">
-                        <td>{{ i + 1 }}</td>
+                        <td>{{ i + (p.start || 1) }}</td>
                         <td class="name" :title="name">{{ name }}</td>
                         <td>{{ fmt(count) }}</td>
                         <td>{{ fmt(minutes) }}</td>
@@ -76,7 +77,7 @@ function choose(key) {
             <p class="lede">
                 已覆盖 {{ fmt(p.summary.coveredVideos) }} 个视频。过去 30 天，共有 {{ fmt(p.summary.mau30) }} 位用户贡献标注。
             </p>
-            <h2>近 30 天的标注</h2>
+            <h2>每日标注</h2>
             <v-table
                 ><thead>
                     <tr>
@@ -96,6 +97,7 @@ function choose(key) {
                 </tbody></v-table
             ></template
         >
+        <v-pagination v-if="p.pages > 1" :length="p.pages" :model-value="p.number" @update:model-value="n => emit('navigate', '?page='+n)" />
         <template v-if="p.kind === 'install'"
             ><h1>安装空降助手</h1>
             <p class="lede">选择浏览器，下载对应的扩展包。安装后刷新 B 站视频页即可使用。</p>

@@ -54,7 +54,7 @@ export function getErrorMessage(statusCode: number, responseText: string): strin
             ? "\n\n" + responseText
             : "";
     // display response body for 4xx
-    if ([400, 409, 0].includes(statusCode)) {
+    if ([400, 403, 409, 0].includes(statusCode)) {
         return (
             chrome.i18n.getMessage(statusCode + "") + " " + chrome.i18n.getMessage("errorCode") + statusCode + postFix
         );

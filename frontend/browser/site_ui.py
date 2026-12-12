@@ -17,8 +17,8 @@ def page(request, kind, status=200, **data):
     return response
 
 
-def simple(request):
-    return page(request, request.resolver_match.url_name)
+def simple(request, **params):
+    return page(request, request.resolver_match.url_name, **params)
 
 
 def segment(record, names, vips):
@@ -44,8 +44,8 @@ class BrowserPage:
             users.add(target.user_id)
         names = dict(Username.objects.filter(userid__in=users).values_list('userid', 'username'))
         vips = set(Vipuser.objects.filter(userid__in=users).values_list('userid', flat=True))
-        fields = ('videoid', 'userid', 'username', 'updated', 'submissions', 'ignored', 'hidden',
-                  'user_submissions', 'user_ignored', 'percent_ignored', 'user_hidden', 'views',
+        fields = ('videoid', 'userid', 'username', 'updated', 'submissions', 'ignored', 'hidden', 'youtube_bindings', 'binding_page', 'binding_pages',
+                  'account_search', 'user_submissions', 'user_ignored', 'percent_ignored', 'user_hidden', 'views',
                   'ignored_views', 'percent_ignored_views', 'vip', 'has_vip_users', 'unique_userids', 'start')
         details = {key: context[key] for key in fields if key in context}
         locks = [(action, category_label(lock.category), lock.reason) for action in ('skip', 'full', 'mute')

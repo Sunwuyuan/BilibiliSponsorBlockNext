@@ -1,3 +1,4 @@
+import { sendList } from "../utils/listResponse";
 import { db } from "../databases/databases";
 import { Logger } from "../utils/logger";
 import { Request, Response } from "express";
@@ -71,7 +72,7 @@ export async function getLockReason(req: Request, res: Response): Promise<Respon
             }
         }
 
-        return res.send(results);
+        return sendList(req, res, results);
     } catch (err) /* istanbul ignore next */ {
         Logger.error(err as string);
         return res.sendStatus(500);

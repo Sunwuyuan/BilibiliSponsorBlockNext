@@ -1,5 +1,6 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
+import RecordLink from './RecordLink.vue'
 import { mdiContentCopy, mdiArrowLeft, mdiMagnify, mdiSort, mdiPlay } from '@mdi/js'
 const { p } = defineProps({ p: Object })
 const emit = defineEmits(['navigate', 'notice'])
@@ -23,8 +24,8 @@ const labels = {
 const actions = { skip: '跳过', mute: '静音', full: '全片标签', poi: '精彩时刻', chapter: '章节' }
 const entities = ['videoid', 'username', 'userid', 'uuid']
 const path = (key, val) => `/${key === 'videoid' ? 'video' : key}/${encodeURIComponent(val)}/`
-const searchType = ref('videoid'),
-    query = ref(''),
+const searchType = ref(p.account_search ? 'username' : 'videoid'),
+    query = ref(p.account_search?.name || ''),
     player = ref(false)
 function search() {
     if (query.value.trim()) emit('navigate', '/browser/?' + new URLSearchParams({ [searchType.value]: query.value.trim() }))
@@ -74,10 +75,10 @@ const cell = (r, k) => (k === 'actiontype' ? actions[r[k]] || r[k] : ['hidden', 
 </script>
 <template>
     <v-sheet color="transparent">
-        <v-btn v-if="p.kind !== 'index'" variant="text" size="small" class="mb-4" href="/browser/" :prepend-icon="mdiArrowLeft"
+        <v-btn v-if="!['index','userid'].includes(p.kind)" variant="text" size="small" class="mb-4" href="/browser/" :prepend-icon="mdiArrowLeft"
             >片段浏览器</v-btn
         >
-        <h1>{{ title }}</h1>
+        <h1 v-if="p.kind!=='userid'">{{ title }}</h1>
         <template v-if="p.kind === 'index'"
             ><p class="lede">查找视频里的标注，或按贡献者和片段编号检索。</p>
             <v-form class="search" @submit.prevent="search"
@@ -93,6 +94,11 @@ const cell = (r, k) => (k === 'actiontype' ? actions[r[k]] || r[k] : ['hidden', 
                 /><v-btn type="submit" color="primary" size="large" :prepend-icon="mdiMagnify">检索</v-btn></v-form
             ></template
         >
+        <section v-if="p.account_search" class="my-4"><h2>匹配的账户</h2>
+            <v-list v-if="p.account_search.ids.length"><v-list-item v-for="uid in p.account_search.ids" :key="uid" :href="path('userid',uid)" :title="p.account_search.name" :subtitle="uid" /></v-list>
+            <p v-else>没有使用该用户名的账户。</p>
+            <v-pagination v-if="p.account_search.pages>1" :length="p.account_search.pages" :model-value="p.account_search.number" @update:model-value="n=>emit('navigate',change('matches',n))" />
+        </section>
         <template v-if="p.target"
             ><div class="identifier">
                 {{ p.target.uuid }}
@@ -125,18 +131,19 @@ const cell = (r, k) => (k === 'actiontype' ? actions[r[k]] || r[k] : ['hidden', 
                 ><v-responsive v-if="player" :aspect-ratio="16 / 9" max-width="840" class="mt-4"
                     ><iframe :src="playerUrl" title="哔哩哔哩视频播放器" allowfullscreen /></v-responsive></v-expand-transition
         ></template>
+        <section v-if="p.youtube_bindings?.length" class="my-4"><h2>YouTube 搬运关联</h2>
+            <div v-for="b in p.youtube_bindings" :key="b.uuid">
+                <RecordLink :value="b.youtube" :label="b.youtube" :href="'https://www.youtube.com/watch?v='+encodeURIComponent(b.youtube)" @notice="emit('notice',$event)" />
+                <RecordLink :value="b.uuid" label="关联 UUID" @notice="emit('notice',$event)" />
+                <span v-if="b.cid">CID {{ b.cid }} · </span>{{ b.votes }} 票
+            </div>
+            <v-pagination v-if="p.binding_pages>1" :length="p.binding_pages" :model-value="p.binding_page" @update:model-value="n=>emit('navigate',change('bindings',n))"/>
+        </section>
         <template v-if="p.user_submissions != null"
-            ><h2 class="mt-8">贡献记录{{ p.vip || p.has_vip_users ? ' · VIP' : '' }}</h2>
-            <p v-if="p.userid" class="identifier">
-                {{ p.userid }} <v-btn variant="text" size="small" :icon="mdiContentCopy" aria-label="复制公开 ID" @click="copy(p.userid)" />
-            </p>
-            <v-btn v-if="p.username && p.kind !== 'username'" variant="text" :href="path('username', p.username)">{{ p.username }}</v-btn>
+            ><h2 class="mt-8">贡献记录{{ p.vip ? ' · VIP' : '' }}</h2>
             <p>提交 {{ p.user_submissions }} · 忽略 {{ p.user_ignored }}（{{ p.percent_ignored }}%） · 隐藏 {{ p.user_hidden }}</p>
             <p>观看 {{ p.views || 0 }} · 忽略片段观看 {{ p.ignored_views }}（{{ p.percent_ignored_views }}%）</p>
-            <v-list v-if="p.unique_userids?.length"
-                ><v-list-subheader>关联公开 ID（{{ p.unique_userids.length }}）</v-list-subheader
-                ><v-list-item v-for="id in p.unique_userids" :key="id" :href="path('userid', id)" :title="id" /></v-list
-            ><v-alert v-for="w in p.warnings" :key="w" type="warning" class="mt-3">{{ w }}</v-alert></template
+            <v-alert v-for="w in p.warnings" :key="w" type="warning" class="mt-3">{{ w }}</v-alert></template
         >
         <div class="section-head">
             <h2>{{ p.kind === 'index' ? '最近提交' : '片段列表' }}</h2>
@@ -195,7 +202,7 @@ const cell = (r, k) => (k === 'actiontype' ? actions[r[k]] || r[k] : ['hidden', 
                 <tr v-for="r in p.records" :key="r.uuid">
                     <td v-for="k in tableCols" :key="k" :title="k === 'category' ? r.description : undefined">
                         <template v-if="entities.includes(k) && r[k]"
-                            ><v-btn variant="text" size="small" :href="path(k, r[k])" :title="r[k]">{{ short(r[k]) }}</v-btn
+                            ><v-btn variant="text" size="small" :href="k==='username' ? path('userid',r.userid) : path(k,r[k])" :title="r[k]">{{ short(r[k]) }}</v-btn
                             ><v-btn
                                 variant="text"
                                 size="x-small"

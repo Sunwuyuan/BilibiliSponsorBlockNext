@@ -842,6 +842,17 @@
 					<div class="small-description">__MSG_whatEnableTestingServer__</div>
 				</div>
 
+				<section aria-labelledby="account-key-heading">
+						<h3 id="account-key-heading">__MSG_accountKeyTitle__</h3>
+						<p class="small-description">__MSG_accountKeyHelp__</p>
+						<label for="account-seed">__MSG_accountSeedLabel__</label>
+						<input class="option-text-box" type="password" id="account-seed" autocomplete="off" spellcheck="false" />
+						<button type="button" class="option-button" id="verify-account-key">__MSG_accountVerify__</button>
+						<button type="button" class="server-node-action" id="use-legacy-account">__MSG_accountUseLegacy__</button>
+						<a id="account-profile" target="_blank" rel="noopener noreferrer">__MSG_accountProfile__</a>
+						<p id="account-key-status" role="status" style="overflow-wrap:anywhere"></p>
+					</section>
+
 				<div class="server-settings section" data-dependent-on="testingServer" data-dependent-on-inverted="true">
 					<h3>__MSG_serverNodeStatus__</h3>
 

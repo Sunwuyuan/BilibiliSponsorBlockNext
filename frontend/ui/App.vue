@@ -1,9 +1,13 @@
 <script setup>
-import { computed, nextTick, ref, watchEffect } from 'vue'
+import { computed, nextTick, ref, shallowRef, watchEffect } from 'vue'
 import Portal from './Portal.vue'
 import Browser from './Browser.vue'
+import FederationAdmin from './FederationAdmin.vue'
 import Federation from './Federation.vue'
+import AccountMigration from './AccountMigration.vue'
 
+const migrationOpen = ref(false)
+const verified = shallowRef(null)
 const page = ref(JSON.parse(document.getElementById('site-data').textContent))
 const locationKey = ref(location.href)
 const pathname = computed(() => new URL(locationKey.value).pathname)
@@ -16,12 +20,12 @@ const nav = [
     ['片段浏览器', '/browser/'],
     ['排行榜', '/stats/'],
     ['社区数据', '/stats/overview/'],
-    ['联邦账户', '/federation/'],
+    ['贡献者账户', '/federation/'],
     ['安装', '/install/'],
     ['支持', '/donate/'],
 ]
 const titles = {
-    federation: '联邦账户', federationAdmin:'联邦管理',
+    pubkey: '公钥账户', federation: '贡献者账户', federationAdmin:'联邦管理',
     home: '首页',
     index: '片段浏览器',
     video: '视频',
@@ -42,7 +46,11 @@ function notify(text) {
     message.value = text
     toast.value = true
 }
-async function navigate(href, restore = false) {
+function migrated(account) {
+    verified.value = account
+    navigate('/pubkey/' + account.pair.key + '/', false, true)
+}
+async function navigate(href, restore = false, replace = false) {
     pending?.abort()
     const controller = new AbortController()
     pending = controller
@@ -57,7 +65,8 @@ async function navigate(href, restore = false) {
         if (controller.signal.aborted) return
         const dest = new URL(response.url)
         dest.hash = url.hash
-        if (!restore) history.pushState(null, '', dest)
+        if (replace) history.replaceState(null, '', dest)
+        else if (!restore) history.pushState(null, '', dest)
         page.value = data
         locationKey.value = dest.href
         await nextTick()
@@ -106,10 +115,12 @@ window.addEventListener('popstate', () => navigate(location.href, true))
         <v-main
             ><v-container class="site-width content" :aria-busy="busy"
                 ><v-fade-transition appear mode="out-in"
-                    ><Federation v-if="['federation','federationAdmin'].includes(page.kind)" :key="locationKey" :admin="page.kind==='federationAdmin'"/><Browser v-else-if="page.records" :key="locationKey" :p="page" @navigate="navigate" @notice="notify" /><Portal
+                    ><FederationAdmin v-if="page.kind==='federationAdmin'" @notice="notify" /><Federation v-else-if="['userid','pubkey','federation'].includes(page.kind)" :key="locationKey" :verified="verified" @migrate="migrationOpen=true" v-slot="{contributor}" :public-key="page.publicKey" :account="page.userid" :username="page.username" :categories="page.categories" @navigate="navigate" @notice="notify">
+                        <Browser v-if="page.kind==='userid' || contributor" :p="contributor || page" @navigate="navigate" @notice="notify" />
+                    </Federation><Browser v-else-if="page.records" :key="locationKey" :p="page" @navigate="navigate" @notice="notify" /><Portal
                         v-else
                         :key="locationKey"
-                        :p="page" /></v-fade-transition></v-container
+                        :p="page" @navigate="navigate" /></v-fade-transition></v-container
         ></v-main>
         <v-footer class="flex-grow-0 pa-0"
             ><v-container class="site-width footer"
@@ -119,6 +130,7 @@ window.addEventListener('popstate', () => navigate(location.href, true))
                 ><v-btn size="small" variant="text" href="/api/ready">服务状态</v-btn></v-container
             ></v-footer
         >
+        <AccountMigration v-if="migrationOpen" @close="migrationOpen=false" @verified="migrated" @notice="notify" />
         <v-snackbar v-model="toast" :timeout="2400">{{ message }}</v-snackbar>
     </v-app>
 </template>

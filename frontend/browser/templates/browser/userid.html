@@ -12,7 +12,7 @@
                 <span class="hero-icon">👤</span>
                 <span>用户名</span>
                 {% if username %}
-                    <a href="/username/{{ username|urlencode }}/">{{ username }}</a>
+                    {{ username }}
                 {% else %}
                     <span>—</span>
                 {% endif %}

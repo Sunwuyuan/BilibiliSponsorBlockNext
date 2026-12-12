@@ -44,6 +44,18 @@ class StatsCompatibilityApiTests(SimpleTestCase):
             with self.subTest(path=path):
                 self.assertEqual(self.client.get(path).status_code, 400)
 
+    @patch('browser.stats_api._cached_database_result')
+    def test_ranking_page_keeps_parallel_columns_and_category_legend(self, cached):
+        cached.return_value = {'userNames': ['one', 'two'], 'categoryStats': [[1, 0], [0, 2]], 'categoryIds': ['a', 'b']}
+        route = '/api/getTopUsers?sortType=2&categoryStats=true'
+        data = self.client.get(route + '&page=2&pageSize=1').json()
+        self.assertEqual(data['userNames'], ['two'])
+        self.assertEqual(data['categoryStats'], [[0, 2]])
+        self.assertEqual(data['categoryIds'], ['a', 'b'])
+        self.assertEqual(data['pagination']['total'], 2)
+        self.assertEqual(self.client.get(route + '&pageSize=101').status_code, 400)
+        self.assertEqual(self.client.get(route).json(), cached.return_value)
+
     @patch('browser.stats_api._source_version', return_value='days-version')
     @patch('browser.stats_api.connection')
     def test_days_saved_preserves_legacy_filter_and_caches_result(self, connection, _version):

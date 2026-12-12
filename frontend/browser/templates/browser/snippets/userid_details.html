@@ -1,7 +1,7 @@
 <div class="user-stats user-stats--zh">
     <div class="user-stat-tile">
         <div class="user-stat-label">用户名</div>
-        <div class="user-stat-value">{% if username %}<a href="/username/{{ username|urlencode }}/">{{ username }}</a>{% else %}—{% endif %}{% if vip %}<span title="该用户为 VIP" class="badge bg-secondary ms-1">👑</span>{% endif %}</div>
+        <div class="user-stat-value">{% if username %}{{ username }}{% else %}—{% endif %}{% if vip %}<span title="该用户为 VIP" class="badge bg-secondary ms-1">👑</span>{% endif %}</div>
     </div>
     <div class="user-stat-tile">
         <div class="user-stat-label">提交数量</div>

@@ -18,7 +18,7 @@ import { acquireLock } from "../service/redis/redisLock";
 export async function voteOnPortVideo(req: Request, res: Response): Promise<Response> {
     const UUID = req.body.UUID as portVideoUUID;
     const bvID = req.body.bvID as VideoID;
-    const paramUserID = req.body.userID as UserID;
+    const paramUserID = res.locals.federationUser || req.body.userID as UserID;
     const type = req.body.type !== undefined ? parseInt(req.body.type as string) : undefined;
     const ip = getIP(req);
 
@@ -39,7 +39,7 @@ export async function voteOnPortVideo(req: Request, res: Response): Promise<Resp
     }
 
     // vote logic
-    const result = await vote(UUID, bvID, paramUserID, type, ip);
+    const result = await vote(UUID, bvID, paramUserID, type, ip, res.locals.federationUser);
 
     // return response
     lock.unlock();
@@ -62,9 +62,10 @@ export async function vote(
     bvID: VideoID,
     paramUserID: UserID,
     type: VoteType,
-    ip: IPAddress
+    ip: IPAddress,
+    verifiedUserID?: HashedUserID
 ): Promise<{ status: number; message?: string; json?: string }> {
-    const userID = (await getHashCache(paramUserID)) as HashedUserID;
+    const userID = verifiedUserID || (await getHashCache(paramUserID)) as HashedUserID;
     const hashedIP = await getHashedIP(ip);
     const isVip = await isUserVIP(userID);
     const isTempVIP = await isUserTempVIP(userID, bvID);

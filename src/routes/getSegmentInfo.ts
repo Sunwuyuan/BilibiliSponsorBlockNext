@@ -1,3 +1,4 @@
+import { sendList } from "../utils/listResponse";
 import { Request, Response } from "express";
 import { db } from "../databases/databases";
 import { DBSegment, SegmentUUID } from "../types/segments.model";
@@ -52,7 +53,7 @@ async function handleGetSegmentInfo(req: Request, res: Response): Promise<DBSegm
 
 async function endpoint(req: Request, res: Response): Promise<Response> {
     try {
-        if (hasUnknownFields(req.query, ["UUID", "UUIDs"])) {
+        if (hasUnknownFields(req.query, ["UUID", "UUIDs", "page", "pageSize"])) {
             return res.status(400).send("Unknown query parameter.");
         }
         const DBSegments = await handleGetSegmentInfo(req, res);
@@ -60,7 +61,7 @@ async function endpoint(req: Request, res: Response): Promise<Response> {
         // If false, res.send has already been called
         if (DBSegments) {
             //send result
-            return res.send(DBSegments);
+            return sendList(req, res, DBSegments);
         }
     } catch (err) {
         if (err instanceof SyntaxError) { // catch JSON.parse error

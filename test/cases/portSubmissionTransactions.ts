@@ -83,7 +83,7 @@ describe("port submission failure handling", function() {
     it("does not bind an empty segment list when the upstream duration is unavailable", async () => {
         upstream.resolves([]);
         (YouTubeAPI.getYoutubeVideoDuration as sinon.SinonStub).resolves(0);
-        assert.strictEqual((await post()).status, 500);
+        assert.strictEqual((await post()).status, 502);
         assert.deepStrictEqual(await counts(), [0, 0, 0, 0]);
     });
 

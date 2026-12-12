@@ -1,3 +1,4 @@
+import { sendList } from "../utils/listResponse";
 import { Request, Response } from "express";
 import {
     getPortVideoByBvIDCached,
@@ -51,9 +52,10 @@ export async function updateSegmentsFromSB(portVideo: PortVideoDB) {
     const cid = portVideo.cid;
     const ytbID = portVideo.ytbID;
     const [ytbSegments, biliVideoDetail] = await Promise.all([getYoutubeSegments(ytbID), getVideoDetails(bvID, true)]);
+    if (!Array.isArray(ytbSegments)) return;
     // get ytb video duration
     let apiYtbDuration = 0 as VideoDuration;
-    if (ytbSegments && ytbSegments.length > 0) {
+    if (ytbSegments.length > 0) {
         apiYtbDuration = average(ytbSegments.filter((s) => s.videoDuration > 0).map((s) => s.videoDuration)) as VideoDuration;
         Logger.info(`Retrieved ${ytbSegments.length} segments from SB server. Average video duration: ${apiYtbDuration}s`);
     }
@@ -204,5 +206,5 @@ export async function getPortVideoByHash(req: Request, res: Response): Promise<R
     // get data and cache in redis
     const portVideoInfo: PortVideoInterface[] = await getPortVideoByHashPrefixCached(hashPrefix);
 
-    return res.json(portVideoInfo);
+    return sendList(req, res, portVideoInfo);
 }

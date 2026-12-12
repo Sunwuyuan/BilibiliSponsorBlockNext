@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-from django.urls import path
+from django.urls import path, re_path
 from django.views.generic import TemplateView
 
 from . import views
@@ -13,6 +13,7 @@ urlpatterns = [
     path('stats/', portal.ranking, name='ranking'),
     path('stats/overview/', portal.overview, name='overview'),
     path('federation/', simple, name='federation'),
+    re_path(r'^admin/?$', simple, name='federationAdmin'),
     path('federation/admin/', simple, name='federationAdmin'),
     path('install/', simple, name='install'),
     path('privacy/', TemplateView.as_view(template_name='privacy.html'), name='privacy'),
@@ -28,6 +29,7 @@ urlpatterns = [
     path('stats/api/days-saved', stats_api.get_days_saved_formatted, name='stats_days_saved'),
     path('video/<videoid>/', views.FilteredVideoListView.as_view(), name='video'),
     path('userid/<userid>/', views.FilteredUserIDListView.as_view(), name='userid'),
-    path('username/<path:username>/', views.FilteredUsernameListView.as_view(), name='username'),
+    re_path(r'^pubkey/(?P<publicKey>[0-9a-f]{64})/$', simple, name='pubkey'),
+    path('username/<path:username>/', views.legacy_username, name='username'),
     path('uuid/<uuid>/', views.FilteredUUIDListView.as_view(), name='uuid'),
 ]

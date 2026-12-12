@@ -1,4 +1,20 @@
 {
+    "accountKeyTitle": {"message": "帳戶公鑰"},
+    "accountKeyHelp": {"message": "從帳戶遷移頁複製私鑰並在此匯入。私鑰儲存在此瀏覽器。可在下方修改首選伺服器，再點擊驗證。投稿、投票和改名將提交至已驗證的伺服器。"},
+    "accountSeedLabel": {"message": "私鑰（64 位十六進位）"},
+    "accountVerify": {"message": "驗證並使用"},
+    "accountUseLegacy": {"message": "切換回舊帳戶"},
+    "accountProfile": {"message": "開啟帳戶頁"},
+    "accountLegacyActive": {"message": "正在使用舊帳戶"},
+    "accountVerified": {"message": "已驗證公鑰"},
+    "accountVerifyServer": {"message": "請在擴充功能進階設定中驗證目前的伺服器"},
+    "accountSeedInvalid": {"message": "請輸入遷移頁顯示的 64 位十六進位私鑰"},
+    "accountSeedMissing": {"message": "請重新匯入私鑰"},
+    "accountPermission": {"message": "未取得伺服器存取權限"},
+    "accountResponseInvalid": {"message": "伺服器傳回的帳戶資訊無效"},
+    "accountVerifyFailed": {"message": "公鑰驗證失敗"},
+    "accountLegacyOnly": {"message": "此操作需要舊帳戶"},
+
     "submissionUnavailableInPip": {
         "message": "請返回主播放器編輯及提交片段，草稿已保留。"
     },
@@ -382,6 +398,9 @@
     "yourWork": {
         "message": "您的資訊",
         "description": "Used to describe the section that will show you the statistics from your submissions."
+    },
+    "403": {
+        "message": "伺服器已拒絕此次請求。"
     },
     "errorCode": {
         "message": "錯誤代碼： "

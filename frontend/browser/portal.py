@@ -1,4 +1,5 @@
 from django.http import HttpResponseRedirect
+from django.core.paginator import Paginator
 from .site_ui import page
 from django.urls import reverse
 
@@ -20,10 +21,11 @@ def home(request):
 
 
 def ranking(request):
-    return page(request, 'ranking', leaders=leaders(100))
+    result = Paginator(leaders(100), 25).get_page(request.GET.get('page'))
+    return page(request, 'ranking', leaders=list(result), number=result.number, pages=result.paginator.num_pages, start=result.start_index())
 
 
 def overview(request):
     data = read_statistics() or {}
-    return page(request, 'overview', summary=data.get('summary', {}),
-                days=list(reversed(data.get('activity', [])[-30:])))
+    result = Paginator(data.get('activity', [])[::-1], 30).get_page(request.GET.get('page'))
+    return page(request, 'overview', summary=data.get('summary', {}), days=list(result), number=result.number, pages=result.paginator.num_pages)

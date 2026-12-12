@@ -1,3 +1,4 @@
+import { sendList } from "../utils/listResponse";
 import { Request, Response } from "express";
 import { db } from "../databases/databases";
 import { Postgres } from "../databases/Postgres";
@@ -18,5 +19,5 @@ export async function getChapterNames(req: Request, res: Response): Promise<Resp
         GROUP BY s.description
         ORDER BY similarity(s.description, ?) DESC, sum(s.votes) DESC, s.description
         LIMIT 5`, [channelID, description]);
-    return res.status(rows.length ? 200 : 404).json(rows);
+    return rows.length ? sendList(req, res, rows) : res.status(404).json(rows);
 }

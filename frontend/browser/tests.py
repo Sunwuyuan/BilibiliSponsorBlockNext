@@ -3,7 +3,22 @@ from unittest.mock import patch
 
 from django.test import RequestFactory, SimpleTestCase, override_settings
 
-from .views import updated, view_404
+from .views import FilteredSponsortimeListView, updated, view_404
+
+
+class ContributorIdentityTests(SimpleTestCase):
+    @patch('browser.views.updated', return_value='')
+    @patch('browser.views.SingleTableView.get_context_data', return_value={})
+    @patch('browser.views.Username.objects.filter')
+    def test_name_search_keeps_distinct_public_ids(self, names, _context, _updated):
+        ids = ['a' * 64, 'b' * 64]
+        names.return_value.order_by.return_value.values_list.return_value = ids
+        view = FilteredSponsortimeListView()
+        view.setup(RequestFactory().get('/browser/', {'username': 'same'}))
+        result = view.get_context_data()['account_search']
+        names.assert_called_once_with(username='same')
+        self.assertEqual(result['ids'], ids)
+        self.assertRedirects(self.client.get('/username/same/'), '/browser/?username=same', fetch_redirect_response=False)
 
 
 class NotFoundPageTests(SimpleTestCase):

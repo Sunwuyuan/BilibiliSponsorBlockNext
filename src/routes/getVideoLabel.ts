@@ -1,3 +1,4 @@
+import { sendList } from "../utils/listResponse";
 import { Request, Response } from "express";
 import { queryVideoLabelsByVideoID } from "../service/segment/videoLabels";
 import { VideoID, VideoLabel } from "../types/segments.model";
@@ -19,7 +20,8 @@ async function handleGetLabel(req: Request, res: Response): Promise<VideoLabel[]
 async function endpoint(req: Request, res: Response): Promise<Response> {
     try {
         const segments = await handleGetLabel(req, res);
-        return res.send(segments);
+        if (segments === false) return res;
+        return sendList(req, res, segments);
     } catch (err) {
         if (err instanceof SyntaxError) {
             return res.status(400).send("Categories parameter does not match format requirements.");

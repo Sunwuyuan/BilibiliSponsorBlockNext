@@ -1,3 +1,4 @@
+import { sendList } from "../utils/listResponse";
 import { Request, Response } from "express";
 import { getEtag } from "../middleware/etag";
 import { setPrivateSegmentCacheHeaders, setSegmentCacheHeaders } from "../service/cloudflareCache";
@@ -12,6 +13,7 @@ import { parseSkipSegments } from "../utils/parseSkipSegments";
 import { hasUnknownFields } from "../utils/validateRequestFields";
 
 const commonQueryFields = [
+    "page", "pageSize",
     "category",
     "categories",
     "actionType",
@@ -66,13 +68,13 @@ export async function getSkipSegments(req: Request, res: Response): Promise<Resp
 
     const segments = queryResult.videos[videoID]?.segments;
     if (!segments?.length) {
-        return res.send([]);
+        return sendList(req, res, []);
     }
 
     await getEtag("skipSegments", videoID, spec.service)
         .then((etag) => res.set("ETag", etag))
         .catch((): any => null);
-    return res.send(segments);
+    return sendList(req, res, segments);
 }
 
 export async function getSkipSegmentsByHash(req: Request, res: Response): Promise<Response> {
@@ -109,5 +111,5 @@ export async function getSkipSegmentsByHash(req: Request, res: Response): Promis
         videoID,
         segments: data.segments,
     }));
-    return res.json(output);
+    return sendList(req, res, output);
 }

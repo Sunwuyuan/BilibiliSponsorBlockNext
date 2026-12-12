@@ -5,7 +5,7 @@ import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { createPortal } from "react-dom";
 import Config from "../config";
-import { getHash } from "../utils/hash";
+import { currentPublicUserID } from "../requests/user";
 import { shortCategoryName } from "../utils/categoryUtils";
 import { asyncRequestToServer } from "../requests/requests";
 import {
@@ -297,8 +297,8 @@ function App() {
         setError("");
         (async () => {
             await Config.ready;
-            if (!Config.config.userID) throw new Error("还没有贡献身份。请先在视频页使用空降助手，再打开此页。");
-            const publicUserID = await getHash(Config.config.userID);
+            if (!Config.local?.signingAccount && !Config.config.userID) throw new Error("还没有贡献身份。请先在视频页使用空降助手，再打开此页。");
+            const publicUserID = await currentPublicUserID();
             const result = await requestContributionStats(publicUserID, Number(localToday().slice(0, 4)));
             if (active) {
                 setData(result);

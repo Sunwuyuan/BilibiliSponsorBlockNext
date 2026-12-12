@@ -47,6 +47,19 @@ class Lockcategory(models.Model):
         db_table = 'lockCategories'
 
 
+class PortVideo(models.Model):
+    uuid = models.TextField(primary_key=True, db_column='UUID')
+    video = models.TextField(db_column='bvID')
+    youtube = models.TextField(db_column='ytbID')
+    cid = models.TextField()
+    votes = models.IntegerField()
+    hidden = models.IntegerField()
+
+    class Meta:
+        managed = False
+        db_table = 'portVideo'
+
+
 class Sponsortime(models.Model):
     videoid = models.TextField(verbose_name='视频ID', db_column='videoID')
     # cid = models.TextField(verbose_name='CID', db_column='cid')

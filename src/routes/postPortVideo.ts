@@ -41,29 +41,36 @@ const CHECK_PASS: CheckResult = {
 };
 
 export async function postPortVideo(req: Request, res: Response): Promise<Response> {
-    const bvID = req.query.bvID || req.body.bvID;
+    let bvID = req.query.bvID || req.body.bvID;
     const rawCid = req.query.cid ?? req.body.cid;
     if (rawCid !== undefined && (rawCid === null || rawCid === "" || !validateCid(rawCid).pass)) {
         return res.status(400).send("cid有误");
     }
     let cid = rawCid === undefined ? undefined : String(rawCid);
-    const ytbID = req.query.ytbID || req.body.ytbID;
-    const paramUserID = req.query.userID || req.body.userID;
+    let ytbID = req.query.ytbID || req.body.ytbID;
+    const verifiedUserID: HashedUserID | undefined = res.locals.federationUser;
+    const paramUserID = verifiedUserID || req.query.userID || req.body.userID;
     const paramBiliDuration: VideoDuration = (parseFloat(req.query.biliDuration || req.body.biliDuration) || 0) as VideoDuration;
     const rawIP = getIP(req);
-
-    const hashedBvID = getHash(bvID, 1);
 
     if (!paramUserID) {
         return res.status(400).send("No userID provided");
     }
-    const userID: HashedUserID = await getHashCache(paramUserID);
-
+    if (config.mode !== "test") {
+        try {
+            bvID = typeof bvID === "string" && biliID.sanitize(bvID);
+            ytbID = typeof ytbID === "string" && youtubeID.sanitize(ytbID);
+        } catch {
+            return res.status(400).send("视频链接格式有误");
+        }
+    }
     const invalidCheckResult = checkInvalidFields(bvID, ytbID, paramUserID);
     if (!invalidCheckResult.pass) {
         return res.status(invalidCheckResult.errorCode).send(invalidCheckResult.errorMessage);
     }
 
+    const userID: HashedUserID = verifiedUserID || await getHashCache(paramUserID);
+    const hashedBvID = getHash(bvID, 1);
     const lock = await acquireLock(`postPortVideo:${bvID}.${userID}`);
     if (!lock.status) {
         return res.status(429).send("已有正在进行的提交！");
@@ -73,7 +80,7 @@ export async function postPortVideo(req: Request, res: Response): Promise<Respon
         const [ytbSegments, biliVideoDetail] = await Promise.all([getYoutubeSegments(ytbID), getVideoDetails(bvID, true)]);
         if (!biliVideoDetail) {
             return res.status(400).send(`无法获取B站视频信息，请重试。
-如果始终无法提交，您可以前往项目地址反馈：https://github.com/hanydd/BilibiliSponsorBlock/issues/new`);
+如果始终无法提交，您可以前往项目地址反馈：https://github.com/Sunwuyuan/BilibiliSponsorBlockNext/issues/new`);
         }
 
         if (!Array.isArray(ytbSegments)) {
@@ -101,8 +108,7 @@ export async function postPortVideo(req: Request, res: Response): Promise<Respon
         // video duration check
         // we need all three durations to match to proceed
         if (!ytbDuration) {
-            return res.status(500).send(`无法获取YouTube视频信息，请重试。
-如果始终无法提交，您可以前往项目地址反馈：https://github.com/hanydd/BilibiliSponsorBlock/issues/new`);
+            return res.status(502).send("无法读取该 YouTube 视频的公开时长。请确认链接指向可公开播放的视频，稍后重试。");
         }
         // check cid
         if (biliVideoDetail?.page.filter((p) => p.cid == cid).length == 0) {
@@ -112,7 +118,7 @@ export async function postPortVideo(req: Request, res: Response): Promise<Respon
         const apiBiliDuration = biliVideoDetail?.page.filter((p) => p.cid == cid)[0].duration as VideoDuration;
         if (!paramBiliDuration || !apiBiliDuration) {
             return res.status(400).send(`无法获取B站视频信息，请重试。
-如果始终无法提交，您可以前往项目地址反馈：https://github.com/hanydd/BilibiliSponsorBlock/issues/new`);
+如果始终无法提交，您可以前往项目地址反馈：https://github.com/Sunwuyuan/BilibiliSponsorBlockNext/issues/new`);
         }
         if (!durationEquals(paramBiliDuration, apiBiliDuration)) {
             Logger.info(`Submitted bili durations do not match: ${paramBiliDuration}, ${apiBiliDuration}`);
@@ -143,7 +149,7 @@ export async function postPortVideo(req: Request, res: Response): Promise<Respon
                 return res.status(409).send("此YouTube视频已被标记为错误的搬运视频！");
             } else {
                 // duplicated submission count as upvote
-                await votePortVideo(exactMatches[0].UUID, bvID, paramUserID, VoteType.Upvote, rawIP);
+                await votePortVideo(exactMatches[0].UUID, bvID, paramUserID, VoteType.Upvote, rawIP, verifiedUserID);
                 return res.json({
                     bvID: exactMatches[0].bvID,
                     cid: exactMatches[0].cid,
@@ -176,6 +182,7 @@ export async function postPortVideo(req: Request, res: Response): Promise<Respon
             } else {
                 // check ytb duration
                 const activeMatchYtbDuration = await YouTubeAPI.getYoutubeVideoDuration(activeMatch.ytbID);
+                if (!activeMatchYtbDuration) return res.status(502).send("暂时无法核对已有绑定的视频时长，请稍后重试。");
                 if (!durationsAllEqual([activeMatch.ytbDuration, activeMatch.biliDuration, activeMatchYtbDuration])) {
                     uuidToHide.add(activeMatch.UUID);
                     hasActive = false;
@@ -324,20 +331,6 @@ function checkInvalidFields(bvID: string, ytbID: string, paramUserID: string): C
     if (typeof paramUserID !== "string" || paramUserID?.length < minLength) {
         invalidFields.push("userID");
         if (paramUserID?.length < minLength) errors.push(`userID must be at least ${minLength} characters long`);
-    }
-
-    if (config.mode !== "test") {
-        const sanitizedYtbID = youtubeID.validate(ytbID) ? ytbID : youtubeID.sanitize(ytbID);
-        if (!youtubeID.validate(sanitizedYtbID)) {
-            invalidFields.push("ytbID");
-            errors.push("YouTube videoID could not be extracted");
-        }
-
-        const sanitizedBvID = biliID.validate(bvID) ? bvID : biliID.sanitize(bvID);
-        if (!biliID.validate(sanitizedBvID)) {
-            invalidFields.push("bvID");
-            errors.push("Bilibili videoID could not be extracted");
-        }
     }
 
     if (invalidFields.length !== 0) {

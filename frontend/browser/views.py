@@ -3,6 +3,8 @@ import datetime
 from typing import Dict, Any
 import re
 from math import ceil, floor
+from urllib.parse import urlencode
+from django.core.paginator import Paginator
 
 from dateutil.parser import isoparse
 import timeago
@@ -15,9 +17,9 @@ from django_filters.views import FilterView
 from django_tables2.views import SingleTableMixin
 from django_tables2 import SingleTableView
 
-from .models import Config, Username, Lockcategory, Sponsortime, Vipuser, Warnings
-from .tables import SponsortimeTable, VideoTable, UsernameTable, UserIDTable
-from .filters import VideoFilter, UsernameFilter, UserIDFilter
+from .models import Config, Username, Lockcategory, Sponsortime, Vipuser, Warnings, PortVideo
+from .tables import SponsortimeTable, VideoTable, UserIDTable
+from .filters import VideoFilter, UserIDFilter
 
 
 china_tz = datetime.timezone(datetime.timedelta(hours=8))
@@ -88,13 +90,19 @@ class FilteredSponsortimeListView(BrowserPage, SingleTableView):
     table_class = SponsortimeTable
     template_name = 'browser/index.html'
 
-    def get_queryset(self) -> list:
-        qs = Sponsortime.objects.order_by('-timesubmitted')[:10]
-        return list(qs)
+    table_pagination = {'per_page': 25}
+
+    def get_queryset(self) -> QuerySet:
+        return Sponsortime.objects.order_by('-timesubmitted', 'uuid')
 
     def get_context_data(self, **kwargs: Dict[str, Any]) -> Dict[str, Any]:
         context = super().get_context_data(**kwargs)
 
+        name = self.request.GET.get('username')
+        if name:
+            matches = Username.objects.filter(username=name).order_by('userid').values_list('userid', flat=True)
+            result = Paginator(matches, 50).get_page(self.request.GET.get('matches'))
+            context['account_search'] = dict(name=name, ids=list(result), number=result.number, pages=result.paginator.num_pages)
         context['updated'] = updated()
         return context
 
@@ -105,9 +113,6 @@ class FilteredSponsortimeListView(BrowserPage, SingleTableView):
             if not match:
                 raise Http404('无效的视频 ID 或链接')
             return HttpResponseRedirect(reverse('video', args=[match.group(1)]))
-        username = request.GET.get('username')
-        if username:
-            return HttpResponseRedirect(reverse('username', args=[username]))
         userid = request.GET.get('userid')
         if userid:
             return HttpResponseRedirect(reverse('userid', args=[userid]))
@@ -131,6 +136,9 @@ class FilteredVideoListView(BrowserPage, SingleTableMixin, FilterView):
         context = super().get_context_data(**kwargs)
 
         populate_context_video_details(context, self.videoid)
+        bindings = PortVideo.objects.filter(video=self.videoid, hidden=0, votes__gt=-2).order_by('cid', 'uuid').values('uuid', 'youtube', 'cid', 'votes')
+        result = Paginator(bindings, 25).get_page(self.request.GET.get('bindings'))
+        context.update(youtube_bindings=list(result), binding_page=result.number, binding_pages=result.paginator.num_pages)
         context['updated'] = updated()
         return context
 
@@ -139,41 +147,8 @@ class FilteredVideoListView(BrowserPage, SingleTableMixin, FilterView):
     filterset_class = VideoFilter
 
 
-class FilteredUsernameListView(BrowserPage, SingleTableMixin, FilterView):
-    def __init__(self):
-        super().__init__()
-        self.username = None
-
-    def get_queryset(self) -> QuerySet:
-        self.username = self.kwargs['username']
-        query = Sponsortime.objects.filter(user__username=self.username).order_by('-timesubmitted')
-        if not query.exists():
-            raise Http404
-        return query
-
-    def get_context_data(self, **kwargs: Dict[str, Any]) -> Dict[str, Any]:
-        context = super().get_context_data(**kwargs)
-
-        filter_args = {'user__username': self.username}
-
-        context['username'] = self.username
-        context['uniques'] = Username.objects.filter(username=self.username)
-        context['uniques_count'] = context['uniques'].count()
-        unique_userids = list(context['uniques'].values_list('userid', flat=True))
-        context['unique_userids'] = unique_userids
-        context['vip_users_count'] = Vipuser.objects.filter(userid__in=unique_userids).count()
-        context['has_vip_users'] = context['vip_users_count'] > 0
-        if len(unique_userids) == 1:
-            context['single_userid'] = unique_userids[0]
-            context['single_userid_is_vip'] = context['vip_users_count'] == 1
-
-        populate_context(context, filter_args)
-
-        return context
-
-    table_class = UsernameTable
-    template_name = 'browser/username.html'
-    filterset_class = UsernameFilter
+def legacy_username(request, username):
+    return HttpResponseRedirect(reverse('index') + '?' + urlencode({'username': username}))
 
 
 class FilteredUserIDListView(BrowserPage, SingleTableMixin, FilterView):
@@ -184,7 +159,7 @@ class FilteredUserIDListView(BrowserPage, SingleTableMixin, FilterView):
     def get_queryset(self) -> QuerySet:
         self.userid = self.kwargs['userid']
         query = Sponsortime.objects.filter(user=self.userid).order_by('-timesubmitted')
-        if not query.exists():
+        if not re.fullmatch(r'[0-9a-f]{64}|PORT', self.userid) and not query.exists():
             raise Http404
         return query
 

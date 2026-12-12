@@ -1,5 +1,6 @@
 import * as CompileConfig from "../../config.json";
 import Config from "../config";
+import { signedPost, storedSigner } from "./accountKey";
 import { getEffectiveServers } from "../config/serverPreferences";
 import { SERVER_ROUTER_STORAGE_KEY } from "../config/serverConfig";
 import { readResponseText } from "./readResponseText";
@@ -97,5 +98,20 @@ export async function callAPI(
         headers["cache-control"] = "no-cache";
     }
 
+    await Config.ready;
+    const account = Config.local?.signingAccount;
+    if (account && type === "POST" && /^\/api\/(skipSegments|voteOnSponsorTime|setUsername|portVideo|votePort)(?:\?|$)/i.test(endpoint)) {
+        const [server] = await getServerAddresses();
+        if (server !== account.server) return {ok:false, status:409, responseText:chrome.i18n.getMessage("accountVerifyServer")};
+        const url = new URL(server + endpoint);
+        url.searchParams.delete("userID");
+        const body = {...extraRequestData};
+        delete body.userID;
+        const response = await signedPost(url, body, account.key, await storedSigner(account.key), headers);
+        return {ok:response.ok, status:response.status, responseText:await response.text()};
+    }
+    if (account && (extraRequestData?.userID || headers.Authorization || /[?&]userID=/i.test(endpoint))) {
+        return {ok:false, status:403, responseText:chrome.i18n.getMessage("accountLegacyOnly")};
+    }
     return serverRouter.request(type, endpoint, extraRequestData, headers, clientOptions);
 }

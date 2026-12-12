@@ -42,7 +42,7 @@ class SponsortimeTable(tables.Table):
         '<textarea class="form-control" name="Username" readonly>{{ value }}</textarea>'
         '<div class="cell-actions">'
         '<button class="clip" data-value="{{ value }}" title="复制">✂</button>'
-        '<a href="/username/{{ value|urlencode }}/" class="cell-link" title="详情">🔗</a>'
+        '<a href="/userid/{{ record.user_id|urlencode }}/" class="cell-link" title="详情">🔗</a>'
         '</div>'
         '</div>'
         '{% else %}—{% endif %}',
