@@ -2,6 +2,7 @@ import { isCommunityStats } from "./contributions/communityModel";
 import { contributionValidator } from "./contributions/model";
 import "content-scripts-register-polyfill";
 import Config from "./config";
+import { upgradeLegacyAccount } from "./requests/accountCredentials";
 import { reportCidReplacement } from "./requests/background/cidReplacement";
 import { checkSponsorRegexConfigUpdate } from "./requests/background/sponsorRegexConfigUpdate";
 import { callAPI, serverRouter } from "./requests/background-request-proxy";
@@ -22,6 +23,14 @@ const contentScriptRegistrations = {};
 
 setupBackgroundRequestProxy();
 setupTabUpdates(Config);
+
+function upgradeAccount() {
+    void upgradeLegacyAccount().catch(() => console.warn("[BSB] Account migration pending"));
+}
+upgradeAccount();
+Config.configSyncListeners.push(changes => {
+    if (changes.userID || changes.serverPreferences || changes.testingServer) upgradeAccount();
+});
 
 // 后台唤醒不保证持续运行，检查间隔由持久化的时间戳控制。
 void Config.ready
@@ -118,10 +127,11 @@ chrome.runtime.onInstalled.addListener(function () {
     // This let's the config sync to run fully before checking.
     // This is required on Firefox
     setTimeout(async () => {
+        await Config.ready;
         const userID = Config.config.userID;
 
         // If there is no userID, then it is the first install.
-        if (!userID && !Config.local.alreadyInstalled) {
+        if (!userID && !Config.local.signingAccount && !Config.local.alreadyInstalled) {
             //open up the install page
             chrome.tabs.create({ url: chrome.runtime.getURL("/help/index.html") });
 

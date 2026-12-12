@@ -3,9 +3,10 @@ import { generateUserID } from "../../utils/setup";
 import { callAPI } from "../background-request-proxy";
 
 export async function submitVote(type: number, UUID: string, category: string) {
+    await Config.ready;
     let userID = Config.config.userID;
 
-    if (userID == undefined || userID === "undefined") {
+    if (!Config.local.signingAccount && (userID == undefined || userID === "undefined")) {
         //generate one
         userID = generateUserID();
         Config.config.userID = userID;

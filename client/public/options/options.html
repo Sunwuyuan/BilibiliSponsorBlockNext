@@ -716,17 +716,23 @@
 			</div>
 
 			<div id="import" class="option-group hidden">
-				<div data-type="private-text-change" data-sync="userID" data-confirm-message="userIDChangeWarning">
-					<div class="option-button trigger-button">__MSG_changeUserID__</div>
-
-					<div class="small-description">__MSG_whatChangeUserID__</div>
-
-					<div class="option-hidden-section hidden spacing indent">
-						<input class="option-text-box" type="text" />
-
-						<div class="option-button text-change-set inline low-profile">__MSG_setUserID__</div>
-					</div>
-				</div>
+                <details id="account-credentials">
+                    <summary class="option-button">__MSG_accountCredentials__</summary>
+                    <div class="credential-fields spacing">
+                        <p>__MSG_accountBackupHelp__</p>
+                        <label for="credential-seed">__MSG_accountSeedLabel__</label>
+                        <textarea id="credential-seed" rows="2" wrap="soft" autocomplete="off" spellcheck="false"></textarea>
+                        <label for="credential-id">__MSG_accountOptionalID__</label>
+                        <textarea id="credential-id" rows="2" wrap="soft" autocomplete="off" spellcheck="false"></textarea>
+                        <div class="credential-actions">
+                        <button id="credential-export" type="button" class="option-button">__MSG_exportOptionsDownload__</button>
+                        <label class="option-button" for="credential-file">__MSG_exportOptionsUpload__</label>
+                        <input id="credential-file" class="upload-button hidden" type="file" accept="application/json,.json" />
+                        <button id="credential-save" type="button" class="option-button">__MSG_accountVerify__</button>
+                        </div>
+                        <p id="credential-status" role="status"></p>
+                    </div>
+                </details>
 
 				<div data-type="react-UnsubmittedVideosComponent"></div>
 
@@ -842,14 +848,16 @@
 					<div class="small-description">__MSG_whatEnableTestingServer__</div>
 				</div>
 
-				<section aria-labelledby="account-key-heading">
+				<section class="credential-fields" aria-labelledby="account-key-heading">
 						<h3 id="account-key-heading">__MSG_accountKeyTitle__</h3>
 						<p class="small-description">__MSG_accountKeyHelp__</p>
 						<label for="account-seed">__MSG_accountSeedLabel__</label>
 						<input class="option-text-box" type="password" id="account-seed" autocomplete="off" spellcheck="false" />
+						<div class="credential-actions">
 						<button type="button" class="option-button" id="verify-account-key">__MSG_accountVerify__</button>
 						<button type="button" class="server-node-action" id="use-legacy-account">__MSG_accountUseLegacy__</button>
 						<a id="account-profile" target="_blank" rel="noopener noreferrer">__MSG_accountProfile__</a>
+						</div>
 						<p id="account-key-status" role="status" style="overflow-wrap:anywhere"></p>
 					</section>
 

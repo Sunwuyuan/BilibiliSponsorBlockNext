@@ -1,6 +1,13 @@
 {
+    "accountSecureOrigin": {"message": "Use HTTPS or a loopback address to verify credentials."},
+    "accountCredentialMismatch": {"message": "The private key and legacy ID do not match. Check the ID or leave it empty."},
+    "accountCredentials": {"message": "Import / export account credentials"},
+    "accountBackupHelp": {"message": "Download a backup of the current account. To restore, select a backup or enter credentials, then choose Verify and use. Anyone with the private key can use the account."},
+    "accountOptionalID": {"message": "Legacy private user ID (optional)"},
+    "accountCopyKey": {"message": "Copy account public key"},
+
     "accountKeyTitle": {"message": "Account signing key"},
-    "accountKeyHelp": {"message": "Import the private key from account migration. It stays in this browser. Change the preferred server below and verify it to send submissions, votes and name changes there."},
+    "accountKeyHelp": {"message": "Existing legacy accounts upgrade automatically. View credentials in Backup / Restore. After changing servers, verify to continue signing."},
     "accountSeedLabel": {"message": "Private key (64 hex characters)"},
     "accountVerify": {"message": "Verify and use"},
     "accountUseLegacy": {"message": "Switch to legacy account"},

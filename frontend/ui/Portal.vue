@@ -4,7 +4,8 @@ import { mdiArrowRight, mdiDownload } from '@mdi/js'
 const { p } = defineProps({ p: Object })
 const emit = defineEmits(['navigate'])
 const repo = 'https://github.com/Sunwuyuan/BilibiliSponsorBlockNext'
-const release = repo + '/releases/download/client-v0.18.0.2/'
+const store = 'https://chromewebstore.google.com/detail/kafcjihdjkahachlchkgnmpiompjnoid'
+const release = repo + '/releases/latest/download/'
 const metrics = [
     ['贡献用户', 'contributorCount'],
     ['有效片段', 'totalSubmissions'],
@@ -35,8 +36,9 @@ function choose(key) {
             <section class="hero">
                 <h1 class="headline">捍卫生命时间<br />的权利</h1>
                 <p class="lede">社区一起标记 B 站视频中的赞助、片头和互动提醒。空降助手在播放时自动跳过。</p>
-                <v-btn color="primary" size="large" href="/install/" :append-icon="mdiDownload">安装扩展</v-btn>
+                <v-btn color="primary" size="large" :href="store" :append-icon="mdiArrowRight">从 Chrome 应用商店安装</v-btn>
                 <v-btn size="large" variant="text" href="/browser/" :append-icon="mdiArrowRight">浏览片段</v-btn>
+                <div class="mt-3"><v-btn variant="text" size="small" href="/install/#downloads" :prepend-icon="mdiDownload">下载 Chrome、Edge 或 Firefox 扩展包</v-btn></div>
             </section>
             <v-divider /><v-row class="metrics"
                 ><v-col v-for="[label, key] in metrics" :key="key" cols="6" md="3"
@@ -100,6 +102,8 @@ function choose(key) {
         <v-pagination v-if="p.pages > 1" :length="p.pages" :model-value="p.number" @update:model-value="n => emit('navigate', '?page='+n)" />
         <template v-if="p.kind === 'install'"
             ><h1>安装空降助手</h1>
+            <v-btn color="primary" class="my-4" :href="store" :append-icon="mdiArrowRight">从 Chrome 应用商店安装</v-btn>
+            <h2 id="downloads" class="mt-6">下载扩展文件</h2>
             <p class="lede">选择浏览器，下载对应的扩展包。安装后刷新 B 站视频页即可使用。</p>
             <v-tabs :model-value="tab" color="primary" @update:model-value="choose"
                 ><v-tab v-for="(item, key) in installers" :key="key" :value="key">{{ item[0] }}</v-tab></v-tabs

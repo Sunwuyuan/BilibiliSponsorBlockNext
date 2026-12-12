@@ -4,9 +4,8 @@ import { Spin } from "antd";
 import { MessageInstance } from "antd/es/message/interface";
 import * as React from "react";
 import Config from "../config";
-import { getUserInfo, setUsername } from "../requests/user";
+import { currentPublicUserID, getUserInfo, setUsername } from "../requests/user";
 import { getErrorMessage, getFormattedHours } from "../utils/formating";
-import { currentPublicUserID } from "../requests/user";
 
 interface UserWorkProps {
     messageApi: MessageInstance;
@@ -96,6 +95,8 @@ class UserWork extends React.Component<UserWorkProps, UserWorkState> {
     }
 
     render(): React.ReactNode {
+        const key = Config.local.signingAccount?.key;
+        const copyLabel = chrome.i18n.getMessage(key ? "accountCopyKey" : "copyPublicID");
         return (
             <div className={"sbYourWorkBox"}>
                 <h1 className="sbHeader" style={{ padding: "8px 15px" }}>
@@ -142,14 +143,14 @@ class UserWork extends React.Component<UserWorkProps, UserWorkState> {
                                     </button>
                                     <button
                                         id="copyUserID"
-                                        title={chrome.i18n.getMessage("copyPublicID")}
+                                        title={copyLabel}
                                         onClick={async () =>
-                                            this.props.copyToClipboard(await currentPublicUserID())
+                                            this.props.copyToClipboard(key || await currentPublicUserID())
                                         }
                                     >
                                         <img
                                             src="/icons/clipboard.svg"
-                                            alt={chrome.i18n.getMessage("copyPublicID")}
+                                            alt={copyLabel}
                                             width="16"
                                             height="16"
                                         />

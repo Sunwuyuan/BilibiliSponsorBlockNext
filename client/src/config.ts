@@ -197,6 +197,7 @@ interface SBConfig {
 export type VideoDownvotes = { segments: { uuid: HashedValue; hidden: SponsorHideType }[]; lastAccess: number };
 
 interface SBStorage {
+    legacyAccountSelected: boolean;
     signingAccount: {key: string; user: string; server: string} | null;
     contributionCalendarNewDismissed: boolean;
     officialServers: OfficialServers | null;
@@ -258,6 +259,7 @@ class ConfigClass extends ProtoConfig<SBConfig, SBStorage> {
         chrome.storage.local.set({
             ...this.localDefaults,
             signingAccount: this.local.signingAccount,
+            legacyAccountSelected: this.local.legacyAccountSelected,
         });
     }
 }
@@ -704,6 +706,7 @@ const syncDefaults = {
 
 const localDefaults = {
     signingAccount: null,
+    legacyAccountSelected: false,
     contributionCalendarNewDismissed: false,
     officialServers: null,
     downvotedSegments: {},

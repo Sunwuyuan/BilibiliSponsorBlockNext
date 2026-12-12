@@ -11,7 +11,13 @@ export async function importSeed(seed: string) {
     return {key, privateKey};
 }
 
-export async function storedSigner(key: string, save?: CryptoKey): Promise<CryptoKey> {
+export async function legacySeed(id: string): Promise<string> {
+    const material = await crypto.subtle.importKey("raw", encoder.encode(id), "PBKDF2", false, ["deriveBits"]);
+    return hex(await crypto.subtle.deriveBits({name:"PBKDF2", hash:"SHA-256", iterations:210000,
+        salt:encoder.encode("bsb-federation/legacy-key/v1")}, material, 256));
+}
+
+async function keyStore<T>(mode: IDBTransactionMode, operation: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
         const open = indexedDB.open("bsb-account-keys", 1);
         open.onupgradeneeded = () => open.result.createObjectStore("signers");
@@ -19,18 +25,30 @@ export async function storedSigner(key: string, save?: CryptoKey): Promise<Crypt
         open.onerror = () => reject(open.error);
     });
     try {
-        return await new Promise<CryptoKey>((resolve, reject) => {
-            const tx = db.transaction("signers", save ? "readwrite" : "readonly");
-            const store = tx.objectStore("signers");
-            const op = save ? store.put(save, key) : store.get(key);
-            tx.oncomplete = () => {
-                const signer = save || op.result;
-                if (signer) resolve(signer);
-                else reject(Error(chrome.i18n.getMessage("accountSeedMissing")));
-            };
+        return await new Promise<T>((resolve, reject) => {
+            const tx = db.transaction("signers", mode);
+            const op = operation(tx.objectStore("signers"));
+            tx.oncomplete = () => resolve(op.result);
             tx.onabort = () => reject(tx.error);
         });
     } finally { db.close(); }
+}
+
+export async function storedSigner(key: string): Promise<CryptoKey> {
+    const signer = await keyStore("readonly", store => store.get(key));
+    if (!signer) throw Error(chrome.i18n.getMessage("accountSeedMissing"));
+    return signer;
+}
+
+export function storedSeed(key: string): Promise<string | undefined> {
+    return keyStore("readonly", store => store.get("seed/" + key));
+}
+
+export async function saveSigner(key: string, signer: CryptoKey, seed: string) {
+    await keyStore("readwrite", store => {
+        store.put(seed, "seed/" + key);
+        return store.put(signer, key);
+    });
 }
 
 function canonical(value: unknown): string {

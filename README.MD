@@ -4,7 +4,7 @@
 
 ### 官网与客户端
 
-官网首页参考 [2026-11-07 的原站存档](https://web.archive.org/web/20261107171353/https://www.bsbsb.top/)，提供浏览器安装、项目介绍、统计和贡献排行。数据检索位于 `/browser/`。本站使用自己的发布包、API 和统计数据。[安装说明](https://bsb.wuyuan.dev/install/) · [客户端发布](https://github.com/Sunwuyuan/BilibiliSponsorBlockNext/releases/tag/client-v0.18.0.1)
+官网首页参考 [2026-11-07 的原站存档](https://web.archive.org/web/20261107171353/https://www.bsbsb.top/)，提供浏览器安装、项目介绍、统计和贡献排行。数据检索位于 `/browser/`。本站使用自己的发布包、API 和统计数据。[Chrome 应用商店](https://chromewebstore.google.com/detail/kafcjihdjkahachlchkgnmpiompjnoid) · [离线安装说明](https://bsb.wuyuan.dev/install/#downloads) · [客户端下载](https://github.com/Sunwuyuan/BilibiliSponsorBlockNext/releases/latest)
 
 扩展源码位于 `client/`。使用 Node 22，在该目录执行 `npm ci`、`cp config.json.example config.json` 和 `npm run build:chrome` 或 `npm run build:firefox`。产物位于 `client/dist/`。Chrome 和 Edge 共用 Chromium 包。Firefox 发行包支持临时载入。扩展沿用上游 GPL-3.0 许可。
 

@@ -1,6 +1,13 @@
 {
+    "accountSecureOrigin": {"message": "帳戶憑證驗證需要 HTTPS 或本機偵錯位址。"},
+    "accountCredentialMismatch": {"message": "私鑰與舊私人 ID 不屬於同一帳戶，請核對或留空 ID。"},
+    "accountCredentials": {"message": "匯入 / 匯出帳戶憑證"},
+    "accountBackupHelp": {"message": "下載可備份目前帳戶。還原時可選擇備份檔或填寫憑證，然後點擊「驗證並使用」。持有私鑰的人可以使用此帳戶。"},
+    "accountOptionalID": {"message": "舊私人使用者 ID（選填）"},
+    "accountCopyKey": {"message": "複製帳戶公鑰"},
+
     "accountKeyTitle": {"message": "帳戶公鑰"},
-    "accountKeyHelp": {"message": "從帳戶遷移頁複製私鑰並在此匯入。私鑰儲存在此瀏覽器。可在下方修改首選伺服器，再點擊驗證。投稿、投票和改名將提交至已驗證的伺服器。"},
+    "accountKeyHelp": {"message": "已有舊私人 ID 的帳戶會自動遷移。可在備份/還原頁查看帳戶憑證。更換伺服器後，點擊驗證以繼續使用公鑰簽章。"},
     "accountSeedLabel": {"message": "私鑰（64 位十六進位）"},
     "accountVerify": {"message": "驗證並使用"},
     "accountUseLegacy": {"message": "切換回舊帳戶"},

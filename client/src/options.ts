@@ -3,7 +3,8 @@ import { createRoot } from "react-dom/client";
 
 import * as CompileConfig from "../config.json";
 import Config from "./config";
-import { importSeed, signedPost, storedSigner } from "./requests/accountKey";
+import { accountServer, exportCredentials, restoreCredentials, verifyStoredAccount } from "./requests/accountCredentials";
+import { legacySeed } from "./requests/accountKey";
 import {
     normalizeServerAddress,
     SERVER_ROUTER_STORAGE_KEY,
@@ -27,11 +28,9 @@ import DynamicSponsorRegexManager from "./render/DynamicSponsorRegexManager";
 import { setMessageNotice, showMessage } from "./render/MessageNotice";
 import UnsubmittedVideos from "./render/UnsubmittedVideos";
 import WhitelistManager from "./render/WhitelistManager";
-import { asyncRequestToServer } from "./requests/requests";
 import type { ServerAddressCheckResult, ServerRouterStatus } from "./requests/serverRouter";
 import { CacheStats } from "./types";
 import { waitFor } from "./utils/";
-import { getHash } from "./utils/hash";
 import { localizeHtmlPage } from "./utils/setup";
 import { applyFadeOut, clamp01 } from "./utils/soundFade";
 
@@ -57,6 +56,7 @@ async function init() {
 
     localizeHtmlPage();
     setupAccountKey();
+    setupCredentialBackup();
 
     // setup message component
     setMessageNotice(Config.config.darkMode);
@@ -615,24 +615,6 @@ function activatePrivateTextChange(element: HTMLElement) {
         setTextOption(option, element, textBox.value);
     });
 
-    // See if anything extra must be done
-    switch (option) {
-        case "userID":
-            if (Config.config[option]) {
-                asyncRequestToServer("GET", "/api/userInfo", {
-                    publicUserID: getHash(Config.config[option]),
-                    values: ["warnings", "banned"],
-                }).then((result) => {
-                    const userInfo = JSON.parse(result.responseText);
-                    if (userInfo.warnings > 0 || userInfo.banned) {
-                        setButton.classList.add("hidden");
-                    }
-                });
-            }
-
-            break;
-    }
-
     element.querySelector(".option-hidden-section").classList.remove("hidden");
 }
 
@@ -753,12 +735,12 @@ async function requestServerPermissions(addresses: string[]): Promise<boolean> {
 }
 
 function refreshAccountKey(): void {
-    const server = Config.config.testingServer ? CompileConfig.testingServerAddress : getEffectiveServers().primary;
+    const server = accountServer();
     const account = Config.local.signingAccount;
     const status = document.getElementById("account-key-status");
     const label = !account ? "accountLegacyActive" : account.server === server ? "accountVerified" : "accountVerifyServer";
     status.textContent = [chrome.i18n.getMessage(label), server, account?.key].filter(Boolean).join(" · ");
-    (document.getElementById("use-legacy-account") as HTMLButtonElement).disabled = !account;
+    (document.getElementById("use-legacy-account") as HTMLButtonElement).disabled = !account || !Config.config.userID;
     (document.getElementById("account-profile") as HTMLAnchorElement).href = server + (account ? "/pubkey/" + account.key + "/" : "/federation/");
 }
 
@@ -768,27 +750,80 @@ function setupAccountKey(): void {
     const verify = document.getElementById("verify-account-key") as HTMLButtonElement;
     const status = document.getElementById("account-key-status");
     verify.onclick = async () => {
-        const server = Config.config.testingServer ? CompileConfig.testingServerAddress : getEffectiveServers().primary;
+        const server = accountServer();
         const previous = Config.local.signingAccount;
         verify.disabled = true;
         try {
             if (!await requestServerPermissions([server])) throw Error(chrome.i18n.getMessage("accountPermission"));
-            const pair = input.value.trim() || !previous ? await importSeed(input.value.trim()) : {key:previous.key, privateKey:await storedSigner(previous.key)};
-            const response = await signedPost(new URL(server + "/api/federation/auth"), {}, pair.key, pair.privateKey);
-            if (!response.ok) throw Error("HTTP " + response.status);
-            const {user, key} = await response.json();
-            if (key !== pair.key || typeof user !== "string" || !/^[a-f\d]{64}$/.test(user)) throw Error(chrome.i18n.getMessage("accountResponseInvalid"));
-            await storedSigner(key, pair.privateKey);
-            Config.local.signingAccount = {key, user, server};
+            if (input.value.trim() || !previous) {
+                const seed = input.value.trim().toLowerCase();
+                const id = Config.config.userID;
+                await restoreCredentials(seed, id && await legacySeed(id) === seed ? id : "");
+            } else {
+                await verifyStoredAccount();
+            }
             input.value = "";
             refreshAccountKey();
         } catch (error) { status.textContent = chrome.i18n.getMessage("accountVerifyFailed") + " · " + error.message; }
         finally { verify.disabled = false; }
     };
     document.getElementById("use-legacy-account").onclick = () => {
+        Config.local.legacyAccountSelected = true;
         Config.local.signingAccount = null;
         input.value = "";
         refreshAccountKey();
+    };
+}
+
+function setupCredentialBackup(): void {
+    const panel = document.getElementById("account-credentials") as HTMLDetailsElement;
+    const seed = document.getElementById("credential-seed") as HTMLTextAreaElement;
+    const id = document.getElementById("credential-id") as HTMLTextAreaElement;
+    const file = document.getElementById("credential-file") as HTMLInputElement;
+    const save = document.getElementById("credential-save") as HTMLButtonElement;
+    const status = document.getElementById("credential-status");
+    let revision = 0;
+    panel.addEventListener("input", () => { revision++; });
+    panel.ontoggle = async () => {
+        const opening = ++revision;
+        seed.value = id.value = status.textContent = "";
+        if (!panel.open) return;
+        try {
+            const current = await exportCredentials();
+            if (panel.open && opening === revision) { seed.value = current.privateKey; id.value = current.userID; }
+        } catch (e) { if (opening === revision) status.textContent = e.message; }
+    };
+    document.getElementById("credential-export").onclick = async () => {
+        try {
+            const credentials = await exportCredentials();
+            if (!credentials.privateKey) throw Error(chrome.i18n.getMessage("accountSeedMissing"));
+            const url = URL.createObjectURL(new Blob([JSON.stringify(credentials, null, 2)], {type:"application/json"}));
+            const link = document.createElement("a");
+            link.href = url; link.download = "BSB-account.json"; link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (e) { status.textContent = e.message; }
+    };
+    file.onchange = async () => {
+        try {
+            if (!file.files.length) return;
+            const data = JSON.parse(await file.files[0].text());
+            if (typeof data.privateKey !== "string" || (data.userID != null && typeof data.userID !== "string")) {
+                throw Error(chrome.i18n.getMessage("incorrectlyFormattedOptions"));
+            }
+            seed.value = data.privateKey; id.value = data.userID || ""; status.textContent = "";
+        } catch (e) { status.textContent = e.message; }
+        finally { file.value = ""; }
+    };
+    save.onclick = async () => {
+        save.disabled = true;
+        try {
+            if (!await requestServerPermissions([accountServer()])) throw Error(chrome.i18n.getMessage("accountPermission"));
+            await restoreCredentials(seed.value, id.value);
+            status.textContent = chrome.i18n.getMessage("accountVerified");
+            seed.value = (await exportCredentials()).privateKey;
+            refreshAccountKey();
+        } catch (e) { status.textContent = e.message; }
+        finally { save.disabled = false; }
     };
 }
 

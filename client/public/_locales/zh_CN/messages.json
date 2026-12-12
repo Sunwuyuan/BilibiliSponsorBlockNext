@@ -1,6 +1,13 @@
 {
+    "accountSecureOrigin": {"message": "账户凭据验证需要 HTTPS 或本机调试地址。"},
+    "accountCredentialMismatch": {"message": "私钥与旧私人 ID 不属于同一账户，请核对或留空 ID。"},
+    "accountCredentials": {"message": "导入 / 导出账户凭据"},
+    "accountBackupHelp": {"message": "下载可备份当前账户。恢复时可选择备份文件或填写凭据，然后点击「验证并使用」。持有私钥的人可以使用此账户。"},
+    "accountOptionalID": {"message": "旧私人用户 ID（选填）"},
+    "accountCopyKey": {"message": "复制账户公钥"},
+
     "accountKeyTitle": {"message": "账户公钥"},
-    "accountKeyHelp": {"message": "从账户迁移页复制私钥并在此导入。私钥保存在此浏览器。可在下方修改首选服务器，再点击验证。投稿、投票和改名将提交到已验证的服务器。"},
+    "accountKeyHelp": {"message": "已有旧私人 ID 的账户会自动迁移。可在备份/恢复页查看账户凭据。更换服务器后，点击验证以继续使用公钥签名。"},
     "accountSeedLabel": {"message": "私钥（64 位十六进制）"},
     "accountVerify": {"message": "验证并使用"},
     "accountUseLegacy": {"message": "切换回旧账户"},

@@ -367,6 +367,30 @@ input[type="number"] {
 	width: 300px;
 }
 
+.credential-fields {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 8px;
+	max-width: 68ch;
+	overflow-wrap: anywhere;
+}
+.credential-fields textarea, .credential-fields input.option-text-box {
+	width: 100%;
+	min-width: 0;
+	font-family: monospace;
+}
+.credential-fields textarea {
+	resize: vertical;
+	overflow-wrap: anywhere;
+}
+.credential-actions {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.credential-actions > *, #account-credentials summary { max-width: 100%; }
+
 #advanced > .server-settings.section {
 	margin-top: 40px;
 }
