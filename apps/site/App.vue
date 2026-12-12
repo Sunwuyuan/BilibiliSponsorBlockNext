@@ -2,7 +2,8 @@
 import { apiUrl } from "./api";
 import { computed, nextTick, ref, shallowRef, watchEffect } from "vue";
 import Portal from "./Portal.vue";
-import Browser from "./Browser.vue";
+import Reports from "./Reports.vue";
+import Servers from "./Servers.vue";
 import FederationAdmin from "./FederationAdmin.vue";
 import Federation from "./Federation.vue";
 import AccountMigration from "./AccountMigration.vue";
@@ -12,6 +13,7 @@ const verified = shallowRef(null);
 const page = ref(null);
 const failedUrl = ref("");
 const fixedPages = {
+    "/servers/": "servers",
     "/install/": "install",
     "/donate/": "support",
     "/federation/": "federation",
@@ -21,6 +23,7 @@ const fixedPages = {
 };
 const locationKey = ref(location.href);
 const pathname = computed(() => new URL(locationKey.value).pathname);
+const search = computed(() => new URL(locationKey.value).search);
 const busy = ref(false),
     drawer = ref(false),
     message = ref(""),
@@ -30,11 +33,14 @@ const nav = [
     ["片段浏览器", "/browser/"],
     ["排行榜", "/stats/"],
     ["社区数据", "/stats/overview/"],
+    ["联邦服务器", "/servers/"],
     ["贡献者账户", "/federation/"],
+    ["联邦管理", "/admin"],
     ["安装", "/install/"],
     ["支持", "/donate/"],
 ];
 const titles = {
+    servers: "联邦服务器",
     pubkey: "公钥账户",
     federation: "贡献者账户",
     federationAdmin: "联邦管理",
@@ -145,7 +151,9 @@ navigate(location.href, true);
                 ><v-alert v-if="failedUrl" type="error"
                     >页面数据加载失败。<v-btn @click="navigate(failedUrl, false, failedUrl === location.href)">重试</v-btn></v-alert
                 ><v-fade-transition v-if="page" appear mode="out-in"
-                    ><FederationAdmin v-if="page.kind === 'federationAdmin'" @notice="notify" /><Federation
+                    ><Servers v-if="page.kind === 'servers'" :key="locationKey" /><FederationAdmin
+                        v-else-if="page.kind === 'federationAdmin'"
+                        @notice="notify" /><Federation
                         v-else-if="['userid', 'pubkey', 'federation'].includes(page.kind)"
                         :key="locationKey"
                         :verified="verified"
@@ -158,13 +166,23 @@ navigate(location.href, true);
                         @navigate="navigate"
                         @notice="notify"
                     >
-                        <Browser
+                        <Reports
                             v-if="page.kind === 'userid' || contributor"
                             :p="contributor || page"
+                            :report-path="'/userid/' + (contributor?.userid || page.userid) + '/' + search"
                             @navigate="navigate"
                             @notice="notify"
                         /> </Federation
-                    ><Browser v-else-if="page.records" :key="locationKey" :p="page" @navigate="navigate" @notice="notify" /><Portal
+                    ><Reports
+                        v-else-if="
+                            page.records ||
+                            ['home', 'ranking', 'overview'].includes(page.kind) ||
+                            (page.kind === 'missing' && pathname.startsWith('/uuid/'))
+                        "
+                        :key="locationKey"
+                        :p="page"
+                        @navigate="navigate"
+                        @notice="notify" /><Portal
                         v-else
                         :key="locationKey"
                         :p="page"

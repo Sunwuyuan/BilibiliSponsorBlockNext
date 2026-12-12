@@ -4,6 +4,7 @@ import { computed, ref, onMounted, onBeforeUnmount } from "vue";
 import AccountActions from "./AccountActions.vue";
 import RecordLink from "./RecordLink.vue";
 import FederationRecord from "./FederationRecord.vue";
+import ServerLink from "./ServerLink.vue";
 const props = defineProps({ verified: Object, account: String, username: String, publicKey: String, categories: Object });
 const emit = defineEmits(["navigate", "notice", "migrate"]);
 const accountActions = ref(null),
@@ -100,7 +101,8 @@ onMounted(() => {
         <template v-if="view">
             <h2 class="mt-5">已验证的关联</h2>
             <v-list v-if="view.bindings.length"
-                ><v-list-item v-for="b in view.bindings" :key="b.origin + b.key" :subtitle="b.origin">
+                ><v-list-item v-for="b in view.bindings" :key="b.origin + b.key"
+                    ><ServerLink :origin="b.origin" />
                     <RecordLink
                         :value="b.key"
                         :label="b.key"
@@ -132,7 +134,7 @@ onMounted(() => {
                                 @notice="emit('notice', $event)"
                             />
                         </td>
-                        <td>{{ e.body.origin }} · {{ e.body.seq }}</td>
+                        <td><ServerLink :origin="e.body.origin" /> · {{ e.body.seq }}</td>
                         <td>{{ !e.allowed ? "受限" : e.current ? "当前公开" : "历史记录" }}</td>
                     </tr>
                 </tbody></v-table
@@ -156,7 +158,7 @@ onMounted(() => {
                 <dd>
                     <ul v-if="view?.contributionOrigins?.length">
                         <li v-for="origin in view.contributionOrigins" :key="origin">
-                            <a :href="origin + '/userid/' + (contributor?.userid || account) + '/'">{{ origin }}</a>
+                            <ServerLink :origin="origin" />
                         </li>
                     </ul>
                     <span v-else>{{ view ? "暂无已收录的贡献服务器" : "尚未取得服务器记录" }}</span>

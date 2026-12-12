@@ -1,7 +1,8 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
 import { mdiArrowRight, mdiDownload } from "@mdi/js";
-const { p } = defineProps({ p: Object });
+import ServerLink from "./ServerLink.vue";
+const { p, origin, secondary } = defineProps({ p: Object, origin: String, secondary: Boolean });
 const emit = defineEmits(["navigate"]);
 const repo = "https://github.com/Sunwuyuan/BilibiliSponsorBlockNext";
 const store = "https://chromewebstore.google.com/detail/kafcjihdjkahachlchkgnmpiompjnoid";
@@ -33,7 +34,7 @@ function choose(key) {
 <template>
     <v-sheet color="transparent">
         <template v-if="p.kind === 'home'">
-            <section class="hero">
+            <section v-if="!secondary" class="hero">
                 <h1 class="headline">捍卫生命时间<br />的权利</h1>
                 <p class="lede">社区一起标记 B 站视频中的赞助、片头和互动提醒。空降助手在播放时自动跳过。</p>
                 <v-btn color="primary" size="large" :href="store" :append-icon="mdiArrowRight">从 Chrome 应用商店安装</v-btn>
@@ -51,7 +52,7 @@ function choose(key) {
                 ></v-row
             ><v-btn variant="text" href="/stats/overview/" :append-icon="mdiArrowRight">查看社区数据</v-btn>
         </template>
-        <template v-if="['home', 'ranking'].includes(p.kind)"
+        <template v-if="!secondary && ['home', 'ranking'].includes(p.kind)"
             ><div class="section-head">
                 <component :is="p.kind === 'home' ? 'h2' : 'h1'">贡献排行榜</component
                 ><v-btn v-if="p.kind === 'home'" variant="text" href="/stats/" :append-icon="mdiArrowRight">全部排名</v-btn>
@@ -60,7 +61,8 @@ function choose(key) {
             <v-table
                 ><thead>
                     <tr>
-                        <th>排名</th>
+                        <th>节点内排名</th>
+                        <th v-if="origin">来源服务器</th>
                         <th>贡献者</th>
                         <th>提交片段</th>
                         <th>节省分钟</th>
@@ -68,8 +70,9 @@ function choose(key) {
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="([name, count, minutes, views], i) in p.leaders" :key="i">
-                        <td>{{ i + (p.start || 1) }}</td>
+                    <tr v-for="([name, count, minutes, views, server, rank], i) in p.leaders" :key="i">
+                        <td>{{ rank ?? i + (p.start || 1) }}</td>
+                        <td v-if="origin"><ServerLink :origin="server || origin" /></td>
                         <td class="name" :title="name">{{ name }}</td>
                         <td>{{ fmt(count) }}</td>
                         <td>{{ fmt(minutes) }}</td>
@@ -83,28 +86,32 @@ function choose(key) {
             <p class="lede">
                 已覆盖 {{ fmt(p.summary.coveredVideos) }} 个视频。过去 30 天，共有 {{ fmt(p.summary.mau30) }} 位用户贡献标注。
             </p>
-            <h2>每日标注</h2>
-            <v-table
-                ><thead>
-                    <tr>
-                        <th>日期（北京时间）</th>
-                        <th>贡献人数</th>
-                        <th>提交片段</th>
-                        <th>新增视频</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr v-for="d in p.days" :key="d.date">
-                        <td>{{ d.date }}</td>
-                        <td>{{ fmt(d.dau) }}</td>
-                        <td>{{ fmt(d.dailySubmissions) }}</td>
-                        <td>{{ fmt(d.dailyCoveredVideos) }}</td>
-                    </tr>
-                </tbody></v-table
+            <template v-if="!secondary"
+                ><h2>每日标注</h2>
+                <v-table
+                    ><thead>
+                        <tr>
+                            <th>日期（北京时间）</th>
+                            <th v-if="origin">来源服务器</th>
+                            <th>贡献人数</th>
+                            <th>提交片段</th>
+                            <th>新增视频</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="d in p.days" :key="(d.origin || origin) + d.date">
+                            <td>{{ d.date }}</td>
+                            <td v-if="origin"><ServerLink :origin="d.origin || origin" /></td>
+                            <td>{{ fmt(d.dau) }}</td>
+                            <td>{{ fmt(d.dailySubmissions) }}</td>
+                            <td>{{ fmt(d.dailyCoveredVideos) }}</td>
+                        </tr>
+                    </tbody></v-table
+                ></template
             ></template
         >
         <v-pagination
-            v-if="p.pages > 1"
+            v-if="!secondary && p.pages > 1"
             :length="p.pages"
             :model-value="p.number"
             @update:model-value="(n) => emit('navigate', '?page=' + n)"
@@ -150,7 +157,7 @@ function choose(key) {
             ><v-btn variant="text" href="https://github.com/Lartza/SBbrowser">SBbrowser ↗</v-btn
             ><v-btn variant="text" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">数据许可 ↗</v-btn></template
         >
-        <template v-if="['home', 'support'].includes(p.kind)"
+        <template v-if="!secondary && ['home', 'support'].includes(p.kind)"
             ><h2 class="mt-12">开源与致谢</h2>
             <p>感谢小电视空降助手、SponsorBlock 和贡献标注的社区用户。</p>
             <v-btn variant="text" href="https://github.com/hanydd/BilibiliSponsorBlock">小电视空降助手 ↗</v-btn

@@ -1,6 +1,7 @@
 <script setup>
+import ServerLink from "./ServerLink.vue";
 import { apiUrl } from "./api";
-import { ref } from "vue";
+import { onMounted, onBeforeUnmount, ref } from "vue";
 
 const emit = defineEmits(["notice"]);
 const token = ref(""),
@@ -16,14 +17,28 @@ const actions = { submit: "提交片段和搬运关联", vote: "投票", name: "
 const choices = (labels) => Object.entries(labels).map(([value, title]) => ({ value, title }));
 
 function logout() {
+    refreshController?.abort();
     state.value = null;
     token.value = peer.value = actor.value = error.value = "";
     mode.value = "normal";
     action.value = "submit";
 }
-async function request(path = "", body, updatedPage = {}) {
-    if (busy.value) return;
-    busy.value = true;
+let timer, refreshController;
+onMounted(() => {
+    timer = setInterval(() => {
+        if (state.value && !document.hidden) request("", undefined, {}, true);
+    }, 5000);
+});
+onBeforeUnmount(() => {
+    clearInterval(timer);
+    refreshController?.abort();
+});
+async function request(path = "", body, updatedPage = {}, background = false) {
+    if (busy.value || (background && refreshController)) return;
+    refreshController?.abort();
+    const controller = new AbortController();
+    refreshController = controller;
+    if (!background) busy.value = true;
     error.value = "";
     try {
         const params = new URLSearchParams();
@@ -33,6 +48,7 @@ async function request(path = "", body, updatedPage = {}) {
             method: body ? "POST" : "GET",
             cache: "no-store",
             redirect: "error",
+            signal: controller.signal,
             headers: { Authorization: "Bearer " + token.value.trim(), "Content-Type": "application/json" },
             body: body && JSON.stringify(body),
         });
@@ -42,12 +58,15 @@ async function request(path = "", body, updatedPage = {}) {
         }
         if (res.status === 404) throw Error("本站尚未启用联邦管理接口，请检查 BSB_FEDERATION_ORIGIN。");
         if (!res.ok) throw Error(`管理请求失败（HTTP ${res.status}）`);
-        state.value = await res.json();
-        if (body) emit("notice", "已保存本站策略");
+        const next = await res.json();
+        if (controller.signal.aborted) return;
+        state.value = next;
+        if (body) emit("notice", path === "/sync" ? "已开始拉取联邦事件" : "已保存本站策略");
     } catch (e) {
-        error.value = e.message;
+        if (!controller.signal.aborted) error.value = e.message;
     } finally {
-        busy.value = false;
+        if (refreshController === controller) refreshController = null;
+        if (!background) busy.value = false;
     }
 }
 function savePeer() {
@@ -101,18 +120,43 @@ function editPeer(p) {
                     <tr>
                         <th>节点</th>
                         <th>策略</th>
-                        <th>已同步序号</th>
+                        <th>已拉取 / 对端事件数</th>
+                        <th>最近拉取结束时间</th>
                         <th>状态</th>
                         <th>操作</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr v-for="p in state.peers" :key="p.url">
-                        <td>{{ p.url }}</td>
+                        <td>
+                            <ServerLink v-if="!p.blocked" :origin="p.url" /><template v-else>{{ p.url }}</template>
+                        </td>
                         <td>{{ policies[p.mode] }}</td>
-                        <td>{{ p.height }}</td>
-                        <td>{{ p.blocked ? "已屏蔽" : p.error ? "等待重试" : p.key ? "已验签" : "等待握手" }}</td>
-                        <td><v-btn variant="text" :disabled="busy" @click="editPeer(p)">编辑</v-btn></td>
+                        <td>{{ p.height.toLocaleString() }} / {{ p.remoteHeight?.toLocaleString() ?? "未知" }}</td>
+                        <td>{{ p.lastPull ? new Date(p.lastPull).toLocaleString() : "尚无记录" }}</td>
+                        <td>
+                            {{
+                                p.blocked
+                                    ? "已屏蔽"
+                                    : p.pulling
+                                      ? "正在拉取"
+                                      : p.error
+                                        ? "拉取失败，等待重试"
+                                        : p.remoteHeight == null
+                                          ? "等待握手"
+                                          : p.height < p.remoteHeight
+                                            ? "追赶中"
+                                            : "已追平"
+                            }}<span v-if="p.announceError"> · 节点通告失败</span>
+                        </td>
+                        <td>
+                            <v-btn
+                                variant="text"
+                                :disabled="busy || !state.networkEnabled || p.blocked || p.pulling"
+                                @click="request('/sync', { url: p.url })"
+                                >立即拉取</v-btn
+                            ><v-btn variant="text" :disabled="busy" @click="editPeer(p)">编辑</v-btn>
+                        </td>
                     </tr>
                 </tbody></v-table
             >

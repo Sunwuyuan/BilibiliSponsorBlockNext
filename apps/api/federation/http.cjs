@@ -58,6 +58,51 @@ function install(router, { url, dir, legacy, adminToken, scan, localBan, minLeng
         handler((_req, res) => res.json(j.descriptor())),
     );
     router.get(
+        prefix + "/servers",
+        handler((_req, res) => {
+            const blocked = j.blocked();
+            res.json([
+                { url, local: true, key: j.pub, height: j.last(url).seq, error: j.setting("scanError") || null },
+                ...j
+                    .peers()
+                    .filter((p) => !blocked.has(p.url))
+                    .map((p) => ({
+                        url: p.url,
+                        key: p.key,
+                        height: j.last(p.url).seq,
+                        remoteHeight: j.setting("remoteHeight:" + p.url) ?? null,
+                        lastPull: j.setting("lastPull:" + p.url) || null,
+                        pulling: network?.pulling(p.url) || false,
+                        error: p.error,
+                    })),
+            ]);
+        }),
+    );
+    router.get(
+        prefix + "/report",
+        handler(async (req, res) => {
+            const { server, path } = req.query;
+            check(
+                !localOnly && typeof server === "string" && !j.blocked().has(server) && j.peers().some((p) => p.url === server && p.key),
+                "unknown server",
+            );
+            check(typeof path === "string" && path.length <= 4096 && path.startsWith("/"), "invalid report");
+            const target = new URL(path, server);
+            check(
+                target.origin === server &&
+                    /^\/(?:browser\/?|stats\/?|stats\/overview\/?|(?:userid|uuid|video)\/[\w-]{1,128}\/?)?$/.test(target.pathname),
+                "invalid report path",
+            );
+            const { readPeer } = await import("./transport.mjs");
+            try {
+                const report = await readPeer(server, "/api/site" + target.pathname + target.search);
+                res.json(report);
+            } catch (err) {
+                res.status(err.message === "HTTP 404" ? 404 : 502).json({ error: "report unavailable" });
+            }
+        }),
+    );
+    router.get(
         prefix + "/feed",
         handler((req, res) => {
             const n = Number(req.query.after || 0);
@@ -147,6 +192,7 @@ function install(router, { url, dir, legacy, adminToken, scan, localBan, minLeng
         const { offset, limit } = windowFor("rules", db.prepare("SELECT COUNT(*) AS n FROM denied").get().n);
         return {
             self: url,
+            networkEnabled: !localOnly,
             scanError: j.setting("scanError") || null,
             pagination,
             peers: list("peers", peers).map((p) => ({
@@ -156,6 +202,10 @@ function install(router, { url, dir, legacy, adminToken, scan, localBan, minLeng
                 blocks: JSON.parse(p.blocks),
                 blocked: blocked.has(p.url),
                 height: j.last(p.url).seq,
+                remoteHeight: j.setting("remoteHeight:" + p.url) == null ? null : Number(j.setting("remoteHeight:" + p.url)),
+                lastPull: j.setting("lastPull:" + p.url) || null,
+                pulling: network?.pulling(p.url) || false,
+                announceError: j.setting("announceError:" + p.url) || null,
                 error: p.error,
             })),
             blocked: list("blocked", [...blocked].sort()),
@@ -165,6 +215,16 @@ function install(router, { url, dir, legacy, adminToken, scan, localBan, minLeng
     router.get(
         prefix + "/admin",
         handler((req, res) => res.json(adminState(req))),
+    );
+    router.post(
+        prefix + "/admin/sync",
+        handler((req, res) => {
+            const peer = req.body?.url;
+            if (!network || !j.peers().some((p) => p.url === peer) || j.blocked().has(peer))
+                return res.status(409).json({ error: "peer unavailable for synchronization" });
+            void network.pull(peer);
+            res.status(202).json(adminState(req));
+        }),
     );
     router.post(
         prefix + "/admin/peers",
@@ -205,7 +265,7 @@ function install(router, { url, dir, legacy, adminToken, scan, localBan, minLeng
             return res.status(401).json({ error: "invalid or replayed authentication" });
         }
     });
-    const stopNetwork = localOnly ? () => {} : start(j);
+    const network = localOnly ? null : start(j);
     let busy = false;
     const step = async () => {
         if (busy) return;
@@ -224,7 +284,7 @@ function install(router, { url, dir, legacy, adminToken, scan, localBan, minLeng
     void step();
     return () => {
         clearInterval(timer);
-        stopNetwork();
+        network?.stop();
     };
 }
 module.exports = { install };
