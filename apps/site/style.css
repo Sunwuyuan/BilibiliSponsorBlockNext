@@ -53,8 +53,7 @@ p {
     padding-block: 22px 10px;
 }
 .metrics span,
-.section-head small,
-.footer span {
+.section-head small {
     opacity: 0.74;
 }
 .metrics strong {
@@ -157,11 +156,14 @@ iframe {
 .v-timeline code {
     overflow-wrap: anywhere;
 }
-.v-container.footer {
-    padding-block: 8px 22px;
+.drawer-info {
+    padding: 12px 16px;
+    color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
-.footer span {
-    margin-right: 16px;
+.drawer-info a {
+    color: inherit;
+    line-height: 2;
+    text-underline-offset: 3px;
 }
 @media (max-width: 700px) {
     .search {

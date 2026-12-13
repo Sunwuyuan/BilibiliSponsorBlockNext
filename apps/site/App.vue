@@ -168,6 +168,17 @@ navigate(location.href, true);
                         :aria-current="kinds.includes(page?.kind) ? 'page' : undefined"
                 /></template>
             </v-list>
+            <template #append>
+                <v-divider />
+                <div class="drawer-info text-caption">
+                    <p>小电视空降助手 Next</p>
+                    <div class="d-flex flex-wrap ga-3">
+                        <a href="https://github.com/Sunwuyuan/BilibiliSponsorBlockNext">GitHub ↗</a>
+                        <a href="/privacy/" target="_blank" rel="noopener">隐私政策</a>
+                        <a :href="apiUrl('/api/ready')">服务状态</a>
+                    </div>
+                </div>
+            </template>
         </v-navigation-drawer>
         <v-main
             ><v-container class="site-width content" :aria-busy="busy"
@@ -207,15 +218,7 @@ navigate(location.href, true);
                         :p="page"
                         @navigate="navigate"
                         @notice="notify" /><Portal v-else :key="locationKey" :p="page" @navigate="navigate" /></v-fade-transition
-            ></v-container>
-            <v-footer class="flex-grow-0 pa-0"
-                ><v-container class="site-width footer"
-                    ><v-divider class="mb-4" /><span>小电视空降助手 Next</span
-                    ><v-btn size="small" variant="text" href="https://github.com/Sunwuyuan/BilibiliSponsorBlockNext">GitHub ↗</v-btn
-                    ><v-btn size="small" variant="text" href="/privacy/" target="_blank" rel="noopener">隐私政策</v-btn
-                    ><v-btn size="small" variant="text" :href="apiUrl('/api/ready')">服务状态</v-btn></v-container
-                ></v-footer
-            ></v-main
+            ></v-container></v-main
         >
         <AccountMigration v-if="migrationOpen" @close="migrationOpen = false" @verified="migrated" @notice="notify" />
         <v-snackbar v-model="toast" :timeout="2400">{{ message }}</v-snackbar>

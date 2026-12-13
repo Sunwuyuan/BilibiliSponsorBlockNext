@@ -34,8 +34,8 @@ function choose(key) {
     <v-sheet color="transparent">
         <template v-if="p.kind === 'home'">
             <section class="hero">
-                <h1 class="headline">跳过视频中的赞助片段</h1>
-                <p class="lede">社区一起标记 B 站视频中的赞助、片头和互动提醒。空降助手在播放时自动跳过。</p>
+                <h1 class="headline">捍卫生命时间的权利</h1>
+                <p class="lede">由社区贡献的云端数据库</p>
                 <v-btn color="primary" size="large" :href="store" :append-icon="mdiArrowRight">从 Chrome 应用商店安装</v-btn>
                 <v-btn size="large" variant="text" href="/browser/" :append-icon="mdiArrowRight">浏览片段</v-btn>
                 <div class="mt-3">
