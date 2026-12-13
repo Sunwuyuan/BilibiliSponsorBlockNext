@@ -19,6 +19,7 @@ import (
 
 type object = map[string]any
 type server struct {
+	mux   *http.ServeMux
 	db    *sql.DB
 	cache *sync.Map
 	file  *snapshotFile
@@ -29,7 +30,7 @@ func Register(mux *http.ServeMux, db *sql.DB, postgres bool, config map[string]a
 	if os.Getenv("POSTGRES_DB") == "" || os.Getenv("POSTGRES_USER") == "" || os.Getenv("STATS_DATA_FILE") == "" {
 		return
 	}
-	s := server{db: db, cache: &sync.Map{}, file: &snapshotFile{}}
+	s := server{mux: mux, db: db, cache: &sync.Map{}, file: &snapshotFile{}}
 	route := func(path string, h handler) {
 		wrap := func(w http.ResponseWriter, r *http.Request) {
 			if err := h(w, r); err != nil {

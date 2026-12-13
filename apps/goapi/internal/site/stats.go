@@ -8,6 +8,7 @@ import (
 	"fmt"
 	_ "github.com/lib/pq"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/url"
@@ -18,6 +19,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"bsb/goapi/internal/federation"
 )
 
 func (s server) daysSaved(w http.ResponseWriter, r *http.Request) error {
@@ -152,10 +155,68 @@ func (s server) overview(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	remote, err := federation.Community(r.Context(), s.mux, time.Now())
+	if err != nil {
+		return err
+	}
+	return send(w, 200, overviewPage(doc, remote, r.URL.Query()))
+}
+
+func overviewPage(doc object, remote federation.CommunityStats, q url.Values) object {
+	base, _ := summary(doc).(object)
+	totals := maps.Clone(base)
+	if totals == nil {
+		totals = object{}
+	}
 	days := slices.Clone(items(doc, "activity"))
 	slices.Reverse(days)
-	n, p, off := bounds(r.URL.Query().Get("page"), len(days), 30)
-	return send(w, 200, object{"kind": "overview", "summary": summary(doc), "days": days[off:min(off+30, len(days))], "number": n, "pages": p})
+	if len(remote.Days) > 0 {
+		totals["coveredVideos"] = numeric(totals["coveredVideos"]) + float64(remote.CoveredVideos)
+		totals["mau30"] = numeric(totals["mau30"]) + float64(remote.Active30)
+		byDate := make(map[string]object, len(days))
+		for _, row := range days {
+			d, _ := row.(object)
+			if date, ok := d["date"].(string); ok {
+				byDate[date] = d
+			}
+		}
+		for date, extra := range remote.Days {
+			// The local snapshot is shared with other pages and subsequent requests.
+			d := maps.Clone(byDate[date])
+			if d == nil {
+				d = object{"date": date}
+			}
+			d["dau"] = numeric(d["dau"]) + float64(extra.Contributors)
+			d["dailySubmissions"] = numeric(d["dailySubmissions"]) + float64(extra.Submissions)
+			d["dailyCoveredVideos"] = numeric(d["dailyCoveredVideos"]) + float64(extra.Videos)
+			byDate[date] = d
+		}
+		days = days[:0]
+		for _, d := range byDate {
+			days = append(days, d)
+		}
+		slices.SortFunc(days, func(a, b any) int { return strings.Compare(b.(object)["date"].(string), a.(object)["date"].(string)) })
+	}
+	n, p, off := bounds(q.Get("page"), len(days), 30)
+	if until, err := time.Parse(time.DateOnly, q.Get("until")); err == nil {
+		since, err := time.Parse(time.DateOnly, q.Get("since"))
+		if err != nil || since.After(until) || until.Sub(since) >= 90*24*time.Hour {
+			since = until.AddDate(0, 0, -29)
+		}
+		start := since.Format(time.DateOnly)
+		days = slices.DeleteFunc(days, func(row any) bool {
+			d, _ := row.(object)
+			date, _ := d["date"].(string)
+			return date < start || date > q.Get("until")
+		})
+	} else {
+		size := 30
+		if q.Get("days") == "7" {
+			size = 7
+		}
+		days = days[off:min(off+size, len(days))]
+	}
+	return object{"kind": "overview", "summary": totals, "days": days, "number": n, "pages": p}
 }
 
 var pagePattern = regexp.MustCompile(`^[1-9][0-9]{0,8}$`)

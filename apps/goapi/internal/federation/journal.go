@@ -36,6 +36,7 @@ type service struct {
 	config              obj
 	pending             map[string]chan struct{}
 	update              updateStatus
+	community           communityReader
 }
 
 func rows(db store, q string, args ...any) []obj {
@@ -176,7 +177,8 @@ func openService(url, dir string, app *sql.DB, pg bool, config obj) *service {
 	}
 	ready = true
 	ctx, cancel := context.WithCancel(context.Background())
-	return &service{ctx: ctx, cancel: cancel, db: db, app: app, pg: pg, local: local, url: url, pub: hex.EncodeToString(key.Public().(ed25519.PublicKey)), key: key, config: config, pending: map[string]chan struct{}{}, token: os.Getenv("BSB_FEDERATION_ADMIN_TOKEN")}
+	file.RawQuery = "mode=ro&_busy_timeout=5000"
+	return &service{ctx: ctx, cancel: cancel, db: db, app: app, pg: pg, local: local, url: url, pub: hex.EncodeToString(key.Public().(ed25519.PublicKey)), key: key, config: config, pending: map[string]chan struct{}{}, token: os.Getenv("BSB_FEDERATION_ADMIN_TOKEN"), community: communityReader{dsn: file.String(), cache: map[string]originStats{}}}
 }
 func peers(db store) []obj {
 	return rows(db, `SELECT p.*,d.source,d.retry FROM peers p LEFT JOIN discovery d USING(url) ORDER BY p.url`)

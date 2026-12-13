@@ -8,10 +8,14 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
+
+	"bsb/goapi/internal/federation"
 
 	_ "github.com/lib/pq"
 	_ "github.com/mattn/go-sqlite3"
@@ -183,6 +187,38 @@ func TestSegmentPages(t *testing.T) {
 		t.Fatal(w)
 	}
 	getJSON(t, mux, "/api/site/browser/?videoid=invalid", 404)
+}
+
+func TestCommunityRanges(t *testing.T) {
+	var activity []any
+	for i := range 92 {
+		date := time.Date(2026, 1, 1+i, 0, 0, 0, 0, time.UTC).Format(time.DateOnly)
+		activity = append(activity, object{"date": date, "dailySubmissions": 1, "dailyCoveredVideos": 1, "dau": 1})
+	}
+	doc := object{"activity": activity, "summary": object{"coveredVideos": 92, "mau30": 10}}
+	remote := federation.CommunityStats{CoveredVideos: 2, Active30: 1, Days: map[string]federation.DailyActivity{"2026-01-02": {Contributors: 1, Submissions: 3, Videos: 2}}}
+	for _, query := range []string{"days=7", "page=4", "since=2026-01-02&until=2026-04-01"} {
+		q, _ := url.ParseQuery(query)
+		page := overviewPage(doc, remote, q)
+		days := page["days"].([]any)
+		if page["summary"].(object)["coveredVideos"] != 94.0 || page["summary"].(object)["mau30"] != 11.0 {
+			t.Fatal(page["summary"])
+		}
+		switch query {
+		case "days=7":
+			if len(days) != 7 {
+				t.Fatal(len(days))
+			}
+		case "page=4":
+			if len(days) != 2 || days[0].(object)["dailySubmissions"] != 4.0 {
+				t.Fatal(days)
+			}
+		default:
+			if len(days) != 90 || days[89].(object)["dailySubmissions"] != 4.0 {
+				t.Fatal(len(days))
+			}
+		}
+	}
 }
 
 func TestStatsPages(t *testing.T) {
