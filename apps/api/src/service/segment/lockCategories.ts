@@ -7,6 +7,7 @@ export function removeCategoryLocks(
     categories: Category[] = getCategoryNames(),
     actionTypes: ActionType[] = [ActionType.Skip, ActionType.Mute],
     service: Service = Service.YouTube,
+    cids?: string[],
 ): Promise<void> {
-    return deleteCategoryLocks(videoID, categories, actionTypes, service);
+    return deleteCategoryLocks(videoID, categories, actionTypes, service, cids);
 }

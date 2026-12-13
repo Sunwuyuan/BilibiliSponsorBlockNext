@@ -22,21 +22,11 @@ async function dbSponsorTimesAdd(db: IDatabase, videoID: string, startTime: numb
     );
 }
 
-async function dbSponsorTimesCompareExpect(db: IDatabase, videoId: string, expectdHidden: number) {
-    const seg = await db.prepare("get", `SELECT "hidden", "UUID" FROM "sponsorTimes" WHERE "videoID" = ?`, [videoId]);
-    for (let i = 0, len = seg.length; i < len; i++) {
-        if (seg.hidden !== expectdHidden) {
-            return `${seg.UUID} hidden expected to be ${expectdHidden} but found ${seg.hidden}`;
-        }
-    }
-    return;
-}
-
 describe("postPurgeAllSegments", function () {
     const privateVipUserID = "VIPUser-purgeAll";
     const vipUserID = getHash(privateVipUserID);
     const endpoint = "/api/purgeAllSegments";
-    const postSegmentShift = (videoID: string, userID: string) => client.post(endpoint, { videoID, userID });
+    const purge = (videoID: string, userID: string) => client.post(endpoint, { videoID, userID });
 
     before(async function () {
         // startTime and endTime get set in beforeEach for consistency
@@ -45,11 +35,13 @@ describe("postPurgeAllSegments", function () {
         await dbSponsorTimesAdd(db, "vsegpurge01", 0, 3, "vsegpurgetest01uuid03", "interaction");
         await dbSponsorTimesAdd(db, "vsegpurge01", 0, 4, "vsegpurgetest01uuid04", "outro");
         await dbSponsorTimesAdd(db, "vseg-not-purged01", 0, 5, "vsegpurgetest01uuid05", "outro");
+        await dbSponsorTimesAdd(db, "vsegpurge01", 0, 5, "vsegpurgetest01uuid06", "outro");
+        await db.prepare("run", `UPDATE "sponsorTimes" SET "service" = 'Other' WHERE "UUID" = ?`, ["vsegpurgetest01uuid06"]);
         await db.prepare("run", `INSERT INTO "vipUsers" ("userID") VALUES (?)`, [vipUserID]);
     });
 
     it("Reject non-VIP user", function (done) {
-        postSegmentShift("vsegpurge01", "segshift_randomuser001")
+        purge("vsegpurge01", "segshift_randomuser001")
             .then((res) => {
                 assert.strictEqual(res.status, 403);
                 done();
@@ -57,16 +49,19 @@ describe("postPurgeAllSegments", function () {
             .catch((err) => done(err));
     });
 
-    it("Purge all segments success", function (done) {
-        postSegmentShift("vsegpurge01", privateVipUserID)
-            .then(async (res) => {
-                assert.strictEqual(res.status, 200);
-                done(
-                    (await dbSponsorTimesCompareExpect(db, "vsegpurge01", 1)) ||
-                        (await dbSponsorTimesCompareExpect(db, "vseg-not-purged01", 0)),
-                );
-            })
-            .catch((err) => done(err));
+    it("hides every segment for the target video and service", async function () {
+        const res = await purge("vsegpurge01", privateVipUserID);
+        assert.strictEqual(res.status, 200);
+        const rows = await db.prepare(
+            "all",
+            `SELECT "hidden" FROM "sponsorTimes"
+            WHERE "videoID" IN (?, ?) ORDER BY "UUID"`,
+            ["vsegpurge01", "vseg-not-purged01"],
+        );
+        assert.deepStrictEqual(
+            rows.map((row: { hidden: number }) => row.hidden),
+            [1, 1, 1, 1, 0, 0],
+        );
     });
 
     it("Should return 400 if missing body", function (done) {

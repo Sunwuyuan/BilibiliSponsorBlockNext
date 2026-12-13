@@ -85,6 +85,18 @@ describe("downvoteSegmentArchiveJob", () => {
         strictEqual(await countSegmentInMainTable(), records.length - archivedSegment.length, "Incorrect segment remain in main table");
     });
 
+    it("rolls back the archive if a matching source row cannot be deleted", async () => {
+        await db.prepare("run", `CREATE TABLE archive_test_reference (segment TEXT REFERENCES "sponsorTimes" ("UUID"))`);
+        try {
+            await db.prepare("run", `INSERT INTO archive_test_reference VALUES (?)`, ["dsaj11"]);
+            strictEqual(await archiveDownvoteSegment(20, 0, dec2022), 1);
+            strictEqual((await getArchivedSegment()).length, 0);
+            strictEqual(await countSegmentInMainTable(), records.length);
+        } finally {
+            await db.prepare("run", "DROP TABLE archive_test_reference");
+        }
+    });
+
     it("Should archive records with vote < -1 match", async () => {
         const dayLimit = 20;
         const voteLimit = -1;

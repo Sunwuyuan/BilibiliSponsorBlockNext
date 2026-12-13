@@ -355,9 +355,9 @@ describe("postSkipSegments input and concurrency edges", () => {
         const videoID = "submit-pre-insert-failure-retry";
         const originalFind = LockCategoryRepository.findCategoryLocks;
         const findStub = ImportMock.mockFunction(LockCategoryRepository, "findCategoryLocks");
-        findStub.callsFake((requestedVideoID, service) => {
+        findStub.callsFake((requestedVideoID, service, cid) => {
             if (requestedVideoID === videoID) throw new Error("lock category database unavailable");
-            return originalFind(requestedVideoID, service);
+            return originalFind(requestedVideoID, service, cid);
         });
 
         let failedStatus: number;

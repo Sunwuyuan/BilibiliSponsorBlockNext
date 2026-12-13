@@ -12,7 +12,7 @@ export async function postPurgeAllSegments(req: Request, res: Response): Promise
     const service = (req.body.service as Service) ?? Service.YouTube;
     const videoID = req.body.videoID as VideoID;
 
-    if (userID == undefined) {
+    if (typeof userID !== "string" || !userID || typeof videoID !== "string" || !videoID || service !== Service.YouTube) {
         //invalid request
         return res.sendStatus(400);
     }
@@ -28,7 +28,7 @@ export async function postPurgeAllSegments(req: Request, res: Response): Promise
             });
         }
 
-        await db.prepare("run", `UPDATE "sponsorTimes" SET "hidden" = 1 WHERE "videoID" = ?`, [videoID]);
+        await db.prepare("run", `UPDATE "sponsorTimes" SET "hidden" = 1 WHERE "videoID" = ? AND "service" = ?`, [videoID, service]);
 
         const hashedVideoID: VideoIDHash = await getHashCache(videoID, 1);
         await invalidateSegmentCaches({

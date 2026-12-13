@@ -3,7 +3,7 @@ import { CronJob } from "cron";
 import { config as serverConfig } from "../config";
 import { Logger } from "../utils/logger";
 import { db } from "../databases/databases";
-import { DBSegment } from "../types/segments.model";
+import { Sqlite } from "../databases/Sqlite";
 
 const jobConfig = serverConfig?.crons?.downvoteSegmentArchive;
 
@@ -13,35 +13,22 @@ export const archiveDownvoteSegment = async (dayLimit: number, voteLimit: number
 
     Logger.info(`DownvoteSegmentArchiveJob starts at ${timeNow}`);
     try {
-        // insert into archive sponsorTime
-        (await db.prepare(
-            "run",
-            `INSERT INTO "archivedSponsorTimes"
-        ("videoID", "startTime", "endTime", "votes", "locked", "incorrectVotes", "UUID", "userID", "timeSubmitted", "views",
-        "category", "service", "actionType", "videoDuration", "hidden", "reputation", "shadowHidden", "hashedVideoID",
-        "userAgent", "description", "cid", "ytbID", "ytbSegmentUUID", "portUUID")
-        SELECT "videoID", "startTime", "endTime", "votes", "locked", "incorrectVotes", "UUID", "userID", "timeSubmitted", "views",
-        "category", "service", "actionType", "videoDuration", "hidden", "reputation", "shadowHidden", "hashedVideoID",
-        "userAgent", "description", "cid", "ytbID", "ytbSegmentUUID", "portUUID"
-        FROM "sponsorTimes"
-        WHERE "votes" < ? AND (? - "timeSubmitted") > ?`,
-            [voteLimit, timeNow, threshold],
-        )) as DBSegment[];
+        const columns = `"videoID", "startTime", "endTime", "votes", "locked", "incorrectVotes", "UUID", "userID", "timeSubmitted", "views",
+            "category", "service", "actionType", "videoDuration", "hidden", "reputation", "shadowHidden", "hashedVideoID",
+            "userAgent", "description", "cid", "ytbID", "ytbSegmentUUID", "portUUID"`;
+        const source = `FROM "sponsorTimes" WHERE "votes" < ? AND "timeSubmitted" < ?`;
+        const insert = `INSERT INTO "archivedSponsorTimes" (${columns}) SELECT ${columns}`;
+        const params = [voteLimit, timeNow - threshold];
+        if (db instanceof Sqlite) {
+            db.runWriteBatch([
+                { query: `${insert} ${source}`, params },
+                { query: `DELETE ${source}`, params },
+            ]);
+        } else {
+            await db.prepare("run", `WITH moved AS (DELETE ${source} RETURNING ${columns}) ${insert} FROM moved`, params);
+        }
     } catch (err) {
-        Logger.error("Execption when insert segment in archivedSponsorTimes");
-        Logger.error(err as string);
-        return 1;
-    }
-
-    // remove from sponsorTime
-    try {
-        (await db.prepare("run", 'DELETE FROM "sponsorTimes" WHERE "votes" < ? AND (? - "timeSubmitted") > ?', [
-            voteLimit,
-            timeNow,
-            threshold,
-        ])) as DBSegment[];
-    } catch (err) {
-        Logger.error("Execption when deleting segment in sponsorTimes");
+        Logger.error("Failed to archive downvoted segments");
         Logger.error(err as string);
         return 1;
     }

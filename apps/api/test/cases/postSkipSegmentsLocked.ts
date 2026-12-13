@@ -30,7 +30,7 @@ describe("postSkipSegments - LockedVideos", () => {
         })
             .then((res) => {
                 assert.strictEqual(res.status, 403);
-                assert.match(res.data, /Reason: /);
+                assert.match(res.data, /sponsor 分类已锁定/);
                 assert.match(res.data, /Custom Reason/);
                 done();
             })
@@ -69,7 +69,7 @@ describe("postSkipSegments - LockedVideos", () => {
         })
             .then((res) => {
                 assert.strictEqual(res.status, 403);
-                assert.doesNotMatch(res.data, /Lock reason: /);
+                assert.doesNotMatch(res.data, /锁定原因/);
                 assert.doesNotMatch(res.data, /Custom Reason/);
                 done();
             })
@@ -95,5 +95,21 @@ describe("postSkipSegments - LockedVideos", () => {
 
         assert.strictEqual(response.status, 200);
         assert.deepStrictEqual(row, { category: "sponsor", actionType: "skip", locked: 0 });
+    });
+
+    it("allows a first-time contributor on another page of a locked video", async () => {
+        const videoID = "multi-page-video";
+        const owner = getHash("page-lock-owner");
+        await db.prepare("run", `INSERT INTO "lockCategories" ("userID", "videoID", cid, category) VALUES (?, ?, '1', 'sponsor')`, [
+            owner,
+            videoID,
+        ]);
+        try {
+            const submission = { videoID, userID: "new-page-contributor", segments: [{ segment: [31, 40], category: "sponsor" }] };
+            assert.strictEqual((await postSkipSegmentJSON({ ...submission, cid: "1" })).status, 403);
+            assert.strictEqual((await postSkipSegmentJSON({ ...submission, cid: "2" })).status, 200);
+        } finally {
+            await db.prepare("run", `DELETE FROM "lockCategories" WHERE "userID" = ? AND "videoID" = ?`, [owner, videoID]);
+        }
     });
 });

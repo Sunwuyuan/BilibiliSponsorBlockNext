@@ -33,7 +33,6 @@ export async function syncVideoDurationForSubmission(
     service: Service,
     submittedDuration: VideoDuration,
 ): Promise<SubmissionVideoContext | null> {
-    let lockedCategories = await findCategoryLocks(videoID, service);
     const previousSubmissions = await findPreviousVisibleSubmissions(videoID, cid, service);
     const clientSuggestsChange =
         submittedDuration > 0 &&
@@ -53,14 +52,13 @@ export async function syncVideoDurationForSubmission(
     if (differsFromEveryPreviousDuration(previousSubmissions, officialDuration)) {
         try {
             await hideStaleDurationSegments(videoID, cid, service, officialDuration);
-            await removeCategoryLocks(videoID, undefined, undefined, service);
+            await removeCategoryLocks(videoID, undefined, undefined, service, videoDetails.page.length === 1 ? [cid, ""] : [cid]);
         } finally {
             await invalidateSegmentCaches({ videoID, cid, service });
         }
-        lockedCategories = [];
     }
 
-    return { videoDuration, videoDetails, lockedCategories };
+    return { videoDuration, videoDetails, lockedCategories: await findCategoryLocks(videoID, service, cid) };
 }
 
 export async function hideStaleSegmentsAfterVote(UUID: SegmentUUID): Promise<void> {
@@ -75,7 +73,13 @@ export async function hideStaleSegmentsAfterVote(UUID: SegmentUUID): Promise<voi
         Logger.info(`Video duration changed for ${segment.videoID} from ${latestSubmission.videoDuration} to ${officialDuration}`);
         try {
             await hideSegmentsSubmittedThrough(segment.videoID, segment.cid, segment.service, latestSubmission.timeSubmitted);
-            await removeCategoryLocks(segment.videoID, undefined, undefined, segment.service);
+            await removeCategoryLocks(
+                segment.videoID,
+                undefined,
+                undefined,
+                segment.service,
+                videoDetails.page.length === 1 ? [segment.cid, ""] : [segment.cid],
+            );
         } finally {
             await invalidateSegmentCaches({ videoID: segment.videoID, cid: segment.cid, service: segment.service });
         }

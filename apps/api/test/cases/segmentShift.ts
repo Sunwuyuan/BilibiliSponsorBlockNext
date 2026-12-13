@@ -66,6 +66,32 @@ describe("segmentShift", function () {
         await dbSponsorTimesSetByUUID(db, "vsegshifttest01uuid04", 120, 140);
     });
 
+    it("keeps all original times when a shift fails partway through the update", async () => {
+        const videoID = "shift-rollback";
+        await dbSponsorTimesAdd(db, videoID, 61, 80, "shift-rollback-a", "intro");
+        await dbSponsorTimesAdd(db, videoID, 64, 90, "shift-rollback-b", "sponsor");
+        // Both starts would move to 60, so only the second row update violates the index.
+        await db.prepare(
+            "run",
+            `CREATE UNIQUE INDEX shift_rollback_test ON "sponsorTimes" ("startTime")
+            WHERE "videoID" = 'shift-rollback'`,
+        );
+        try {
+            const response = await client.post(
+                endpoint,
+                { videoID, userID: privateVipUserID, startTime: 60, endTime: 70 },
+                { validateStatus: () => true },
+            );
+            assert.strictEqual(response.status, 500);
+            await dbSponsorTimesCompareExpect(db, [
+                { UUID: "shift-rollback-a", startTime: 61, endTime: 80 },
+                { UUID: "shift-rollback-b", startTime: 64, endTime: 90 },
+            ]);
+        } finally {
+            await db.prepare("run", "DROP INDEX shift_rollback_test");
+        }
+    });
+
     it("Rejects incomplete input", async () => {
         const response = await postSegmentShift({
             videoID: "vsegshift01",

@@ -84,8 +84,12 @@ export class Sqlite implements IDatabase {
 
     /** Synchronous batch: no other request can interleave on the shared SQLite connection. */
     atomicBatch(statements: AtomicStatement[]): void {
-        if (this.config.readOnly) throw new Error("Database writes are disabled in read-only mode");
         if (!this.supportsAtomicBatch()) throw new Error("cid_migration_requires_rollback_journal");
+        this.runWriteBatch(statements);
+    }
+
+    runWriteBatch(statements: AtomicStatement[]): void {
+        if (this.config.readOnly) throw new Error("Database writes are disabled in read-only mode");
         this.db
             .transaction(() => {
                 for (const statement of statements) {

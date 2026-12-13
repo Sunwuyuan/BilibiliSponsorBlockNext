@@ -26,13 +26,13 @@ describe("multiPartShift", () => {
         }
     });
 
-    it("invalidates cache after a partially failed shift", async () => {
+    it("preserves cached segment times after a failed shift", async () => {
         await insert("multipart-shift-first", "1", 100, 1);
         await insert("multipart-shift-second", "1", 100, 2);
         await getSegmentsByHash(prefix, service);
         const vip = sinon.stub(VIP, "isUserVIP").resolves(true);
         const writes = sinon.stub(db, "prepare").callThrough();
-        writes.onThirdCall().rejects(new Error("second shift write failed"));
+        writes.withArgs("run").rejects(new Error("shift write failed"));
         try {
             const result = await client.post(
                 "/api/segmentShift",
@@ -46,8 +46,8 @@ describe("multiPartShift", () => {
         }
         const segments = await getSegmentsByHash(prefix, service);
         assert.deepStrictEqual(
-            segments.map((segment) => segment.startTime).sort((a, b) => a - b),
-            [5, 10],
+            segments.map((segment) => segment.startTime),
+            [10, 10],
         );
     });
 });

@@ -80,17 +80,8 @@ function lockedCategoryError(lock: CategoryLock, category: Category): CheckResul
         pass: false,
         errorCode: 403,
         errorMessage:
-            `Users have voted that all the segments required for this video have already been submitted for the following category: ` +
-            `'${category}'\n` +
-            `${lock.reason?.length !== 0 ? `\nReason: '${lock.reason}'\n` : ""}` +
-            `You may need to refresh if you don't see the segments.\n` +
-            `${
-                category === "sponsor"
-                    ? "\nMaybe the segment you are submitting is a different category that you have not enabled and is not a sponsor. " +
-                      "Categories that aren't sponsor, such as self-promotion can be enabled in the options.\n"
-                    : ""
-            }` +
-            `\nIf you believe this is incorrect, please contact someone on chat.sponsor.ajay.app or matrix.to/#/#sponsor:ajay.app`,
+            `当前分 P 的 ${category} 分类已锁定，无法提交 ${lock.actionType} 类型的标记。` +
+            (lock.reason ? `\n锁定原因：${lock.reason}` : ""),
     };
 }
 
