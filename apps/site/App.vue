@@ -71,7 +71,7 @@ const titles = {
     missing: "找不到页面",
 };
 watchEffect(() => {
-    document.title = page.value ? `${titles[page.value.kind]} · 小电视空降助手 Next` : "小电视空降助手 Next";
+    if (page.value) document.title = page.value.kind === "home" ? "捍卫生命时间的权利" : `${titles[page.value.kind]} · 小电视空降助手 Next`;
 });
 let pending;
 function notify(text) {
