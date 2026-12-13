@@ -45,7 +45,7 @@ export async function postLockCategories(req: Request, res: Response): Promise<s
 
     const existingLocks = (await db.prepare(
         "all",
-        'SELECT "category", "actionType" from "lockCategories" where "videoID" = ? AND "service" = ?',
+        `SELECT "category", "actionType" FROM "lockCategories" WHERE "videoID" = ? AND "service" = ? AND cid = ''`,
         [videoID, service],
     )) as { category: Category; actionType: ActionType }[];
 
@@ -92,7 +92,8 @@ export async function postLockCategories(req: Request, res: Response): Promise<s
             try {
                 await db.prepare(
                     "run",
-                    'UPDATE "lockCategories" SET "reason" = ?, "userID" = ? WHERE "videoID" = ? AND "actionType" = ? AND "category" = ? AND "service" = ?',
+                    `UPDATE "lockCategories" SET "reason" = ?, "userID" = ?
+                    WHERE "videoID" = ? AND "actionType" = ? AND "category" = ? AND "service" = ? AND cid = ''`,
                     [reason, userID, videoID, lock.actionType, lock.category, service],
                 );
             } catch (err) /* istanbul ignore next */ {

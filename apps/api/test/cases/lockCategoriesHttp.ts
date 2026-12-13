@@ -67,6 +67,26 @@ describe("POST lockCategories HTTP submitting", () => {
             .then(() => checkLockCategories(videoID))
             .then((result) => assert.strictEqual(result.length, 0));
     });
+
+    it("creates and edits a video-wide lock independently of an existing part lock", async () => {
+        const videoID = genRandomValue("video", "part-lock");
+        await db.prepare(
+            "run",
+            `INSERT INTO "lockCategories" ("videoID", "userID", cid, category, reason) VALUES (?, ?, '1', 'sponsor', 'part')`,
+            [videoID, lockUser.pubID],
+        );
+        for (const reason of ["global", "updated"]) {
+            const response = await client.post(endpoint, { ...goodResponse(), videoID, userID: lockUser.privID, reason });
+            assert.strictEqual(response.status, 200);
+            assert.deepStrictEqual(
+                await db.prepare("all", `SELECT cid, reason FROM "lockCategories" WHERE "videoID" = ? ORDER BY cid`, [videoID]),
+                [
+                    { cid: "", reason },
+                    { cid: "1", reason: "part" },
+                ],
+            );
+        }
+    });
 });
 
 describe("DELETE lockCategories 403/400 tests", () => {

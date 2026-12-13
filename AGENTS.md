@@ -12,6 +12,6 @@
 - 禁止在本地或生产服务器自行构建镜像后直接上线，包括基于现有线上镜像临时增加配置层再替换容器。隔离环境中的构建和验证不能代替正式 CI/CD 构建。
 - 部署前核对 `master` 提交、CI/CD 运行结果、产物标签或 digest 与实际待部署产物一致。CI/CD 尚未成功或产物不可用时，不用自行构建的产物替代。
 - 线上环境先参考已有文件，尤其是 `doc/internal/Mirror-Operations.md`、`doc/internal/` 中后续变更记录，以及服务器已有的 `.deploy/` 发布记录和 Compose 配置；再只读核对当前状态。不要把历史文档中的版本或地址直接当作当前事实。
-- 通用部署说明见 `doc/Production-Deployment.md`、`doc/Mirror-Deployment.md` 和 `doc/Service-Migration-and-Upgrade-Workflow.md`。已有文档或脚本若包含绕过 CI/CD 的步骤，以上述上线要求为准，不直接照做。
+- CI 产物定义见 `.github/workflows/image.yml`，主站 Compose 配置见 `compose.yaml`，镜像配置示例见 `deploy/mirror/`。已有文档或脚本若包含绕过 CI/CD 的步骤，以上述上线要求为准，不直接照做。
 - 保留旧版 CI/CD 产物和配置用于回滚，上线后验证版本、健康检查、关键接口和复制状态。真实环境信息和凭据留在内部记录中，不写入公开提交。
 - 修改和验证本身不授权上线；用户仅要求评估、巡检或修改文档时，完成对应工作并汇报。
