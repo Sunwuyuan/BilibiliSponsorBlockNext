@@ -106,6 +106,11 @@ def run(binary, work, native):
                                               '-U', 'smoke', '-d', 'smoke').endswith('accepting connections'), pg)
         wait_for('Redis', lambda: docker('exec', redis, 'redis-cli', 'ping') == 'PONG', redis)
 
+        if native:
+            dsn = f'postgres://smoke:{password}@127.0.0.1:{published_port(pg, 5432)}/smoke?sslmode=disable'
+            subprocess.run(['go', 'test', '-count=1', '-run', '^TestPostgresCapture$', './internal/federation'],
+                           cwd=GOAPI, env=dict(os.environ, FEDERATION_TEST_POSTGRES=dsn), check=True)
+
         salt = secrets.token_hex(24)
         user = 'userID=' + secrets.token_hex(24)
         write = '/api/setUsername?' + user + '&username='

@@ -55,6 +55,16 @@ func (s *service) scanStep() {
 		}
 	})
 }
+
+// lib/pq returns NUMERIC as bytes, which collect normalizes to text. Only
+// convert database values here. Signed JSON fields still require numbers.
+func scanInteger(value any) int64 {
+	if raw, ok := value.(string); ok {
+		return number(must(strconv.ParseFloat(raw, 64)))
+	}
+	return number(value)
+}
+
 func (s *service) scan() {
 	if s.pg && s.config["readOnly"] != true && s.config["mode"] != "mirror" {
 		s.capture()
@@ -89,7 +99,8 @@ func (s *service) scan() {
 					continue
 				}
 				d := obj{"uuid": id}
-				if number(r["hidden"]) != 0 || number(r["votes"]) <= -2 || source.kind == "segment" && number(r["shadow"]) != 0 {
+				votes := scanInteger(r["votes"])
+				if scanInteger(r["hidden"]) != 0 || votes <= -2 || source.kind == "segment" && scanInteger(r["shadow"]) != 0 {
 					kind := "withdraw"
 					if source.kind == "port" {
 						kind = "unport"
@@ -99,7 +110,7 @@ func (s *service) scan() {
 				}
 				d["video"] = r["video"]
 				d["cid"] = fmt.Sprint(r["cid"])
-				d["votes"] = number(r["votes"])
+				d["votes"] = votes
 				if source.kind == "segment" {
 					d["category"] = r["category"]
 					d["action"] = r["action"]

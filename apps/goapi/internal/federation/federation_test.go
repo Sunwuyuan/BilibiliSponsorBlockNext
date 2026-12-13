@@ -260,7 +260,7 @@ func TestPostgresCapture(t *testing.T) {
 	u.Path = "/" + name
 	db := must(sql.Open("postgres", u.String()))
 	defer db.Close()
-	exec(db, `CREATE TABLE "sponsorTimes"("UUID" text,"userID" text,"videoID" text,cid text,"startTime" real,"endTime" real,category text,"actionType" text,votes int,hidden int,"shadowHidden" int);CREATE TABLE "userNames"("userID" text,"userName" text);CREATE TABLE "portVideo"("UUID" text,"userID" text,"bvID" text,"ytbID" text,cid text,votes int,hidden int);`)
+	exec(db, `CREATE TABLE "sponsorTimes"("UUID" text,"userID" text,"videoID" text,cid text,"startTime" real,"endTime" real,category text,"actionType" text,votes numeric,hidden numeric,"shadowHidden" numeric);CREATE TABLE "userNames"("userID" text,"userName" text);CREATE TABLE "portVideo"("UUID" text,"userID" text,"bvID" text,"ytbID" text,cid text,votes numeric,hidden numeric);`)
 	s := fixture(t, "http://localhost:9000")
 	s.app = db
 	s.pg = true
@@ -269,6 +269,10 @@ func TestPostgresCapture(t *testing.T) {
 	exec(db, `INSERT INTO "sponsorTimes" VALUES('s',$1,'v','2',1,2,'intro','skip',0,0,0)`, user)
 	exec(db, `INSERT INTO "portVideo" VALUES('p',$1,'BV1Me7wzSEUz','p4UoJ205kdQ','2',2,0)`, user)
 	exec(db, `INSERT INTO "userNames" VALUES($1,'First')`, user)
+	s.scan()
+	if number(last(s.db, s.url)["seq"]) != 3 {
+		t.Fatal("scanning numeric columns must match captured events")
+	}
 	exec(db, `DELETE FROM "sponsorTimes"; DELETE FROM "portVideo"; UPDATE "userNames" SET "userName"='Second'`)
 	s.scan()
 	s.scan()
