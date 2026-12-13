@@ -89,7 +89,7 @@ function editPeer(p) {
     <section>
         <h1 class="text-h4 mb-5">联邦管理</h1>
         <v-alert v-if="error" type="error" role="alert" class="mb-4">{{ error }}</v-alert>
-        <v-form v-if="!state" @submit.prevent="request()">
+        <v-form v-if="!state" class="account-search" @submit.prevent="request()">
             <v-text-field
                 v-model="token"
                 label="本站管理令牌"
@@ -168,20 +168,21 @@ function editPeer(p) {
                 :length="state.pagination.peers.pages"
                 @update:model-value="(n) => request('', undefined, { peers: n })"
             />
-            <details>
-                <summary>生效的屏蔽名单（{{ state.pagination.blocked.total }}）</summary>
-                <ul v-if="state.blocked.length" class="ms-6">
-                    <li v-for="url in state.blocked" :key="url">{{ url }}</li>
-                </ul>
-                <p v-else>当前没有屏蔽节点。</p>
-                <v-pagination
-                    v-if="state.pagination.blocked.pages > 1"
-                    :disabled="busy"
-                    :model-value="state.pagination.blocked.page"
-                    :length="state.pagination.blocked.pages"
-                    @update:model-value="(n) => request('', undefined, { blocked: n })"
-                />
-            </details>
+            <v-expansion-panels flat class="mt-4"
+                ><v-expansion-panel :title="`生效的屏蔽名单（${state.pagination.blocked.total}）`"
+                    ><v-expansion-panel-text>
+                        <ul v-if="state.blocked.length" class="ms-6">
+                            <li v-for="url in state.blocked" :key="url">{{ url }}</li>
+                        </ul>
+                        <p v-else>当前没有屏蔽节点。</p>
+                        <v-pagination
+                            v-if="state.pagination.blocked.pages > 1"
+                            :disabled="busy"
+                            :model-value="state.pagination.blocked.page"
+                            :length="state.pagination.blocked.pages"
+                            @update:model-value="(n) => request('', undefined, { blocked: n })"
+                        /> </v-expansion-panel-text></v-expansion-panel
+            ></v-expansion-panels>
             <h2 class="text-h6 mt-6">本站用户权限</h2>
             <v-form @submit.prevent="request('/permissions', { user: actor.trim(), action, allow: false })"
                 ><v-text-field v-model="actor" label="公开用户 ID" hint="输入账户对应的 64 位公开用户 ID。" /><v-select

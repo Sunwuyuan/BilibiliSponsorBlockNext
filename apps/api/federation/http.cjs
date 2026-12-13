@@ -59,23 +59,42 @@ function install(router, { url, dir, legacy, adminToken, scan, localBan, minLeng
     );
     router.get(
         prefix + "/servers",
-        handler((_req, res) => {
+        handler((req, res) => {
             const blocked = j.blocked();
-            res.json([
-                { url, local: true, key: j.pub, height: j.last(url).seq, error: j.setting("scanError") || null },
-                ...j
-                    .peers()
-                    .filter((p) => !blocked.has(p.url))
-                    .map((p) => ({
-                        url: p.url,
-                        key: p.key,
-                        height: j.last(p.url).seq,
-                        remoteHeight: j.setting("remoteHeight:" + p.url) ?? null,
-                        lastPull: j.setting("lastPull:" + p.url) || null,
-                        pulling: network?.pulling(p.url) || false,
-                        error: p.error,
-                    })),
-            ]);
+            let peers = [{ url, local: true, key: j.pub }, ...j.peers().filter((p) => !blocked.has(p.url))];
+            const paged = req.query.page !== undefined;
+            let total, page;
+            if (paged) {
+                const query = String(req.query.q || "")
+                    .trim()
+                    .toLowerCase();
+                const size = Number(req.query.size || 25);
+                check([10, 25, 50].includes(size), "invalid page size");
+                page = Number(req.query.page);
+                check(Number.isSafeInteger(page) && page > 0, "invalid page");
+                peers = peers.filter(
+                    (p) =>
+                        (!req.query.origin || p.url === req.query.origin) &&
+                        (p.url.toLowerCase().includes(query) || p.key?.toLowerCase().includes(query)),
+                );
+                total = peers.length;
+                page = Math.min(page, Math.max(1, Math.ceil(total / size)));
+                peers = peers.slice((page - 1) * size, page * size);
+            }
+            const items = peers.map((p) =>
+                p.local
+                    ? { ...p, height: j.last(url).seq, error: j.setting("scanError") || null }
+                    : {
+                          url: p.url,
+                          key: p.key,
+                          height: j.last(p.url).seq,
+                          remoteHeight: j.setting("remoteHeight:" + p.url) ?? null,
+                          lastPull: j.setting("lastPull:" + p.url) || null,
+                          pulling: network?.pulling(p.url) || false,
+                          error: p.error,
+                      },
+            );
+            res.json(paged ? { items, total, page } : items);
         }),
     );
     router.get(

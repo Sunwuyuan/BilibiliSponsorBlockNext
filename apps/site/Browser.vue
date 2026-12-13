@@ -29,7 +29,7 @@ const searchType = ref(p.account_search ? "username" : "videoid"),
     query = ref(p.account_search?.name || ""),
     player = ref(false);
 function search() {
-    if (query.value.trim()) emit("navigate", "/browser/?" + new URLSearchParams({ [searchType.value]: query.value.trim() }));
+    if (query.value?.trim()) emit("navigate", "/browser/?" + new URLSearchParams({ [searchType.value]: query.value.trim() }));
 }
 async function copy(value) {
     try {
@@ -40,6 +40,7 @@ async function copy(value) {
     }
 }
 const params = new URLSearchParams(location.search);
+const locationPath = location.pathname;
 const filters = reactive({});
 const choices = { category: p.categories, actiontype: actions, shadowhidden: { 0: "否", 1: "是" } };
 const isMulti = (k) => ["category", "actiontype"].includes(k);
@@ -57,8 +58,10 @@ function change(key, value) {
     return location.pathname + "?" + next;
 }
 const sort = (key) => change("sort", params.get("sort") === key ? "-" + key : key);
-const visibleFilters = ref(params.size ? 0 : undefined);
-const tableCols = computed(() => p.columns.filter((k) => k in labels));
+const visibleFilters = ref(fields.some((key) => params.has(key)) ? 0 : undefined);
+const allColumns = ref(false);
+const secondaryColumns = ["userid", "user", "shadowhidden", "hidden", "actiontype"];
+const tableCols = computed(() => p.columns.filter((k) => k in labels && (allColumns.value || !secondaryColumns.includes(k))));
 const title = computed(
     () => ({ index: "片段浏览器", video: p.videoid, uuid: "片段详情", username: p.username, userid: p.username || "贡献者" })[p.kind],
 );
@@ -88,8 +91,7 @@ const cell = (r, k) =>
         >
         <h1 v-if="p.kind !== 'userid'">{{ title }}</h1>
         <template v-if="p.kind === 'index'"
-            ><p class="lede">查找视频里的标注，或按贡献者和片段编号检索。</p>
-            <v-form class="search" @submit.prevent="search"
+            ><v-form class="search mt-5" @submit.prevent="search"
                 ><v-select
                     v-model="searchType"
                     label="检索方式"
@@ -127,12 +129,21 @@ const cell = (r, k) =>
                 {{ p.target.category }} · {{ actions[p.target.actiontype] }} · 时长 {{ p.target.length
                 }}<template v-if="p.target.description"> · {{ p.target.description }}</template>
             </p>
-            <p>提交于 {{ p.target.timesubmitted }} · 视频时长 {{ p.target.duration }}</p>
-            <p>
-                投票 {{ p.target.votes }} · 观看 {{ p.target.views }} · 隐藏 {{ Number(p.target.hidden) ? "是" : "否" }} · 伪隐藏
-                {{ Number(p.target.shadowhidden) ? "是" : "否" }}{{ Number(p.target.locked) ? " · 已锁定" : "" }}
-            </p>
-            <p>客户端 {{ p.target.useragent || "—" }}</p>
+            <v-expansion-panels flat class="my-3"
+                ><v-expansion-panel title="片段明细"
+                    ><v-expansion-panel-text
+                        ><v-list density="compact">
+                            <v-list-item title="提交时间" :subtitle="p.target.timesubmitted" /><v-list-item
+                                title="视频时长"
+                                :subtitle="p.target.duration" />
+                            <p>
+                                投票 {{ p.target.votes }} · 观看 {{ p.target.views }} · 隐藏 {{ Number(p.target.hidden) ? "是" : "否" }} ·
+                                伪隐藏 {{ Number(p.target.shadowhidden) ? "是" : "否" }}{{ Number(p.target.locked) ? " · 已锁定" : "" }}
+                            </p>
+                            <v-list-item
+                                title="客户端"
+                                :subtitle="p.target.useragent || '—'" /></v-list></v-expansion-panel-text></v-expansion-panel
+            ></v-expansion-panels>
             <v-btn variant="text" :href="path('videoid', p.videoid)">{{ p.videoid }}</v-btn><v-btn
                 variant="text"
                 :href="path('userid', p.target.userid)"
@@ -173,8 +184,28 @@ const cell = (r, k) =>
         </section>
         <template v-if="p.user_submissions != null"
             ><h2 class="mt-8">贡献记录{{ p.vip ? " · VIP" : "" }}</h2>
-            <p>提交 {{ p.user_submissions }} · 忽略 {{ p.user_ignored }}（{{ p.percent_ignored }}%） · 隐藏 {{ p.user_hidden }}</p>
-            <p>观看 {{ p.views || 0 }} · 忽略片段观看 {{ p.ignored_views }}（{{ p.percent_ignored_views }}%）</p>
+            <v-row dense class="metrics pt-0"
+                ><v-col
+                    v-for="[label, value] in [
+                        ['提交片段', p.user_submissions],
+                        ['观看次数', p.views || 0],
+                        ['隐藏片段', p.user_hidden],
+                    ]"
+                    :key="label"
+                    cols="4"
+                    ><span>{{ label }}</span
+                    ><strong>{{ Number(value).toLocaleString() }}</strong></v-col
+                ></v-row
+            >
+            <v-expansion-panels flat
+                ><v-expansion-panel title="忽略记录"
+                    ><v-expansion-panel-text
+                        >忽略片段 {{ p.user_ignored }}（{{ p.percent_ignored }}%），观看 {{ p.ignored_views }}（{{
+                            p.percent_ignored_views
+                        }}%）</v-expansion-panel-text
+                    ></v-expansion-panel
+                ></v-expansion-panels
+            >
             <v-alert v-for="w in p.warnings" :key="w" type="warning" class="mt-3">{{ w }}</v-alert></template
         >
         <div class="section-head">
@@ -200,22 +231,18 @@ const cell = (r, k) =>
                                     :type="k.includes('_') ? 'number' : 'text'"
                                     :label="labels[k] || labels[k.split('_')[0]] + (k.endsWith('_min') ? '下限' : '上限')" /></v-col></v-row
                         ><v-btn class="mt-4" type="submit" color="primary">应用筛选</v-btn
-                        ><v-btn
-                            class="mt-4"
-                            variant="text"
-                            :href="
-                                '/' +
-                                p.kind +
-                                '/' +
-                                encodeURIComponent(p.kind === 'uuid' ? p.target.uuid : p[p.kind === 'video' ? 'videoid' : p.kind]) +
-                                '/'
-                            "
-                            >清除</v-btn
-                        ></v-form
+                        ><v-btn class="mt-4" variant="text" :href="locationPath">清除</v-btn></v-form
                     ></v-expansion-panel-text
                 ></v-expansion-panel
             ></v-expansion-panels
         >
+        <v-switch
+            v-if="p.columns.some((k) => secondaryColumns.includes(k))"
+            v-model="allColumns"
+            label="显示全部列"
+            density="compact"
+            hide-details
+            color="primary" />
         <v-table density="comfortable" class="records"
             ><thead>
                 <tr>

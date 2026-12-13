@@ -8,6 +8,18 @@ import Servers from "./Servers.vue";
 import FederationAdmin from "./FederationAdmin.vue";
 import Federation from "./Federation.vue";
 import AccountMigration from "./AccountMigration.vue";
+import { useDisplay } from "vuetify";
+import {
+    mdiHomeOutline,
+    mdiMovieSearchOutline,
+    mdiPodium,
+    mdiChartBar,
+    mdiServerNetwork,
+    mdiAccountOutline,
+    mdiShieldKeyOutline,
+    mdiDownloadOutline,
+    mdiHeartOutline,
+} from "@mdi/js";
 
 const migrationOpen = ref(false);
 const verified = shallowRef(null);
@@ -26,20 +38,21 @@ const locationKey = ref(location.href);
 const pathname = computed(() => new URL(locationKey.value).pathname);
 const search = computed(() => new URL(locationKey.value).search);
 const busy = ref(false),
-    drawer = ref(false),
+    drawer = ref(null),
     message = ref(""),
     toast = ref(false);
 const nav = [
-    ["首页", "/"],
-    ["片段浏览器", "/browser/"],
-    ["排行榜", "/stats/"],
-    ["社区数据", "/stats/overview/"],
-    ["联邦服务器", "/servers/"],
-    ["贡献者账户", "/federation/"],
-    ["联邦管理", "/admin"],
-    ["安装", "/install/"],
-    ["支持", "/donate/"],
+    ["首页", "/", mdiHomeOutline, ["home"]],
+    ["片段浏览器", "/browser/", mdiMovieSearchOutline, ["index", "video", "uuid", "username"]],
+    ["排行榜", "/stats/", mdiPodium, ["ranking"]],
+    ["社区数据", "/stats/overview/", mdiChartBar, ["overview"]],
+    ["联邦服务器", "/servers/", mdiServerNetwork, ["servers"]],
+    ["贡献者账户", "/federation/", mdiAccountOutline, ["federation", "userid", "pubkey"]],
+    ["联邦管理", "/admin", mdiShieldKeyOutline, ["federationAdmin"]],
+    ["安装", "/install/", mdiDownloadOutline, ["install"]],
+    ["支持", "/donate/", mdiHeartOutline, ["support"]],
 ];
+const { mdAndUp } = useDisplay();
 const titles = {
     servers: "联邦服务器",
     pubkey: "公钥账户",
@@ -77,7 +90,7 @@ async function navigate(href, restore = false, replace = false) {
     const samePath = location.pathname === url.pathname;
     busy.value = true;
     failedUrl.value = "";
-    drawer.value = false;
+    if (!mdAndUp.value) drawer.value = false;
     try {
         const key = url.pathname.match(/^\/pubkey\/([a-f0-9]{64})\/$/);
         let data,
@@ -130,7 +143,7 @@ navigate(location.href, true);
 </script>
 <template>
     <v-app @click="follow">
-        <v-app-bar>
+        <v-app-bar flat border="b" density="comfortable">
             <template #prepend>
                 <v-app-bar-nav-icon
                     aria-label="导航菜单"
@@ -139,12 +152,21 @@ navigate(location.href, true);
                     @click="drawer = !drawer"
                 />
             </template>
-            <v-app-bar-title>小电视空降助手 Next</v-app-bar-title>
+            <v-app-bar-title
+                ><a class="brand" href="/"><img src="./logo.png" alt="" width="30" height="30" />小电视空降助手 Next</a></v-app-bar-title
+            >
             <v-progress-linear v-if="busy" absolute location="bottom" indeterminate color="primary" height="3" aria-label="加载页面" />
         </v-app-bar>
-        <v-navigation-drawer id="site-navigation" v-model="drawer" temporary location="left" aria-label="网站导航">
-            <v-list nav>
-                <v-list-item v-for="[label, url] in nav" :key="url" :href="url" :title="label" :active="pathname === url" />
+        <v-navigation-drawer id="site-navigation" v-model="drawer" mobile-breakpoint="md" width="224" location="left" aria-label="网站导航">
+            <v-list nav class="pa-3" color="primary">
+                <template v-for="([label, url, icon, kinds], i) in nav" :key="url"
+                    ><v-divider v-if="i === 4 || i === 7" class="my-3" /><v-list-item
+                        :href="url"
+                        :title="label"
+                        :prepend-icon="icon"
+                        :active="kinds.includes(page?.kind)"
+                        :aria-current="kinds.includes(page?.kind) ? 'page' : undefined"
+                /></template>
             </v-list>
         </v-navigation-drawer>
         <v-main
@@ -184,19 +206,16 @@ navigate(location.href, true);
                         :key="locationKey"
                         :p="page"
                         @navigate="navigate"
-                        @notice="notify" /><Portal
-                        v-else
-                        :key="locationKey"
-                        :p="page"
-                        @navigate="navigate" /></v-fade-transition></v-container
-        ></v-main>
-        <v-footer class="flex-grow-0 pa-0"
-            ><v-container class="site-width footer"
-                ><v-divider class="mb-4" /><span>小电视空降助手 Next</span
-                ><v-btn size="small" variant="text" href="https://github.com/Sunwuyuan/BilibiliSponsorBlockNext">GitHub ↗</v-btn
-                ><v-btn size="small" variant="text" href="/privacy/" target="_blank" rel="noopener">隐私政策</v-btn
-                ><v-btn size="small" variant="text" :href="apiUrl('/api/ready')">服务状态</v-btn></v-container
-            ></v-footer
+                        @notice="notify" /><Portal v-else :key="locationKey" :p="page" @navigate="navigate" /></v-fade-transition
+            ></v-container>
+            <v-footer class="flex-grow-0 pa-0"
+                ><v-container class="site-width footer"
+                    ><v-divider class="mb-4" /><span>小电视空降助手 Next</span
+                    ><v-btn size="small" variant="text" href="https://github.com/Sunwuyuan/BilibiliSponsorBlockNext">GitHub ↗</v-btn
+                    ><v-btn size="small" variant="text" href="/privacy/" target="_blank" rel="noopener">隐私政策</v-btn
+                    ><v-btn size="small" variant="text" :href="apiUrl('/api/ready')">服务状态</v-btn></v-container
+                ></v-footer
+            ></v-main
         >
         <AccountMigration v-if="migrationOpen" @close="migrationOpen = false" @verified="migrated" @notice="notify" />
         <v-snackbar v-model="toast" :timeout="2400">{{ message }}</v-snackbar>

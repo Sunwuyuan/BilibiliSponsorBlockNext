@@ -99,7 +99,7 @@ onMounted(() => {
     <div>
         <h1 v-if="!account && !publicKey" class="text-h4 mb-5">贡献者账户</h1>
         <v-alert v-if="error" type="error" class="mb-4" role="alert">{{ error }}</v-alert>
-        <v-form @submit.prevent="run(() => lookup())"
+        <v-form class="account-search" @submit.prevent="run(() => lookup())"
             ><v-text-field v-model="id" label="公开用户 ID 或 Ed25519 公钥" />
             <div class="d-flex align-center ga-2 mb-3">
                 <v-btn type="submit" color="primary" :loading="busy">查询账户</v-btn
@@ -155,43 +155,46 @@ onMounted(() => {
             <p v-else>暂无账户活动。</p>
             <v-btn v-if="view.next" :disabled="busy" @click="run(() => lookup(true))">更早记录</v-btn>
         </template>
-        <dl v-if="account || contributor" class="profile-details">
-            <div>
-                <dt>原公开 ID</dt>
-                <dd>
-                    <RecordLink
-                        :value="contributor?.userid || account"
-                        :label="contributor?.userid || account"
-                        @notice="emit('notice', $event)"
-                    />
-                </dd>
-            </div>
-            <div>
-                <dt>使用过的服务器</dt>
-                <dd>
-                    <ul v-if="usedServers.length">
-                        <li v-for="origin in usedServers" :key="origin">
-                            <ServerLink :origin="origin" />
-                        </li>
-                    </ul>
-                    <span v-else>{{ view ? "暂无已收录的贡献服务器" : "尚未取得服务器记录" }}</span>
-                </dd>
-            </div>
-        </dl>
+        <v-expansion-panels v-if="account || contributor" flat class="mt-4"
+            ><v-expansion-panel title="账户标识与服务器"
+                ><v-expansion-panel-text
+                    ><dl class="profile-details">
+                        <div>
+                            <dt>原公开 ID</dt>
+                            <dd>
+                                <RecordLink
+                                    :value="contributor?.userid || account"
+                                    :label="contributor?.userid || account"
+                                    @notice="emit('notice', $event)"
+                                />
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>使用过的服务器</dt>
+                            <dd>
+                                <ul v-if="usedServers.length">
+                                    <li v-for="origin in usedServers" :key="origin">
+                                        <ServerLink :origin="origin" />
+                                    </li>
+                                </ul>
+                                <span v-else>{{ view ? "暂无已收录的贡献服务器" : "尚未取得服务器记录" }}</span>
+                            </dd>
+                        </div>
+                    </dl></v-expansion-panel-text
+                ></v-expansion-panel
+            ></v-expansion-panels
+        >
     </div>
 </template>
 <style scoped>
 .profile-name {
     margin: clamp(24px, 4vw, 48px) 0;
-    font-size: clamp(2.6rem, 6vw, 4.75rem);
+    font-size: clamp(1.5rem, 3vw, 2.35rem);
     font-weight: 700;
     line-height: 1.12;
     overflow-wrap: anywhere;
 }
 .profile-details {
-    margin-top: clamp(32px, 6vw, 68px);
-    padding-top: 20px;
-    border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
     font-size: 0.94rem;
 }
 .profile-details > div {

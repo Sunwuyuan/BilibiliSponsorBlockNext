@@ -1,15 +1,16 @@
 .v-application {
     font-family: Roboto, "Noto Sans SC", "Microsoft YaHei", sans-serif;
 }
-.site-width {
+.v-container.site-width {
     width: min(1160px, 100%);
     max-width: none;
     padding-inline: clamp(18px, 4vw, 54px);
 }
-.content {
-    padding-block: clamp(36px, 6vw, 84px);
+.v-container.content {
+    padding-block: clamp(24px, 4vw, 48px);
+    min-width: 0;
 }
-.v-btn {
+.v-application .v-btn {
     text-transform: none;
     letter-spacing: normal;
 }
@@ -20,18 +21,18 @@ h2,
     letter-spacing: -0.035em;
 }
 h1 {
-    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-size: clamp(1.75rem, 3vw, 2.35rem);
     overflow-wrap: anywhere;
 }
 h2 {
-    font-size: clamp(1.35rem, 3vw, 2rem);
+    font-size: clamp(1.2rem, 2vw, 1.55rem);
     margin-bottom: 0.7em;
 }
 .hero {
     margin-bottom: clamp(30px, 6vw, 74px);
 }
 .headline {
-    font-size: clamp(3.3rem, 7vw, 6rem);
+    font-size: clamp(2rem, 4vw, 3rem);
     line-height: 1.06;
 }
 p {
@@ -71,7 +72,51 @@ p {
 }
 .content .v-table {
     font-variant-numeric: tabular-nums;
-    background: transparent;
+    background: rgb(var(--v-theme-surface));
+    border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
+    border-radius: 6px;
+}
+.content a:not(.v-btn) {
+    color: rgb(var(--v-theme-primary));
+    text-underline-offset: 3px;
+}
+.brand {
+    display: inline-flex;
+    gap: 10px;
+    align-items: center;
+    color: inherit;
+    text-decoration: none;
+    font-weight: 600;
+}
+.daily-bars {
+    height: clamp(140px, 20vw, 210px);
+    display: flex;
+    gap: clamp(2px, 0.5vw, 7px);
+    border-block: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+.daily-column {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    align-items: end;
+    justify-content: center;
+}
+.daily-column i {
+    width: 100%;
+    max-width: 44px;
+    background: rgb(var(--v-theme-primary));
+    border-radius: 3px 3px 0 0;
+}
+.chart-scale {
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+}
+.content .v-data-table__mobile-row {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.content .v-data-table-footer {
+    flex-wrap: wrap;
 }
 .v-table td,
 .v-table th {
@@ -92,6 +137,15 @@ p {
     overflow-wrap: anywhere;
     margin-block: 16px;
 }
+.account-search {
+    display: grid;
+    gap: 12px;
+    max-width: 40rem;
+    justify-items: start;
+}
+.account-search .v-input {
+    width: 100%;
+}
 .records th .v-btn {
     padding-inline: 0;
 }
@@ -100,15 +154,10 @@ iframe {
     height: 100%;
     border: 0;
 }
-.steps {
-    padding-inline-start: 1.5em;
-    margin: 20px 0 30px;
-    line-height: 2.2;
-}
-.steps code {
+.v-timeline code {
     overflow-wrap: anywhere;
 }
-.footer {
+.v-container.footer {
     padding-block: 8px 22px;
 }
 .footer span {

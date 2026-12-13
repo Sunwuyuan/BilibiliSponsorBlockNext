@@ -34,7 +34,7 @@ function choose(key) {
     <v-sheet color="transparent">
         <template v-if="p.kind === 'home'">
             <section class="hero">
-                <h1 class="headline">捍卫生命时间<br />的权利</h1>
+                <h1 class="headline">跳过视频中的赞助片段</h1>
                 <p class="lede">社区一起标记 B 站视频中的赞助、片头和互动提醒。空降助手在播放时自动跳过。</p>
                 <v-btn color="primary" size="large" :href="store" :append-icon="mdiArrowRight">从 Chrome 应用商店安装</v-btn>
                 <v-btn size="large" variant="text" href="/browser/" :append-icon="mdiArrowRight">浏览片段</v-btn>
@@ -71,8 +71,9 @@ function choose(key) {
                     <tr v-for="([name, count, minutes, views, id], i) in p.leaders" :key="i">
                         <td>{{ i + (p.start || 1) }}</td>
                         <td class="name" :title="name">
-                            <a v-if="id" :href="'/userid/' + encodeURIComponent(id) + '/'">{{ name }}</a
-                            ><template v-else>{{ name }}</template>
+                            <a v-if="id" :href="'/userid/' + encodeURIComponent(id) + '/'">{{ name }}</a><template v-else>{{
+                                name
+                            }}</template>
                         </td>
                         <td>{{ fmt(count) }}</td>
                         <td>{{ fmt(minutes) }}</td>
@@ -91,28 +92,27 @@ function choose(key) {
             ><h1>安装空降助手</h1>
             <v-btn color="primary" class="my-4" :href="store" :append-icon="mdiArrowRight">从 Chrome 应用商店安装</v-btn>
             <h2 id="downloads" class="mt-6">下载扩展文件</h2>
-            <p class="lede">选择浏览器，下载对应的扩展包。安装后刷新 B 站视频页即可使用。</p>
+            <p class="mb-4">安装后刷新 B 站视频页即可使用。</p>
             <v-tabs :model-value="tab" color="primary" @update:model-value="choose"
                 ><v-tab v-for="(item, key) in installers" :key="key" :value="key">{{ item[0] }}</v-tab></v-tabs
             ><v-divider /><v-fade-transition mode="out-in"
-                ><v-sheet :key="tab" class="py-8"
-                    ><h2>{{ active[0] }} 安装步骤</h2>
-                    <ol class="steps">
-                        <li>下载并解压扩展包。</li>
-                        <li>
+                ><v-sheet :key="tab" class="pa-5"
+                    ><v-btn class="mb-4" color="primary" :href="release + active[3]" :prepend-icon="mdiDownload"
+                        >下载 {{ active[0] }} 扩展包</v-btn
+                    >
+                    <v-timeline side="end" density="compact" align="start" truncate-line="both" dot-color="primary" size="x-small">
+                        <v-timeline-item>下载并解压扩展包。</v-timeline-item>
+                        <v-timeline-item>
                             在地址栏打开 <code>{{ active[1] }}</code>。{{ tab === "firefox" ? "" : "启用开发者模式。" }}
-                        </li>
-                        <li>
+                        </v-timeline-item>
+                        <v-timeline-item>
                             选择「{{ active[2] }}」，{{
                                 tab === "firefox"
                                     ? "打开解压目录中的 manifest.json。此包未签名，重启后需重新载入。"
                                     : "加载含 manifest.json 的解压目录。"
                             }}
-                        </li>
-                    </ol>
-                    <v-btn color="primary" :href="release + active[3]" :prepend-icon="mdiDownload"
-                        >下载 {{ active[0] }} 扩展包</v-btn
-                    ></v-sheet
+                        </v-timeline-item>
+                    </v-timeline></v-sheet
                 ></v-fade-transition
             ></template
         >
@@ -124,10 +124,14 @@ function choose(key) {
         <template v-if="p.kind === 'support'"
             ><h2 class="mt-12">浏览器与数据来源</h2>
             <p>片段浏览器沿用 BSBbrowser 与 SBbrowser 的工作。原项目公开标注数据采用 CC BY-NC-SA 4.0 许可。</p>
-            <v-btn variant="text" href="https://github.com/hanydd/BSBbrowser">BSBbrowser ↗</v-btn
-            ><v-btn variant="text" href="https://github.com/Lartza/SBbrowser">SBbrowser ↗</v-btn
-            ><v-btn variant="text" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">数据许可 ↗</v-btn></template
-        >
+            <v-list lines="one"
+                ><v-list-item title="BSBbrowser" href="https://github.com/hanydd/BSBbrowser" /><v-list-item
+                    title="SBbrowser"
+                    href="https://github.com/Lartza/SBbrowser" /><v-list-item
+                    title="数据许可"
+                    subtitle="CC BY-NC-SA 4.0"
+                    href="https://creativecommons.org/licenses/by-nc-sa/4.0/" /></v-list
+        ></template>
         <template v-if="['home', 'support'].includes(p.kind)"
             ><h2 class="mt-12">开源与致谢</h2>
             <p>感谢小电视空降助手、SponsorBlock 和贡献标注的社区用户。</p>

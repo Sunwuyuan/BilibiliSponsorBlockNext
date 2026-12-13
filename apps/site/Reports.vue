@@ -18,6 +18,7 @@ const sources = computed(() =>
     ),
 );
 const accountName = computed(() => sources.value.map((n) => n.report.username).find(Boolean));
+const unavailable = computed(() => peers.value.filter((p) => !p.key || p.error));
 watch(
     sources,
     () => {
@@ -169,10 +170,18 @@ onBeforeUnmount(() => controller.abort());
         />
         <Portal v-else :p="combined" @navigate="emit('navigate', $event)" />
         <v-alert v-if="directoryError" type="warning">联邦服务器目录读取失败</v-alert>
-        <p v-if="peers.some((p) => p.loading)" role="status">正在汇总服务器数据…</p>
-        <p v-for="peer in peers.filter((p) => !p.key || p.error)" :key="peer.url">
-            <ServerLink :origin="peer.url" /> {{ peer.key ? "读取失败" : "等待验签" }}
-            <v-btn v-if="peer.key" @click="load(peer)">重试</v-btn>
-        </p>
+        <v-progress-linear v-if="peers.some((p) => p.loading)" indeterminate aria-label="正在汇总服务器数据" />
+        <v-expansion-panels v-if="unavailable.length" flat class="mt-4"
+            ><v-expansion-panel :title="`${unavailable.length} 个节点的数据暂不可用`"
+                ><v-expansion-panel-text
+                    ><v-list
+                        ><v-list-item v-for="peer in unavailable" :key="peer.url">
+                            <ServerLink :origin="peer.url" /> {{ peer.key ? "读取失败" : "等待验签" }}
+                            <v-btn v-if="peer.key" @click="load(peer)">重试</v-btn>
+                        </v-list-item></v-list
+                    ></v-expansion-panel-text
+                ></v-expansion-panel
+            ></v-expansion-panels
+        >
     </div>
 </template>

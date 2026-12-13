@@ -22,6 +22,32 @@ test("loopback development journal keeps the browser origin and starts without p
         rmSync(dir, { recursive: true, force: true });
     }
 });
+test("public directory filters before pagination and preserves the full directory response", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "bsb-directory-"));
+    const url = "http://127.0.0.1:8000";
+    const j = new Journal(dir, url, true);
+    for (let i = 0; i < 12; i++) j.policy(`https://peer-${i}.example`, "normal");
+    j.policy("https://peer-hidden.example", "blocked");
+    j.db.close();
+    const app = require("express")();
+    const stop = require("./http.cjs").install(app, { url, dir, localOnly: true, scan: async () => {} });
+    const server = await new Promise((resolve) => {
+        const srv = app.listen(0, "127.0.0.1", () => resolve(srv));
+    });
+    const read = async (query) => (await fetch(`http://127.0.0.1:${server.address().port}/api/federation/servers` + query)).json();
+    try {
+        const all = await read("");
+        assert.equal(all.length, 13);
+        assert.equal(all[0].local, true);
+        assert.deepEqual(await read("?page=3&size=10&q=PEER"), { page: 2, total: 12, items: all.slice(11) });
+        assert.deepEqual(await read("?page=1&q=" + all[0].key), { page: 1, total: 1, items: [all[0]] });
+        assert.deepEqual(await read("?page=1&q=hidden"), { page: 1, total: 0, items: [] });
+    } finally {
+        stop();
+        await new Promise((resolve) => server.close(resolve));
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
 test("new public node trusts official peer once and preserves operator changes", () => {
     const dir = mkdtempSync(join(tmpdir(), "bsb-default-policy-")),
         url = "https://new.example";
