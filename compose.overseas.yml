@@ -7,7 +7,6 @@ services:
     network_mode: host
     restart: unless-stopped
     environment:
-      NODE_ENV: production
       TZ: Asia/Hong_Kong
       mode: production
       DEPLOYMENT_REGION: overseas

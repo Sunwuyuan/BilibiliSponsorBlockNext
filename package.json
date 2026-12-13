@@ -2,7 +2,6 @@
   "name": "bilibili-sponsor-block-next",
   "private": true,
   "workspaces": [
-    "apps/api",
     "apps/site",
     "apps/extension"
   ],
@@ -10,24 +9,23 @@
     "node": "22.x"
   },
   "scripts": {
-    "build:api": "npm run build:api --workspace apps/api --",
+    "build:api": "go build -C apps/goapi -o ../../dist/bsb-api .",
     "build:site": "npm run build --workspace apps/site --",
     "build:chrome": "npm run build:chrome --workspace apps/extension --",
     "build:firefox": "npm run build:firefox --workspace apps/extension --",
-    "test": "npm run test --workspace apps/api --",
-    "cover": "npm run cover --workspace apps/api --",
-    "cover:report": "npm run cover:report --workspace apps/api --",
-    "dev": "npm run dev --workspace apps/api --",
-    "dev:bash": "npm run dev:bash --workspace apps/api --",
-    "postgres:docker": "npm run postgres:docker --workspace apps/api --",
-    "redis:docker": "npm run redis:docker --workspace apps/api --",
-    "start": "npm run start --workspace apps/api --",
-    "start:otel": "npm run start:otel --workspace apps/api --",
-    "tsc": "npm run tsc --workspace apps/api --",
-    "lint": "npm run lint --workspace apps/api --",
-    "lint:fix": "npm run lint:fix --workspace apps/api --",
-    "format": "prettier \"apps/api/{src,test,federation}/**/*.{ts,cjs,mjs}\" \"apps/extension/{src,test,e2e,webpack,scripts}/**/*.{ts,tsx,js,cjs,mjs,css}\" \"apps/extension/public/**/*.{html,css}\" \"apps/site/*.{vue,js,css,html}\" --write",
-    "format:check": "prettier \"apps/api/{src,test,federation}/**/*.{ts,cjs,mjs}\" \"apps/extension/{src,test,e2e,webpack,scripts}/**/*.{ts,tsx,js,cjs,mjs,css}\" \"apps/extension/public/**/*.{html,css}\" \"apps/site/*.{vue,js,css,html}\" --check"
+    "test": "go test -C apps/goapi ./...",
+    "cover": "go test -C apps/goapi -coverprofile=coverage.out ./...",
+    "cover:report": "cd apps/goapi && go tool cover -func=coverage.out",
+    "dev": "nodemon --watch apps/goapi --watch apps/api/databases --ext go,json,sql --exec '(npm test || echo test failed) && npm start'",
+    "dev:bash": "nodemon --watch apps/goapi --watch apps/api/databases --ext go,json,sql --exec 'npm test && npm start'",
+    "postgres:docker": "docker run --init -it --rm -p 127.0.0.1:5432:5432 -e POSTGRES_USER=ci_db_user -e POSTGRES_PASSWORD=ci_db_pass -e POSTGRES_DB=ci_db_name postgres:14-alpine",
+    "redis:docker": "docker run --init -it --rm -p 127.0.0.1:6379:6379 redis:7-alpine",
+    "start": "npm run --silent build:api && cd apps/api && exec ../../dist/bsb-api",
+    "start:otel": "npm start --",
+    "lint": "go vet -C apps/goapi ./...",
+    "lint:fix": "go fmt -C apps/goapi ./...",
+    "format": "prettier \"apps/extension/{src,test,e2e,webpack,scripts}/**/*.{ts,tsx,js,cjs,mjs,css}\" \"apps/extension/public/**/*.{html,css}\" \"apps/site/*.{vue,js,css,html}\" --write",
+    "format:check": "prettier \"apps/extension/{src,test,e2e,webpack,scripts}/**/*.{ts,tsx,js,cjs,mjs,css}\" \"apps/extension/public/**/*.{html,css}\" \"apps/site/*.{vue,js,css,html}\" --check"
   },
   "overrides": {
     "content-scripts-register-polyfill": {
@@ -35,6 +33,8 @@
     }
   },
   "devDependencies": {
+    "nodemon": "^3.1.14",
+    "pg": "^8.23.0",
     "prettier": "3.10.2"
   }
 }

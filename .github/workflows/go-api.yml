@@ -1,0 +1,39 @@
+name: Go API checks
+on:
+  workflow_call:
+  push:
+    branches-ignore: [master]
+    paths:
+      - 'apps/goapi/**'
+      - 'apps/api/**'
+      - '.github/workflows/go-api.yml'
+      - 'Dockerfile'
+      - 'package*.json'
+  pull_request:
+    paths:
+      - 'apps/goapi/**'
+      - 'apps/api/**'
+      - '.github/workflows/go-api.yml'
+      - 'Dockerfile'
+      - 'package*.json'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/goapi/go.mod
+          cache-dependency-path: apps/goapi/go.sum
+      - run: sudo apt-get update && sudo apt-get install -y libvips-tools
+      - working-directory: apps/goapi
+        run: |
+          go vet ./...
+          go test -race ./...
+          go build -o "$RUNNER_TEMP/bsb-api" .
+      - run: |
+          docker pull postgres:14-alpine
+          docker pull redis:7-alpine
+          python3 apps/goapi/verify/pg/smoke.py --native-bin "$RUNNER_TEMP/bsb-api"

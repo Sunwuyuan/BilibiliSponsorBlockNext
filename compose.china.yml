@@ -47,7 +47,6 @@ services:
     ports:
       - "127.0.0.1:19876:19876"
     environment:
-      NODE_ENV: production
       TZ: Asia/Hong_Kong
       mode: mirror
       DEPLOYMENT_REGION: china
@@ -55,7 +54,7 @@ services:
       bilibiliFallbackApiURL: ${BILIBILI_FALLBACK_API_URL:-}
       dumpDatabase_appExportPath: /usr/src/export
       cloudflareCache_enabled: "false"
-      NODE_OPTIONS: --max-old-space-size=384
+      GOMEMLIMIT: 384MiB
       redis_socket_host: bsb-mirror-redis
       redis_socket_port: "6379"
       redis_database: "0"

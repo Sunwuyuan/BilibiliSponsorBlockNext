@@ -56,12 +56,11 @@ services:
       redis:
         condition: service_healthy
     environment:
-      NODE_ENV: production
       TZ: Asia/Hong_Kong
       mode: mirror
       bilibiliApiURL: ${BILIBILI_API_URL:-}
       bilibiliFallbackApiURL: ${BILIBILI_FALLBACK_API_URL:-}
-      NODE_OPTIONS: --max-old-space-size=384
+      GOMEMLIMIT: 384MiB
     ports:
       - "127.0.0.1:19876:19876"
     volumes:

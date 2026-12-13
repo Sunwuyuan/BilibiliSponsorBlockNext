@@ -13,10 +13,44 @@ const peer = ref(""),
     actor = ref(""),
     action = ref("submit");
 const policies = { normal: "普通节点", trusted: "完全信任", blocked: "拉黑" };
+const search = ref(""),
+    filter = ref("all"),
+    editing = ref(false);
+const metrics = {
+    all: "全部节点",
+    synced: "已追平",
+    behind: "追赶中",
+    pending: "待握手",
+    relay: "副本同步",
+    error: "异常",
+    blocked: "已封禁",
+};
+function selectStatus(status) {
+    filter.value = status;
+    search.value = "";
+    request("", undefined, { peers: 1 });
+}
+function changeBan(p) {
+    return request("/peers", { url: p.url, mode: p.mode === "blocked" ? "normal" : "blocked" });
+}
+const syncErrors = {
+    "invalid node signature": "节点签名无效",
+    "invalid directory signature": "目录签名无效",
+    "invalid event signature": "事件签名无效",
+    "invalid binding signature": "绑定签名无效",
+    "invalid replica signature": "副本签名无效",
+    "broken event chain": "事件链断裂",
+    "head mismatch": "链头不一致",
+    "height decreased": "对端高度回退",
+    "unsupported version": "协议或事件格式不兼容，请检查更新",
+};
 const actions = { submit: "提交片段和搬运关联", vote: "投票", name: "修改用户名" };
 const choices = (labels) => Object.entries(labels).map(([value, title]) => ({ value, title }));
 
 function logout() {
+    filter.value = "all";
+    search.value = "";
+    editing.value = false;
     refreshController?.abort();
     state.value = null;
     token.value = peer.value = actor.value = error.value = "";
@@ -42,6 +76,8 @@ async function request(path = "", body, updatedPage = {}, background = false) {
     error.value = "";
     try {
         const params = new URLSearchParams();
+        params.set("filter", filter.value);
+        params.set("q", (search.value || "").trim());
         for (const name of ["peers", "rules", "blocked"])
             params.set(name + "Page", updatedPage[name] || state.value?.pagination[name].page || 1);
         const res = await fetch(apiUrl("/api/federation/admin" + path + "?" + params), {
@@ -61,7 +97,7 @@ async function request(path = "", body, updatedPage = {}, background = false) {
         const next = await res.json();
         if (controller.signal.aborted) return;
         state.value = next;
-        if (body) emit("notice", path === "/sync" ? "已开始拉取联邦事件" : "已保存本站策略");
+        if (body && path !== "/update") emit("notice", path === "/sync" ? "已开始拉取联邦事件" : "已保存本站策略");
     } catch (e) {
         if (!controller.signal.aborted) error.value = e.message;
     } finally {
@@ -80,6 +116,7 @@ function savePeer() {
     }
 }
 function editPeer(p) {
+    editing.value = true;
     peer.value = p.url;
     mode.value = p.mode;
     document.getElementById("admin-peer")?.focus();
@@ -106,16 +143,80 @@ function editPeer(p) {
                 ><v-btn variant="text" :disabled="busy" @click="logout">退出管理</v-btn>
             </div>
             <v-alert v-if="state.scanError" type="warning">公开数据扫描失败，节点将自动重试。</v-alert>
-            <h2 class="text-h6 mt-6">节点策略</h2>
-            <p class="mb-3">完全信任会采信该节点的旧账户绑定，并继承它直接拉黑的节点。</p>
-            <v-form @submit.prevent="savePeer"
-                ><v-text-field id="admin-peer" v-model="peer" label="节点 HTTPS 地址" /><v-select
-                    v-model="mode"
-                    :items="choices(policies)"
-                    label="本站策略"
-                /><v-btn type="submit" :disabled="busy || !peer.trim()">保存节点策略</v-btn></v-form
-            >
-            <v-table v-if="state.peers.length"
+            <div v-if="state.metrics" class="node-metrics">
+                <button
+                    v-for="(label, key) in metrics"
+                    :key="key"
+                    :disabled="busy"
+                    :aria-pressed="filter === key"
+                    @click="selectStatus(key)"
+                >
+                    <span>{{ label }}</span><strong :class="{ 'text-error': key === 'error' && state.metrics.error }">{{
+                        state.metrics[key].toLocaleString()
+                    }}</strong>
+                </button>
+            </div>
+            <details class="my-3">
+                <summary>
+                    本站日志与服务端更新 <span v-if="state.head"> · 高度 {{ state.head.seq.toLocaleString() }}</span
+                    ><span v-if="state.update?.latest && state.update.current !== state.update.latest"> · 构建版本不同</span>
+                </summary>
+                <template v-if="state.head">
+                    <p>协议 v{{ state.protocol }} · 事件格式 v{{ state.format }} · 本站高度 {{ state.head.seq }}</p>
+                    <p v-if="state.head.id" style="overflow-wrap: anywhere">
+                        链头 ID <code>{{ state.head.id }}</code>
+                    </p>
+                </template>
+                <div v-if="state.networkEnabled && state.update" class="d-flex flex-wrap align-center ga-3 mt-3">
+                    <span>服务端 {{ state.update.current?.slice(0, 12) || "版本未知" }}</span>
+                    <span v-if="state.update.failed">更新检查失败</span>
+                    <template v-else-if="state.update.latest">
+                        <span v-if="state.update.current === state.update.latest">与最近成功构建一致</span>
+                        <a
+                            v-else
+                            href="https://github.com/Sunwuyuan/BilibiliSponsorBlockNext/actions/workflows/image.yml"
+                            target="_blank"
+                            rel="noopener"
+                            >最近成功构建 {{ state.update.latest.slice(0, 12) }}</a
+                        >
+                    </template>
+                    <small v-if="state.update.checkedAt">上次检查 {{ new Date(state.update.checkedAt).toLocaleString() }}</small>
+                    <v-btn variant="text" :loading="state.update.checking" :disabled="busy" @click="request('/update', {})">检查更新</v-btn>
+                </div>
+            </details>
+            <div class="d-flex align-center flex-wrap ga-3 my-4">
+                <h2 class="text-h6">节点管理</h2>
+                <v-form
+                    v-if="state.metrics"
+                    class="d-flex align-center flex-grow-1 ga-2"
+                    @submit.prevent="request('', undefined, { peers: 1 })"
+                >
+                    <v-text-field
+                        v-model="search"
+                        label="搜索地址或公钥"
+                        hide-details
+                        density="compact"
+                        clearable
+                        @click:clear="
+                            search = '';
+                            request('', undefined, { peers: 1 });
+                        "
+                    />
+                    <v-btn type="submit" :disabled="busy">搜索</v-btn>
+                </v-form>
+                <v-btn variant="tonal" @click="editing = !editing">{{ editing ? "收起策略" : "添加节点" }}</v-btn>
+            </div>
+            <div v-show="editing">
+                <p class="mb-3">完全信任会采信该节点的旧账户绑定，并继承它直接拉黑的节点。</p>
+                <v-form @submit.prevent="savePeer"
+                    ><v-text-field id="admin-peer" v-model="peer" label="节点 HTTPS 地址" /><v-select
+                        v-model="mode"
+                        :items="choices(policies)"
+                        label="本站策略"
+                    /><v-btn type="submit" :disabled="busy || !peer.trim()">保存节点策略</v-btn></v-form
+                >
+            </div>
+            <v-table v-if="state.peers.length" density="compact" class="node-table"
                 ><thead>
                     <tr>
                         <th>节点</th>
@@ -131,25 +232,44 @@ function editPeer(p) {
                         <td>
                             <ServerLink v-if="!p.blocked" :origin="p.url" /><template v-else>{{ p.url }}</template>
                         </td>
-                        <td>{{ policies[p.mode] }}</td>
-                        <td>{{ p.height.toLocaleString() }} / {{ p.remoteHeight?.toLocaleString() ?? "未知" }}</td>
+                        <td>{{ p.blocked && p.mode !== "blocked" ? "继承封禁" : policies[p.mode] }}</td>
+                        <td :title="p.remoteHeadId || ''">
+                            {{ p.height.toLocaleString() }} / {{ p.remoteHeight?.toLocaleString() ?? "未知" }}
+                        </td>
                         <td>{{ p.lastPull ? new Date(p.lastPull).toLocaleString() : "尚无记录" }}</td>
                         <td>
                             {{
                                 p.blocked
-                                    ? "已屏蔽"
+                                    ? p.banReason
+                                        ? "自动封禁 · " + (syncErrors[p.banReason] || p.banReason)
+                                        : "已封禁"
                                     : p.pulling
                                       ? "正在拉取"
                                       : p.error
-                                        ? "拉取失败，等待重试"
-                                        : p.remoteHeight == null
-                                          ? "等待握手"
-                                          : p.height < p.remoteHeight
-                                            ? "追赶中"
-                                            : "已追平"
-                            }}<span v-if="p.announceError"> · 节点通告失败</span>
+                                        ? syncErrors[p.error] || "拉取失败，等待重试"
+                                        : p.relay
+                                          ? "副本同步"
+                                          : p.remoteHeight == null
+                                            ? "等待握手"
+                                            : p.height < p.remoteHeight
+                                              ? "追赶中"
+                                              : state.head && p.remoteHeadId == null
+                                                ? "高度一致（旧协议）"
+                                                : "已追平"
+                            }}<small v-if="p.bannedAt" class="d-block">{{ new Date(p.bannedAt).toLocaleString() }}</small
+                            ><small v-if="p.relay && !p.blocked" class="d-block">经 {{ p.relay }}</small
+                            ><span v-if="p.announceError && !p.blocked"> · 节点通告失败</span>
                         </td>
                         <td>
+                            <v-btn
+                                v-if="!p.blocked || p.mode === 'blocked'"
+                                variant="tonal"
+                                size="small"
+                                :color="p.blocked ? 'primary' : 'error'"
+                                :disabled="busy"
+                                @click="changeBan(p)"
+                                >{{ p.blocked ? "解封" : "封禁" }}</v-btn
+                            >
                             <v-btn
                                 variant="text"
                                 :disabled="busy || !state.networkEnabled || p.blocked || p.pulling"
@@ -160,7 +280,7 @@ function editPeer(p) {
                     </tr>
                 </tbody></v-table
             >
-            <p v-else class="my-3">尚未添加其他节点。</p>
+            <p v-else class="my-3">当前筛选下没有节点。</p>
             <v-pagination
                 v-if="state.pagination.peers.pages > 1"
                 :disabled="busy"
@@ -213,3 +333,39 @@ function editPeer(p) {
         </template>
     </section>
 </template>
+<style scoped>
+.node-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+    gap: 10px;
+    margin: 16px 0;
+}
+.node-metrics button {
+    text-align: left;
+    border: 1px solid rgba(var(--v-theme-on-surface), 0.16);
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 0.85rem;
+}
+.node-metrics button:hover,
+.node-metrics button[aria-pressed="true"] {
+    border-color: rgb(var(--v-theme-primary));
+    background: rgba(var(--v-theme-primary), 0.07);
+}
+.node-metrics strong {
+    display: block;
+    font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
+}
+.node-table td:last-child {
+    white-space: nowrap;
+    position: sticky;
+    right: 0;
+    background: rgb(var(--v-theme-surface));
+}
+@media (max-width: 700px) {
+    .node-table td:last-child {
+        position: static;
+    }
+}
+</style>

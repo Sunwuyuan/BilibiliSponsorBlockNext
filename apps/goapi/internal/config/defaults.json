@@ -1,0 +1,220 @@
+{
+  "contributionStats": {
+    "enabled": false,
+    "collectionStartedAt": null
+  },
+  "port": 8080,
+  "db": "./databases/sponsorTimes.db",
+  "privateDB": "./databases/private.db",
+  "createDatabaseIfNotExist": true,
+  "schemaFolder": "./databases",
+  "dbSchema": "./databases/_sponsorTimes.db.sql",
+  "privateDBSchema": "./databases/_private.db.sql",
+  "readOnly": false,
+  "ota": {
+    "enabled": false
+  },
+  "webhooks": [],
+  "maxTitleLength": 110,
+  "maxNumberOfActiveWarnings": 1,
+  "hoursAfterWarningExpires": 16300000,
+  "adminUserID": "",
+  "minReputationToSubmitFiller": 0,
+  "globalSalt": null,
+  "mode": "",
+  "mirror": {
+    "maxStalenessSeconds": 300
+  },
+  "mirrorStatus": {
+    "reporter": {
+      "enabled": false,
+      "mirrorId": "",
+      "privateKey": "",
+      "collectors": [],
+      "subscriptionName": "",
+      "intervalSeconds": 60,
+      "egressLimitMbps": null,
+      "nginxVts": {
+        "enabled": false,
+        "url": "http://127.0.0.1:9913/vts/format/json",
+        "socketPath": ""
+      }
+    },
+    "collector": {
+      "enabled": false,
+      "reportTtlSeconds": 180,
+      "sequenceTtlSeconds": 300,
+      "clockSkewSeconds": 120,
+      "maxBodyBytes": 16384,
+      "rateLimitPerMinute": 10
+    }
+  },
+  "neuralBlockURL": null,
+  "usernameModerationApiURL": "",
+  "usernameModerationApiKey": "",
+  "usernameModerationApiModel": "",
+  "bilibiliApiURL": "https://api.bilibili.com",
+  "bilibiliFallbackApiURL": "",
+  "cidReplacement": {
+    "enabled": true,
+    "apiProxyURL": "",
+    "cdnFallbackProxyURL": "",
+    "cdnTLSMaxVersion": "TLSv1.2",
+    "cacheDirectory": "./databases/cache/cid",
+    "cacheMaxBytes": 268435456,
+    "cacheMaxEntries": 4096
+  },
+  "rateLimit": {
+    "vote": {
+      "windowMs": 900000,
+      "max": 15,
+      "message": "OK",
+      "statusCode": 200
+    },
+    "view": {
+      "windowMs": 900000,
+      "max": 10,
+      "statusCode": 200,
+      "message": "OK"
+    }
+  },
+  "userCounterURL": null,
+  "userCounterRatio": 10,
+  "newLeafURLs": null,
+  "maxRewardTimePerSegmentInSeconds": 600,
+  "poiMinimumStartTime": 2,
+  "postgres": {
+    "enabled": false,
+    "user": "",
+    "host": "",
+    "password": "",
+    "port": 5432,
+    "db": "sponsorTimes",
+    "max": 10,
+    "idleTimeoutMillis": 10000,
+    "maxTries": 3,
+    "maxActiveRequests": 0,
+    "timeout": 60000,
+    "highLoadThreshold": 10,
+    "redisTimeoutThreshold": 1000
+  },
+  "postgresReadOnly": {
+    "enabled": false,
+    "weight": 1,
+    "user": "",
+    "host": "",
+    "password": "",
+    "port": 5432,
+    "db": "sponsorTimes",
+    "readTimeout": 250,
+    "max": 10,
+    "idleTimeoutMillis": 10000,
+    "maxTries": 3,
+    "fallbackOnFail": true,
+    "stopRetryThreshold": 800
+  },
+  "postgresPrivateMax": 10,
+  "dumpDatabase": {
+    "enabled": false,
+    "minTimeBetweenMs": 180000,
+    "appExportPath": "./docker/database-export",
+    "tables": [
+      {
+        "name": "sponsorTimes",
+        "order": "timeSubmitted"
+      },
+      {
+        "name": "userNames"
+      },
+      {
+        "name": "categoryVotes"
+      },
+      {
+        "name": "lockCategories"
+      },
+      {
+        "name": "warnings",
+        "order": "issueTime"
+      },
+      {
+        "name": "vipUsers"
+      },
+      {
+        "name": "unlistedVideos"
+      },
+      {
+        "name": "videoInfo"
+      },
+      {
+        "name": "cidMigrationLog"
+      }
+    ]
+  },
+  "diskCacheURL": null,
+  "crons": null,
+  "redis": {
+    "enabled": false,
+    "database": 0,
+    "socket": {
+      "host": "",
+      "port": 0
+    },
+    "disableOfflineQueue": true,
+    "expiryTime": 86400,
+    "getTimeout": 40,
+    "maxConnections": 15000,
+    "maxWriteConnections": 1000,
+    "commandsQueueMaxLength": 3000,
+    "stopWritingAfterResponseTime": 50,
+    "responseTimePause": 1000,
+    "disableHashCache": false,
+    "clientCacheSize": 2000,
+    "useCompression": false,
+    "dragonflyMode": false
+  },
+  "redisRead": {
+    "enabled": false,
+    "socket": {
+      "host": "",
+      "port": 0
+    },
+    "disableOfflineQueue": true,
+    "weight": 1
+  },
+  "redisRateLimit": true,
+  "patreon": {
+    "clientId": "",
+    "clientSecret": "",
+    "minPrice": 0,
+    "redirectUri": "https://sponsor.ajay.app/api/generateToken/patreon"
+  },
+  "gumroad": {
+    "productPermalinks": [
+      "sponsorblock"
+    ]
+  },
+  "tokenSeed": "",
+  "minUserIDLength": 30,
+  "useCacheForSegmentGroups": false,
+  "maxConnections": 100,
+  "maxResponseTime": 1000,
+  "maxResponseTimeWhileLoadingCache": 2000,
+  "otel": {
+    "enabled": false,
+    "serviceName": "SponsorBlockServer",
+    "endpoint": "http://localhost:4318",
+    "headers": "",
+    "traces": true,
+    "metrics": true,
+    "metricsIntervalMs": 60000
+  },
+  "cloudflareCache": {
+    "enabled": false,
+    "zoneId": "",
+    "apiToken": "",
+    "purgeBatchSize": 100,
+    "purgeBatchDelayMs": 1000,
+    "purgeMinIntervalMs": 12000,
+    "purgeRetryMs": 30000
+  }
+}

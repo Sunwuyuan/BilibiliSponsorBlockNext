@@ -11,6 +11,7 @@ services:
       redis_socket_host: ${BSB_REDIS_HOST:-zerocat_redis}
       redis_database: "${BSB_REDIS_DB:-12}"
       BSB_FEDERATION_ORIGIN: ${BSB_FEDERATION_ORIGIN:-}
+      BSB_FEDERATION_SEEDS: ${BSB_FEDERATION_SEEDS:-}
       BSB_FEDERATION_DIR: /var/lib/bsb-federation
       BSB_FEDERATION_ADMIN_TOKEN: ${BSB_FEDERATION_ADMIN_TOKEN:-}
     volumes:

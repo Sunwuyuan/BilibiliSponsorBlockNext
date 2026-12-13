@@ -7,15 +7,11 @@ permissions:
   contents: read
   packages: write
 jobs:
+  verify-go:
+    uses: ./.github/workflows/go-api.yml
   build:
+    needs: verify-go
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - context: .
-            suffix: ''
-            target: app
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -26,8 +22,19 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build and publish immutable revision tag
         run: |
-          image="ghcr.io/${GITHUB_REPOSITORY,,}${{ matrix.suffix }}:sha-$GITHUB_SHA"
-          docker build --target '${{ matrix.target }}' --build-arg GIT_COMMIT="$GITHUB_SHA" --build-arg VCS_REF="$GITHUB_SHA" -t "$image" '${{ matrix.context }}'
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:sha-$GITHUB_SHA"
+          docker build --target app --build-arg GIT_COMMIT="$GITHUB_SHA" -t "$image" .
+          printf '%s\n' '{"mode":"test","port":9876}' > "$RUNNER_TEMP/bsb-config.json"
+          candidate=$(docker run -d --network none --health-interval=2s --health-start-period=1s \
+            -v "$RUNNER_TEMP/bsb-config.json:/usr/src/app/config.json:ro" "$image")
+          trap 'docker rm -fv "$candidate" > /dev/null' EXIT
+          for attempt in $(seq 1 30); do
+            state=$(docker inspect -f '{{.State.Health.Status}}' "$candidate")
+            if [ "$state" = healthy ]; then break; fi
+            if [ "$state" = unhealthy ]; then docker logs "$candidate"; exit 1; fi
+            sleep 1
+          done
+          test "$state" = healthy
           docker push "$image"
   static-site:
     runs-on: ubuntu-latest

@@ -72,7 +72,7 @@ Docker bridge 网络通过 Unix socket 读取统计，保留统计接口的本�
 sh scripts/deploy-production.sh china
 ```
 
-自定义 Compose 时添加同样的只读目录挂载。首次上报只建立采样基准，下一分钟开始携带 QPS。协议字段见[节点状态上报实现](../../apps/api/src/service/mirrorStatus.ts)。
+自定义 Compose 时添加同样的只读目录挂载。首次上报只建立采样基准，下一分钟开始携带 QPS。协议字段见[节点状态上报实现](../../apps/goapi/internal/mirror/report.go)。
 
 ### 模块版本
 
