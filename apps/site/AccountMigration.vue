@@ -1,5 +1,5 @@
 <script setup>
-import { apiUrl } from "./api";
+import { apiOrigin, apiUrl } from "./api";
 import { ref } from "vue";
 import { deriveLegacyKey } from "./federationKey";
 
@@ -21,6 +21,9 @@ async function confirm() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ s: secret.value }),
         });
+        if (response.status === 404) {
+            throw Error(`${apiOrigin} 找不到账户迁移接口（HTTP 404）。请确认该节点已启用联邦服务。`);
+        }
         if (!response.ok) throw Error(`迁移失败（HTTP ${response.status}）`);
         const data = await response.json();
         if (data.key !== key) throw Error("节点返回的公钥与本地派生结果不一致。");
