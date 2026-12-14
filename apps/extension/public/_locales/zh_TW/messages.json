@@ -1,4 +1,5 @@
 {
+    "accountAuthUnavailable": {"message": "找不到帳戶驗證介面。請在進階設定中檢查首選伺服器位址，選擇支援帳戶遷移的節點後重試。"},
     "accountSecureOrigin": {"message": "帳戶憑證驗證需要 HTTPS 或本機偵錯位址。"},
     "accountCredentialMismatch": {"message": "私鑰與舊私人 ID 不屬於同一帳戶，請核對或留空 ID。"},
     "accountCredentials": {"message": "匯入 / 匯出帳戶憑證"},
@@ -7,7 +8,10 @@
     "accountCopyKey": {"message": "複製帳戶公鑰"},
 
     "accountKeyTitle": {"message": "帳戶公鑰"},
-    "accountKeyHelp": {"message": "已有舊私人 ID 的帳戶會自動遷移。可在備份/還原頁查看帳戶憑證。更換伺服器後，點擊驗證以繼續使用公鑰簽章。"},
+    "accountKeyHelp": {"message": "擴充功能會用簽章查詢帳戶。僅在主站 bsb.wuyuan.dev 缺少遷移記錄時，才會自動傳送舊私人 ID 進行遷移。請在「備份/還原」中匯入或匯出私鑰。"},
+    "accountMigrationMissing": {"message": "無遷移資料。你可以繼續使用公鑰帳戶，或等待聯邦同步。手動遷移會向目前的伺服器傳送舊私人 ID，伺服器可據此推導出私鑰。僅在信任該伺服器時遷移。"},
+    "accountMigrate": {"message": "傳送舊私人 ID 並遷移"},
+    "accountRecheck": {"message": "重新查詢帳戶"},
     "accountSeedLabel": {"message": "私鑰（64 位十六進位）"},
     "accountVerify": {"message": "驗證並使用"},
     "accountUseLegacy": {"message": "切換回舊帳戶"},
@@ -1127,7 +1131,7 @@
         "description": "Used on the options page to describe the ways to skip the segment (auto skip, manual, etc.)"
     },
     "enableTestingServer": {
-        "message": "啟用Beta測試伺服器"
+        "message": "使用本機測試伺服器（127.0.0.1:9876）"
     },
     "whatEnableTestingServer": {
         "message": "您的提交和投票將不會計入主伺服器。它只被用於測試。"

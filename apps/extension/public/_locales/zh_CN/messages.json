@@ -1,4 +1,5 @@
 {
+    "accountAuthUnavailable": {"message": "找不到账户验证接口。请在高级设置中检查首选服务器地址，选择支持账户迁移的节点后重试。"},
     "accountSecureOrigin": {"message": "账户凭据验证需要 HTTPS 或本机调试地址。"},
     "accountCredentialMismatch": {"message": "私钥与旧私人 ID 不属于同一账户，请核对或留空 ID。"},
     "accountCredentials": {"message": "导入 / 导出账户凭据"},
@@ -7,7 +8,10 @@
     "accountCopyKey": {"message": "复制账户公钥"},
 
     "accountKeyTitle": {"message": "账户公钥"},
-    "accountKeyHelp": {"message": "已有旧私人 ID 的账户会自动迁移。可在备份/恢复页查看账户凭据。更换服务器后，点击验证以继续使用公钥签名。"},
+    "accountKeyHelp": {"message": "扩展会用签名查询账户。仅在主站 bsb.wuyuan.dev 缺少迁移记录时，才会自动发送旧私人 ID 进行迁移。请在「备份/恢复」中导入或导出私钥。"},
+    "accountMigrationMissing": {"message": "无迁移数据。你可以继续使用公钥账户，或等待联邦同步。手动迁移会向当前服务器发送旧私人 ID，服务器可据此推导出私钥。仅在信任该服务器时迁移。"},
+    "accountMigrate": {"message": "发送旧私人 ID 并迁移"},
+    "accountRecheck": {"message": "重新查询账户"},
     "accountSeedLabel": {"message": "私钥（64 位十六进制）"},
     "accountVerify": {"message": "验证并使用"},
     "accountUseLegacy": {"message": "切换回旧账户"},
@@ -1128,7 +1132,7 @@
         "description": "Used on the options page to describe the ways to skip the segment (auto skip, manual, etc.)"
     },
     "enableTestingServer": {
-        "message": "启用Beta测试服务器"
+        "message": "使用本机测试服务器（127.0.0.1:9876）"
     },
     "whatEnableTestingServer": {
         "message": "您的提交和投票将不会计入主服务器。它只被用于测试。"

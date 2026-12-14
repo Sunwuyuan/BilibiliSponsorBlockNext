@@ -7,9 +7,9 @@ import {
     accountServer,
     exportCredentials,
     restoreCredentials,
-    verifyStoredAccount,
+    verifyCurrentAccount,
+    migrateLegacyAccount,
 } from "./requests/accountCredentials";
-import { legacySeed } from "./requests/accountKey";
 import { normalizeServerAddress, SERVER_ROUTER_STORAGE_KEY } from "./config/serverConfig";
 
 import {
@@ -563,7 +563,7 @@ function optionsConfigUpdateListener(changes: StorageChangesObject) {
 }
 
 function optionsLocalConfigUpdateListener(changes: StorageChangesObject) {
-    if (changes.signingAccount || changes.officialServers) refreshAccountKey();
+    if (changes.signingAccount || changes.officialServers || changes.legacyAccountSelected) refreshAccountKey();
     if (changes[SERVER_ROUTER_STORAGE_KEY] || changes.officialServers) {
         refreshServerStatus();
     }
@@ -758,47 +758,58 @@ function refreshAccountKey(): void {
     const server = accountServer();
     const account = Config.local.signingAccount;
     const status = document.getElementById("account-key-status");
+    // Keep a way out for installations still pointing at the local test server.
+    document.querySelector<HTMLElement>('[data-sync="testingServer"]').style.display = Config.config.testingServer
+        ? ""
+        : "none";
+    document.getElementById("account-migration").hidden = !(
+        account?.server === server &&
+        account.migrationMissing &&
+        Config.config.userID
+    );
     const label = !account
         ? "accountLegacyActive"
         : account.server === server
           ? "accountVerified"
           : "accountVerifyServer";
     status.textContent = [chrome.i18n.getMessage(label), server, account?.key].filter(Boolean).join(" · ");
-    (document.getElementById("use-legacy-account") as HTMLButtonElement).disabled = !account || !Config.config.userID;
+    document.getElementById("use-legacy-account").style.display = account && Config.config.userID ? "" : "none";
     (document.getElementById("account-profile") as HTMLAnchorElement).href =
         server + (account ? "/pubkey/" + account.key + "/" : "/federation/");
 }
 
 function setupAccountKey(): void {
     refreshAccountKey();
-    const input = document.getElementById("account-seed") as HTMLInputElement;
     const verify = document.getElementById("verify-account-key") as HTMLButtonElement;
+    const migrate = document.getElementById("migrate-account") as HTMLButtonElement;
     const status = document.getElementById("account-key-status");
-    verify.onclick = async () => {
+    async function run(migration = false) {
         const server = accountServer();
-        const previous = Config.local.signingAccount;
-        verify.disabled = true;
+        const key = Config.local.signingAccount?.key;
+        verify.disabled = migrate.disabled = true;
         try {
             if (!(await requestServerPermissions([server]))) throw Error(chrome.i18n.getMessage("accountPermission"));
-            if (input.value.trim() || !previous) {
-                const seed = input.value.trim().toLowerCase();
-                const id = Config.config.userID;
-                await restoreCredentials(seed, id && (await legacySeed(id)) === seed ? id : "");
-            } else {
-                await verifyStoredAccount();
-            }
-            input.value = "";
+            if (migration) await migrateLegacyAccount(server, key);
+            else await verifyCurrentAccount(true);
             refreshAccountKey();
         } catch (error) {
-            status.textContent = chrome.i18n.getMessage("accountVerifyFailed") + " · " + error.message;
+            if (server === accountServer())
+                status.textContent = [server, chrome.i18n.getMessage("accountVerifyFailed"), error.message].join(" · ");
         } finally {
-            verify.disabled = false;
+            verify.disabled = migrate.disabled = false;
         }
-    };
+    }
+    verify.onclick = () => run();
+    migrate.onclick = () => run(true);
+    const account = Config.local.signingAccount;
+    if (account?.migrationMissing || account?.server !== accountServer()) {
+        void verifyCurrentAccount(!!account?.migrationMissing).catch((error) => {
+            status.textContent = chrome.i18n.getMessage("accountVerifyFailed") + " · " + error.message;
+        });
+    }
     document.getElementById("use-legacy-account").onclick = () => {
         Config.local.legacyAccountSelected = true;
         Config.local.signingAccount = null;
-        input.value = "";
         refreshAccountKey();
     };
 }

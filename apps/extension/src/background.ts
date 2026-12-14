@@ -2,7 +2,7 @@ import { isCommunityStats } from "./contributions/communityModel";
 import { contributionValidator } from "./contributions/model";
 import "content-scripts-register-polyfill";
 import Config from "./config";
-import { upgradeLegacyAccount } from "./requests/accountCredentials";
+import { verifyCurrentAccount } from "./requests/accountCredentials";
 import { reportCidReplacement } from "./requests/background/cidReplacement";
 import { checkSponsorRegexConfigUpdate } from "./requests/background/sponsorRegexConfigUpdate";
 import { callAPI, serverRouter } from "./requests/background-request-proxy";
@@ -24,12 +24,15 @@ const contentScriptRegistrations = {};
 setupBackgroundRequestProxy();
 setupTabUpdates(Config);
 
-function upgradeAccount() {
-    void upgradeLegacyAccount().catch(() => console.warn("[BSB] Account migration pending"));
+function checkAccount() {
+    void verifyCurrentAccount().catch(() => console.warn("[BSB] Account verification pending"));
 }
-upgradeAccount();
+checkAccount();
 Config.configSyncListeners.push((changes) => {
-    if (changes.userID || changes.serverPreferences || changes.testingServer) upgradeAccount();
+    if (changes.userID || changes.serverPreferences || changes.testingServer) checkAccount();
+});
+Config.configLocalListeners.push((changes) => {
+    if (changes.officialServers) checkAccount();
 });
 
 // 后台唤醒不保证持续运行，检查间隔由持久化的时间戳控制。

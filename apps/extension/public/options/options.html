@@ -875,14 +875,16 @@
 				<section class="credential-fields" aria-labelledby="account-key-heading">
 					<h3 id="account-key-heading">__MSG_accountKeyTitle__</h3>
 					<p class="small-description">__MSG_accountKeyHelp__</p>
-					<label for="account-seed">__MSG_accountSeedLabel__</label>
-					<input class="option-text-box" type="password" id="account-seed" autocomplete="off" spellcheck="false" />
+					<p id="account-key-status" role="status" style="overflow-wrap: anywhere"></p>
+					<div id="account-migration" hidden>
+						<p class="small-description">__MSG_accountMigrationMissing__</p>
+						<button type="button" class="option-button" id="migrate-account">__MSG_accountMigrate__</button>
+					</div>
 					<div class="credential-actions">
-						<button type="button" class="option-button" id="verify-account-key">__MSG_accountVerify__</button>
+						<button type="button" class="server-node-action" id="verify-account-key">__MSG_accountRecheck__</button>
 						<button type="button" class="server-node-action" id="use-legacy-account">__MSG_accountUseLegacy__</button>
 						<a id="account-profile" target="_blank" rel="noopener noreferrer">__MSG_accountProfile__</a>
 					</div>
-					<p id="account-key-status" role="status" style="overflow-wrap: anywhere"></p>
 				</section>
 
 				<div class="server-settings section" data-dependent-on="testingServer" data-dependent-on-inverted="true">

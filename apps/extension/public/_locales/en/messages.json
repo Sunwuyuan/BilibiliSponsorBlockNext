@@ -1,4 +1,5 @@
 {
+    "accountAuthUnavailable": {"message": "Account verification endpoint not found. Check the preferred server in Advanced Settings and select a server that supports migration."},
     "accountSecureOrigin": {"message": "Use HTTPS or a loopback address to verify credentials."},
     "accountCredentialMismatch": {"message": "The private key and legacy ID do not match. Check the ID or leave it empty."},
     "accountCredentials": {"message": "Import / export account credentials"},
@@ -7,7 +8,10 @@
     "accountCopyKey": {"message": "Copy account public key"},
 
     "accountKeyTitle": {"message": "Account signing key"},
-    "accountKeyHelp": {"message": "Existing legacy accounts upgrade automatically. View credentials in Backup / Restore. After changing servers, verify to continue signing."},
+    "accountKeyHelp": {"message": "The extension checks your account using a signature. It sends your old private ID automatically only when bsb.wuyuan.dev lacks a migration record. Import or export private keys in Backup / Restore."},
+    "accountMigrationMissing": {"message": "No migration data. You can keep using your public-key account or wait for federation sync. Manual migration sends your old private ID to this server, which can derive your private key from it. Only migrate if you trust this server."},
+    "accountMigrate": {"message": "Send old private ID and migrate"},
+    "accountRecheck": {"message": "Check account again"},
     "accountSeedLabel": {"message": "Private key (64 hex characters)"},
     "accountVerify": {"message": "Verify and use"},
     "accountUseLegacy": {"message": "Switch to legacy account"},
@@ -1128,7 +1132,7 @@
         "description": "Used on the options page to describe the ways to skip the segment (auto skip, manual, etc.)"
     },
     "enableTestingServer": {
-        "message": "启用Beta测试服务器"
+        "message": "Use local test server (127.0.0.1:9876)"
     },
     "whatEnableTestingServer": {
         "message": "您的提交和投票将不会计入主服务器。它只被用于测试。"

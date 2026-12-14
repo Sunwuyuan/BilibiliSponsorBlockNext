@@ -208,7 +208,7 @@ export type VideoDownvotes = { segments: { uuid: HashedValue; hidden: SponsorHid
 
 interface SBStorage {
     legacyAccountSelected: boolean;
-    signingAccount: { key: string; user: string; server: string } | null;
+    signingAccount: { key: string; user: string; server: string; migrationMissing?: boolean } | null;
     contributionCalendarNewDismissed: boolean;
     officialServers: OfficialServers | null;
     /* VideoID prefixes to UUID prefixes */
