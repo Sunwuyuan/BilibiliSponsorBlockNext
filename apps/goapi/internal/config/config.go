@@ -49,7 +49,7 @@ func Load(path string) (map[string]any, error) {
 		return nil, err
 	}
 	switch cfg["mode"] {
-	case "", "development", "test", "production", "init-db-and-exit":
+	case "", "development", "test", "production", "init-db-and-exit", "rebsb-bridge":
 	case "mirror", "community-mirror":
 		cfg["readOnly"], cfg["createDatabaseIfNotExist"], cfg["userCounterURL"] = true, false, nil
 		for _, key := range []string{"crons", "dumpDatabase", "cloudflareCache"} {

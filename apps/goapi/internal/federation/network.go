@@ -93,6 +93,94 @@ func (s *service) readPeer(server, path string, limit int64, post obj) (any, err
 	}
 	return parse(raw)
 }
+func (s *service) sessionReader(target string) (peerReader, func()) {
+	var mu sync.Mutex
+	var transport *http.Transport
+	closeTransport := func() {
+		mu.Lock()
+		tr := transport
+		transport = nil
+		mu.Unlock()
+		if tr != nil {
+			tr.CloseIdleConnections()
+		}
+	}
+	reader := func(server, path string, limit int64, post obj) (any, error) {
+		if server != target {
+			return s.readPeer(server, path, limit, post)
+		}
+		if !origin(server) {
+			return nil, invalid
+		}
+		host := must(url.Parse(server)).Hostname()
+		ctx, cancel := context.WithTimeout(s.ctx, 15*time.Second)
+		defer cancel()
+		mu.Lock()
+		tr := transport
+		mu.Unlock()
+		if tr == nil {
+			ips, e := net.DefaultResolver.LookupNetIP(ctx, "ip4", host)
+			if e != nil {
+				return nil, e
+			}
+			if len(ips) == 0 {
+				return nil, invalid
+			}
+			for _, ip := range ips {
+				if !publicIP(ip) {
+					return nil, invalid
+				}
+			}
+			pinned := ips[0].String()
+			candidate := &http.Transport{
+				MaxIdleConnsPerHost: 2,
+				IdleConnTimeout:     30 * time.Second,
+				DisableCompression:  true,
+				TLSClientConfig:     &tls.Config{ServerName: host, MinVersion: tls.VersionTLS12},
+				DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+					return (&net.Dialer{}).DialContext(ctx, "tcp4", net.JoinHostPort(pinned, "443"))
+				},
+			}
+			mu.Lock()
+			if transport == nil {
+				transport = candidate
+			} else {
+				candidate.CloseIdleConnections()
+			}
+			tr = transport
+			mu.Unlock()
+		}
+		client := http.Client{Transport: tr, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+		method := "GET"
+		var body io.Reader
+		if post != nil {
+			method = "POST"
+			body = bytes.NewReader(jsonBytes(post))
+		}
+		req, e := http.NewRequestWithContext(ctx, method, server+path, body)
+		if e != nil {
+			return nil, e
+		}
+		req.Header.Set("Content-Type", "application/json")
+		res, e := client.Do(req)
+		if e != nil {
+			return nil, e
+		}
+		defer res.Body.Close()
+		if res.StatusCode != 200 {
+			return nil, peerStatus(res.StatusCode)
+		}
+		raw, e := io.ReadAll(io.LimitReader(res.Body, limit+1))
+		if e != nil {
+			return nil, e
+		}
+		if int64(len(raw)) > limit {
+			return nil, invalid
+		}
+		return parse(raw)
+	}
+	return reader, closeTransport
+}
 func (s *service) locked(f func()) { s.mu.Lock(); defer s.mu.Unlock(); f() }
 func (s *service) receive(server, key string, events []any) {
 	s.receivePage(server, key, events, 0, nil)
@@ -101,6 +189,9 @@ func (s *service) receivePage(server, key string, events []any, height int64, he
 	s.receiveFrom(server, server, key, events, height, head)
 }
 func (s *service) receiveFrom(server, via, key string, events []any, height int64, head any) {
+	segSet := map[string]bool{}
+	portSet := map[string]bool{}
+	var inv func(context.Context, []string, []string)
 	transaction(s.db, func(tx *sql.Tx) {
 		blocked := s.blocked(tx)
 		check(!blocked[server] && !blocked[via])
@@ -124,6 +215,25 @@ func (s *service) receiveFrom(server, via, key string, events []any, height int6
 			verifyIntegrity(valid(key, "operation", b, e["sig"]), "invalid event signature")
 			verifyIntegrity(hasPrev && b["origin"] == server && b["key"] == key && number(b["seq"]) == seq && b["prev"] == prev, "broken event chain")
 			number(b["at"])
+			d, _ := b["data"].(obj)
+			switch text(b["kind"]) {
+			case "segment":
+				if vid := text(d["video"]); vid != "" {
+					segSet[vid] = true
+				}
+			case "withdraw":
+				if vid := text(first(tx, "SELECT video FROM fed_segments WHERE origin=? AND uuid=?", server, text(d["uuid"]))["video"]); vid != "" {
+					segSet[vid] = true
+				}
+			case "port":
+				if vid := text(d["video"]); vid != "" {
+					portSet[vid] = true
+				}
+			case "unport":
+				if vid := text(first(tx, "SELECT video FROM fed_ports WHERE origin=? AND uuid=?", server, text(d["uuid"]))["video"]); vid != "" {
+					portSet[vid] = true
+				}
+			}
 			prev = insert(tx, e)
 			if via != server {
 				checkCheckpoint(tx, server, seq, prev)
@@ -132,7 +242,19 @@ func (s *service) receiveFrom(server, via, key string, events []any, height int6
 				panic(integrityFailure(forkDetected))
 			}
 		}
+		inv = s.invalidator
 	})
+	if inv != nil && (len(segSet) > 0 || len(portSet) > 0) && s.ctx.Err() == nil {
+		segs := make([]string, 0, len(segSet))
+		for v := range segSet {
+			segs = append(segs, v)
+		}
+		ports := make([]string, 0, len(portSet))
+		for v := range portSet {
+			ports = append(ports, v)
+		}
+		s.workers.Go(func() { inv(s.ctx, segs, ports) })
+	}
 }
 func (s *service) syncPeer(server string, read func(string, string, int64, obj) (any, error)) {
 	defer s.enforceIntegrity(server)
@@ -190,7 +312,10 @@ func (s *service) syncPeer(server string, read func(string, string, int64, obj) 
 }
 
 func (s *service) pullPages(server, via, key string, height int64, head any, read peerReader) {
-	for i := 0; i < 8; i++ {
+	for i := 0; i < 128; i++ {
+		if s.ctx.Err() != nil {
+			break
+		}
 		var cursor int64
 		var blocked bool
 		s.locked(func() {
@@ -238,27 +363,47 @@ func (s *service) pull(server string, announce bool) <-chan struct{} {
 		defer close(done)
 		defer s.locked(func() { delete(s.pending, server) })
 		attempt(func() {
-			err, relayed := s.syncWithFallback(server, s.readPeer)
-			s.locked(func() {
-				set(s.db, "lastPull:"+server, time.Now().UTC().Format("2006-01-02T15:04:05.000Z"))
-				s.recordPull(server, err)
-			})
-			if err == nil && !relayed && announce && server != s.url {
-				var desc obj
+			announced := false
+			for s.ctx.Err() == nil {
+				reader, closeSession := s.sessionReader(server)
+				err, relayed := s.syncWithFallback(server, reader)
+				closeSession()
+				var more bool
 				s.locked(func() {
-					if !s.blocked(s.db)[server] {
-						desc = s.descriptor()
+					set(s.db, "lastPull:"+server, time.Now().UTC().Format("2006-01-02T15:04:05.000Z"))
+					s.recordPull(server, err)
+					if err == nil && !s.blocked(s.db)[server] {
+						rem, pErr := strconv.ParseInt(text(setting(s.db, "remoteHeight:"+server)), 10, 64)
+						if pErr == nil && number(last(s.db, server)["seq"]) < rem {
+							more = true
+						}
 					}
 				})
-				if desc == nil {
+				if err == nil && !relayed && announce && !announced && server != s.url {
+					announced = true
+					var desc obj
+					s.locked(func() {
+						if !s.blocked(s.db)[server] {
+							desc = s.descriptor()
+						}
+					})
+					if desc != nil {
+						_, e := s.readPeer(server, prefix+"/announce", 8192, desc)
+						msg := ""
+						if e != nil {
+							msg = "announce failed"
+						}
+						s.locked(func() { set(s.db, "announceError:"+server, msg) })
+					}
+				}
+				if !more {
 					return
 				}
-				_, e := s.readPeer(server, prefix+"/announce", 8192, desc)
-				msg := ""
-				if e != nil {
-					msg = "announce failed"
+				select {
+				case <-s.ctx.Done():
+					return
+				case <-time.After(100 * time.Millisecond):
 				}
-				s.locked(func() { set(s.db, "announceError:"+server, msg) })
 			}
 		})
 	})

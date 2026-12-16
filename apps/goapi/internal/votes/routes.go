@@ -23,6 +23,7 @@ import (
 
 type object = map[string]any
 type service struct {
+	mux     *http.ServeMux
 	db      *sql.DB
 	pg      bool
 	private string
@@ -48,7 +49,7 @@ func number(c object, k string, d float64) float64 {
 	return d
 }
 func Register(mux *http.ServeMux, db, privateDB *sql.DB, postgres bool, config map[string]any) {
-	h := &service{db: db, pg: postgres, private: "privateDB.", cfg: config, purge: newPurger(config)}
+	h := &service{mux: mux, db: db, pg: postgres, private: "privateDB.", cfg: config, purge: newPurger(config)}
 	if postgres {
 		h.private = "private."
 	}

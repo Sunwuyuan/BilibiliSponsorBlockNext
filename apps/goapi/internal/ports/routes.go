@@ -20,10 +20,12 @@ import (
 	"unicode/utf16"
 
 	shared "bsb/goapi/internal/cache"
+	"bsb/goapi/internal/federation"
 	"bsb/goapi/internal/identity"
 )
 
 type service struct {
+	mux     *http.ServeMux
 	db      *sql.DB
 	pg      bool
 	private string
@@ -40,7 +42,9 @@ type params map[string]any
 type endpoint func(*http.Request, params) (result, error)
 
 func Register(mux *http.ServeMux, db, privateDB *sql.DB, postgres bool, config map[string]any) {
-	newService(db, postgres, config).register(mux)
+	s := newService(db, postgres, config)
+	s.mux = mux
+	s.register(mux)
 }
 func newService(db *sql.DB, postgres bool, config map[string]any) service {
 	s := service{db: db, pg: postgres, private: "privateDB.", cfg: config, client: http.DefaultClient, cache: newCache(config), views: newViewQueue(3 * time.Second)}
@@ -258,6 +262,7 @@ func (s service) bindings(ctx context.Context, id string, byHash bool) ([]bindin
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
+	list, records = s.mergeFederatedPorts(ctx, id, byHash, list, records)
 	if key != "" {
 		var value any = list
 		if !byHash {
@@ -315,4 +320,53 @@ func (s service) transaction(ctx context.Context, bvid string, fn func(*sql.Tx) 
 		return result{}, err
 	}
 	return out, tx.Commit()
+}
+
+func (s service) mergeFederatedPorts(ctx context.Context, id string, byHash bool, list []binding, records []cachedRecord) ([]binding, []cachedRecord) {
+	var remote []federation.SharedPort
+	var err error
+	if byHash {
+		remote, err = federation.PortsByHashPrefix(ctx, s.mux, id)
+	} else {
+		remote, err = federation.PortsByVideo(ctx, s.mux, id)
+	}
+	if err != nil || len(remote) == 0 {
+		return list, records
+	}
+	seen := make(map[string]bool, len(list))
+	for _, b := range list {
+		seen[b.UUID] = true
+	}
+	var checkIDs []any
+	var marks []string
+	for _, p := range remote {
+		if !seen[p.UUID] {
+			checkIDs = append(checkIDs, p.UUID)
+			marks = append(marks, fmt.Sprintf("$%d", len(checkIDs)))
+		}
+	}
+	if len(checkIDs) > 0 {
+		rs, qErr := s.db.QueryContext(ctx, `SELECT "UUID" FROM "portVideo" WHERE "UUID" IN (`+strings.Join(marks, ",")+`)`, checkIDs...)
+		if qErr == nil {
+			for rs.Next() {
+				var u string
+				if rs.Scan(&u) == nil {
+					seen[u] = true
+				}
+			}
+			rs.Close()
+		}
+	}
+	for _, p := range remote {
+		if seen[p.UUID] {
+			continue
+		}
+		seen[p.UUID] = true
+		b := binding{BV: p.Video, CID: p.CID, YT: p.Youtube, UUID: p.UUID, Votes: p.Votes, Locked: 0}
+		list = append(list, b)
+		if !byHash {
+			records = append(records, cachedRecord{binding: b, User: p.User})
+		}
+	}
+	return list, records
 }

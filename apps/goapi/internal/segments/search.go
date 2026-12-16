@@ -11,6 +11,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"bsb/goapi/internal/federation"
 )
 
 func searchList(q url.Values, single, plural string, fallback []string) ([]string, bool) {
@@ -132,6 +134,7 @@ func (a api) search(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 	found := false
+	seenUUIDs := map[string]bool{}
 	items := []map[string]any{}
 	for rows.Next() {
 		found = true
@@ -140,6 +143,7 @@ func (a api) search(w http.ResponseWriter, r *http.Request) {
 			fail(w, 500, "Internal Server Error")
 			return
 		}
+		seenUUIDs[fmt.Sprint(row["UUID"])] = true
 		votes, views := number(row["votes"]), number(row["views"])
 		hidden := number(row["hidden"]) != 0
 		if votes < minVotes || votes > maxVotes || views < minViews || views > maxViews || (q.Get("locked") == "false" && number(row["locked"]) != 0) || (q.Get("hidden") == "false" && hidden) || (q.Get("ignored") == "false" && (votes <= -2 || hidden || number(row["shadowHidden"]) != 0)) {
@@ -156,9 +160,50 @@ func (a api) search(w http.ResponseWriter, r *http.Request) {
 		fail(w, 500, "Internal Server Error")
 		return
 	}
+	fedAdded := false
+	if remote, err := federation.SegmentsByVideo(r.Context(), a.mux, video); err == nil {
+		for _, seg := range remote {
+			if seenUUIDs[seg.UUID] {
+				continue
+			}
+			found = true
+			seenUUIDs[seg.UUID] = true
+			votes := float64(seg.Votes)
+			if votes < minVotes || votes > maxVotes || 0 < minViews || 0 > maxViews || (q.Get("ignored") == "false" && votes <= -2) {
+				continue
+			}
+			if !a.cats[seg.Category].Enabled || (len(cats) > 0 && !slices.Contains(cats, seg.Category)) {
+				continue
+			}
+			if slices.Contains(actions, seg.Action) {
+				items = append(items, map[string]any{
+					"cid":           seg.CID,
+					"UUID":          seg.UUID,
+					"timeSubmitted": seg.SubmittedAt,
+					"startTime":     seg.Start,
+					"endTime":       seg.End,
+					"category":      seg.Category,
+					"actionType":    seg.Action,
+					"votes":         seg.Votes,
+					"views":         0,
+					"locked":        0,
+					"hidden":        0,
+					"shadowHidden":  0,
+					"userID":        seg.User,
+					"description":   "",
+				})
+				fedAdded = true
+			}
+		}
+	}
 	if !found {
 		fail(w, 404, "Not Found")
 		return
+	}
+	if fedAdded {
+		sort.SliceStable(items, func(i, j int) bool {
+			return number(items[i]["timeSubmitted"]) < number(items[j]["timeSubmitted"])
+		})
 	}
 	sortBy := q.Get("sortBy")
 	fields := []string{"timeSubmitted", "startTime", "endTime", "votes", "views"}

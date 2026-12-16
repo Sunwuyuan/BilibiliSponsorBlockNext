@@ -2,6 +2,7 @@ package federation
 
 import (
 	"bytes"
+	"context"
 	"crypto/ed25519"
 	"crypto/pbkdf2"
 	"crypto/sha256"
@@ -55,6 +56,7 @@ func Register(mux *http.ServeMux, db *sql.DB, postgres bool, config map[string]a
 		return err
 	}
 	registry.Store(mux, s)
+	s.workers.Go(s.backfillLoop)
 	if !s.local {
 		s.workers.Go(func() { s.periodically(time.Minute, s.networkTick) })
 		s.workers.Go(func() { s.periodically(6*time.Hour, func() { s.locked(s.startUpdateCheck) }) })
@@ -73,6 +75,7 @@ func Close(mux *http.ServeMux) {
 	s.cancel()
 	s.locked(func() {})
 	s.workers.Wait()
+	s.closeReader()
 	s.locked(func() { s.db.Close() })
 }
 func (s *service) periodically(delay time.Duration, run func()) {
@@ -253,7 +256,7 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			method = http.MethodGet
 		}
 		if path == "/report" && method == "GET" {
-			s.report(w, q)
+			s.report(r.Context(), w, q)
 			return
 		}
 		s.mu.Lock()
@@ -358,7 +361,7 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "Invalid request, credentials, or conflicting registration")
 	}
 }
-func (s *service) report(w http.ResponseWriter, q url.Values) {
+func (s *service) report(ctx context.Context, w http.ResponseWriter, q url.Values) {
 	server, path := q.Get("server"), q.Get("path")
 	s.locked(func() {
 		check(!s.local && !s.blocked(s.db)[server] && first(s.db, "SELECT 1 FROM peers WHERE url=? AND key IS NOT NULL", server) != nil)
@@ -366,10 +369,47 @@ func (s *service) report(w http.ResponseWriter, q url.Values) {
 	check(len(path) <= 4096 && strings.HasPrefix(path, "/") && !strings.HasPrefix(path, "//"))
 	u := must(url.Parse(path))
 	check(reportPath.MatchString(u.EscapedPath()))
-	data, err := s.readPeer(server, "/api/site"+u.RequestURI(), 512<<10, nil)
+	escaped := strings.TrimSuffix(u.EscapedPath(), "/")
+	if escaped == "" || escaped == "/stats" {
+		s.servePeerRankingReport(ctx, w, server, u)
+		return
+	}
+	reqURI := u.RequestURI()
+	if strings.HasPrefix(escaped, "/userid/") {
+		rawID, _ := url.PathUnescape(strings.TrimPrefix(escaped, "/userid/"))
+		if db, err := s.readDB(); err == nil {
+			_ = attempt(func() {
+				tx := must(db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}))
+				defer tx.Rollback()
+				canon := s.loadIdentityIndex(tx).canonical(rawID)
+				if canon != "" && canon != rawID {
+					rewritten := *u
+					rewritten.Path = "/userid/" + canon + "/"
+					rewritten.RawPath = ""
+					reqURI = rewritten.RequestURI()
+				}
+			})
+		}
+	}
+	data, err := s.readPeer(server, "/api/site"+reqURI, 512<<10, nil)
 	if err != nil {
+		if peerError(err) == 404 {
+			fail(w, 404, "report unavailable")
+			return
+		}
+		if fallback, ok := s.fallbackJournalReport(ctx, server, u); ok {
+			if text(fallback["kind"]) == "missing" {
+				fail(w, 404, "report unavailable")
+				return
+			}
+			reply(w, 200, fallback)
+			return
+		}
 		fail(w, peerError(err), "report unavailable")
 		return
+	}
+	if doc, ok := data.(obj); ok {
+		data = s.deduplicatePeerReport(ctx, server, doc)
 	}
 	reply(w, 200, data)
 }

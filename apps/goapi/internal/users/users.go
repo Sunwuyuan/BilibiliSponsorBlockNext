@@ -1,6 +1,7 @@
 package users
 
 import (
+	"bsb/goapi/internal/federation"
 	"bsb/goapi/internal/identity"
 	"context"
 	"database/sql"
@@ -15,6 +16,7 @@ import (
 )
 
 type api struct {
+	mux        *http.ServeMux
 	db         *sql.DB
 	postgres   bool
 	reward     float64
@@ -22,7 +24,7 @@ type api struct {
 }
 
 func Register(mux *http.ServeMux, db *sql.DB, postgres bool, config map[string]any) {
-	a := api{db: db, postgres: postgres, reward: 86400, categories: categoryRegistry(config)}
+	a := api{mux: mux, db: db, postgres: postgres, reward: 86400, categories: categoryRegistry(config)}
 	switch n := config["maxRewardTimePerSegmentInSeconds"].(type) {
 	case float64:
 		a.reward = n
@@ -121,10 +123,21 @@ const nameQuery = `SELECT "userName" FROM "userNames" WHERE "userID"=?`
 func (a api) name(ctx context.Context, id string) (string, error) {
 	var name sql.NullString
 	err := a.row(ctx, nameQuery, id).Scan(&name)
-	if err == sql.ErrNoRows || err == nil && !name.Valid {
-		return id, nil
+	if err != nil && err != sql.ErrNoRows {
+		return id, err
 	}
-	return name.String, err
+	if name.Valid && name.String != "" {
+		return name.String, nil
+	}
+	if canon, _ := federation.EquivalentUsers(ctx, a.mux, id); canon != "" && canon != id {
+		if cErr := a.row(ctx, nameQuery, canon).Scan(&name); cErr == nil && name.Valid && name.String != "" {
+			return name.String, nil
+		}
+	}
+	if remote, fErr := federation.Username(ctx, a.mux, id); fErr == nil && remote != "" {
+		return remote, nil
+	}
+	return id, nil
 }
 
 const vipQuery = `SELECT EXISTS(SELECT 1 FROM "vipUsers" WHERE "userID"=?)`
@@ -149,8 +162,10 @@ func (a api) privateLookup(w http.ResponseWriter, r *http.Request) {
 			err = nil
 		}
 		out["userName"] = id
-		if name.Valid {
+		if name.Valid && name.String != "" {
 			out["userName"] = name.String
+		} else if remote, fErr := federation.Username(ctx, a.mux, id); fErr == nil && remote != "" {
+			out["userName"] = remote
 		}
 	case "/api/isUserVIP":
 		var vip bool
@@ -190,6 +205,7 @@ func (a api) search(w http.ResponseWriter, r *http.Request) {
 		status(w, 400)
 		return
 	}
+	rawName := name
 	predicate := `= ?`
 	if !exact {
 		predicate = `LIKE ? ESCAPE '\'`
@@ -206,17 +222,32 @@ func (a api) search(w http.ResponseWriter, r *http.Request) {
 		ID   string `json:"userID"`
 	}
 	var matches []match
+	seen := map[string]bool{}
 	for rows.Next() {
 		var m match
 		if rows.Scan(&m.Name, &m.ID) != nil {
 			status(w, 500)
 			return
 		}
+		seen[m.ID] = true
 		matches = append(matches, m)
 	}
 	if rows.Err() != nil {
 		status(w, 500)
 		return
+	}
+	if len(matches) < 10 {
+		if remote, fErr := federation.SearchUsers(r.Context(), a.mux, rawName, exact, 10-len(matches)); fErr == nil {
+			for _, m := range remote {
+				if !seen[m.UserID] {
+					seen[m.UserID] = true
+					matches = append(matches, match{Name: m.UserName, ID: m.UserID})
+					if len(matches) >= 10 {
+						break
+					}
+				}
+			}
+		}
 	}
 	if len(matches) == 0 {
 		status(w, 404)

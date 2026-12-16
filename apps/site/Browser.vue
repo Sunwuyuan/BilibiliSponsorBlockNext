@@ -160,6 +160,18 @@ function requireLogin() {
     return false;
 }
 
+async function postVoteWithFallback(path, payload, nodeOrigin) {
+    if (nodeOrigin && nodeOrigin !== apiOrigin) {
+        try {
+            const res = await signedPost(path, payload, nodeOrigin);
+            if (res.status !== 404 && res.status !== 405) return res;
+        } catch {
+            // Fall back to local primary node when remote peer is a read-only bridge
+        }
+    }
+    return signedPost(path, payload, apiOrigin);
+}
+
 async function castSegmentVote(record, type) {
     if (!record?.uuid || !requireLogin()) return;
     if (votingBusy[record.uuid]) return;
@@ -169,7 +181,7 @@ async function castSegmentVote(record, type) {
 
     votingBusy[record.uuid] = true;
     try {
-        const res = await signedPost("/api/voteOnSponsorTime", { UUID: record.uuid, type: effectiveType }, nodeOrigin);
+        const res = await postVoteWithFallback("/api/voteOnSponsorTime", { UUID: record.uuid, type: effectiveType }, nodeOrigin);
         if (!res.ok) {
             const msg = (await res.text()).slice(0, 180) || `HTTP ${res.status}`;
             throw Error(msg);
@@ -206,7 +218,7 @@ async function castCategoryVote(record, categoryKey) {
 
     votingBusy[record.uuid] = true;
     try {
-        const res = await signedPost("/api/voteOnSponsorTime", { UUID: record.uuid, category: categoryKey }, nodeOrigin);
+        const res = await postVoteWithFallback("/api/voteOnSponsorTime", { UUID: record.uuid, category: categoryKey }, nodeOrigin);
         if (!res.ok) {
             const msg = (await res.text()).slice(0, 180) || `HTTP ${res.status}`;
             throw Error(msg);
@@ -227,7 +239,7 @@ async function castPortVote(binding, type) {
 
     portVotingBusy[binding.uuid] = true;
     try {
-        const res = await signedPost("/api/votePort", { UUID: binding.uuid, bvID: p.videoid, type }, nodeOrigin);
+        const res = await postVoteWithFallback("/api/votePort", { UUID: binding.uuid, bvID: p.videoid, type }, nodeOrigin);
         if (!res.ok) {
             const msg = (await res.text()).slice(0, 180) || `HTTP ${res.status}`;
             throw Error(msg);

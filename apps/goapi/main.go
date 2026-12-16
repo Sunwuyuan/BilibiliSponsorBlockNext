@@ -19,12 +19,14 @@ import (
 	"bsb/goapi/internal/config"
 	"bsb/goapi/internal/federation"
 	"bsb/goapi/internal/httpserver"
+	"bsb/goapi/internal/identity"
 	"bsb/goapi/internal/jobs"
 	"bsb/goapi/internal/limits"
 	"bsb/goapi/internal/locks"
 	"bsb/goapi/internal/mirror"
 	"bsb/goapi/internal/mutations"
 	"bsb/goapi/internal/ports"
+	"bsb/goapi/internal/rebsb"
 	"bsb/goapi/internal/segments"
 	"bsb/goapi/internal/site"
 	"bsb/goapi/internal/status"
@@ -65,6 +67,9 @@ func run(ctx context.Context, path, host string) error {
 		return fmt.Errorf("load config: %w", err)
 	}
 	configureLogs(cfg)
+	if cfg["mode"] == "rebsb-bridge" {
+		return rebsb.Run(ctx, host, cfg)
+	}
 	db, private, pg, err := storage.Open(ctx, cfg)
 	if err != nil {
 		return fmt.Errorf("open database: %w", err)
@@ -107,6 +112,21 @@ func run(ctx context.Context, path, host string) error {
 	if err := federation.Register(mux, db, pg, cfg); err != nil {
 		return fmt.Errorf("start federation: %w", err)
 	}
+	federation.SetCacheInvalidator(mux, func(ctx context.Context, segVideos []string, portVideos []string) {
+		for _, vid := range segVideos {
+			_ = store.InvalidateSegments(ctx, cache.SegmentTarget{VideoID: vid, CID: "*"})
+		}
+		if len(portVideos) > 0 {
+			keys := make([]string, 0, len(portVideos)*2)
+			for _, vid := range portVideos {
+				keys = append(keys, "port.video.v1.videoID."+vid)
+				if h := identity.Hash(vid, 1); len(h) >= 3 {
+					keys = append(keys, "port.video.v1."+h[:3])
+				}
+			}
+			_ = store.Invalidate(ctx, keys...)
+		}
+	})
 	defer federation.Close(mux)
 	server := &http.Server{
 		BaseContext: func(net.Listener) context.Context { return storage.WithReaders(context.Background(), readers) },

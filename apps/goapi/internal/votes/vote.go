@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"bsb/goapi/internal/cache"
+	"bsb/goapi/internal/federation"
 )
 
 type segment struct {
@@ -46,6 +47,17 @@ func (h *service) cast(ctx context.Context, b ballot) (result, error) {
 	var video string
 	var vip bool
 	err := h.db.QueryRowContext(ctx, `SELECT "videoID",EXISTS(SELECT 1 FROM "vipUsers" WHERE "userID"=$1) FROM "sponsorTimes" WHERE "UUID"=$2`, b.actor, b.id).Scan(&video, &vip)
+	if errors.Is(err, sql.ErrNoRows) {
+		if remote, fErr := federation.SegmentByUUID(ctx, h.mux, b.id); fErr == nil && remote != nil {
+			sub := remote.SubmittedAt
+			if sub <= 0 {
+				sub = time.Now().UnixMilli()
+			}
+			_, _ = h.db.ExecContext(ctx, `INSERT INTO "sponsorTimes" ("videoID",cid,"startTime","endTime",votes,locked,"UUID","userID","timeSubmitted",views,category,"actionType",service,"videoDuration",hidden,reputation,"shadowHidden","hashedVideoID","userAgent",description) VALUES ($1,$2,$3,$4,$5,0,$6,$7,$8,0,$9,$10,'YouTube',0,0,0,0,$11,'','') ON CONFLICT ("UUID") DO NOTHING`,
+				remote.Video, remote.CID, remote.Start, remote.End, remote.Votes, remote.UUID, remote.User, sub, remote.Category, remote.Action, remote.VideoHash)
+			err = h.db.QueryRowContext(ctx, `SELECT "videoID",EXISTS(SELECT 1 FROM "vipUsers" WHERE "userID"=$1) FROM "sponsorTimes" WHERE "UUID"=$2`, b.actor, b.id).Scan(&video, &vip)
+		}
+	}
 	if errors.Is(err, sql.ErrNoRows) {
 		return result{404, ""}, nil
 	}

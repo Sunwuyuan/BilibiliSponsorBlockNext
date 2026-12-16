@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"bsb/goapi/internal/federation"
 	"bsb/goapi/internal/storage"
 )
 
@@ -28,16 +29,57 @@ func (a api) excludedShadow(ctx context.Context, id string) (int, error) {
 const summarySQL = `SELECT COALESCE(SUM(CASE WHEN "shadowHidden"=1 THEN 0 ELSE ` + minutes + ` END),0),COUNT(*)`
 const summaryFilter = ` FROM "sponsorTimes" WHERE "userID"=? AND "votes">-2 AND "shadowHidden"!=?`
 
+func (a api) remoteOnlyUserSegments(ctx context.Context, id string) []federation.SharedSegment {
+	_, allIDs := federation.EquivalentUsers(ctx, a.mux, id)
+	remote, err := federation.UserSegments(ctx, a.mux, allIDs)
+	if err != nil || len(remote) == 0 {
+		return nil
+	}
+	present := map[string]bool{}
+	for start := 0; start < len(remote); start += 128 {
+		batch := remote[start:min(len(remote), start+128)]
+		args := make([]any, len(batch))
+		marks := make([]string, len(batch))
+		for i, seg := range batch {
+			args[i] = seg.UUID
+			marks[i] = "?"
+		}
+		rows, qErr := a.db.QueryContext(ctx, a.bind(`SELECT "UUID" FROM "sponsorTimes" WHERE "UUID" IN (`+strings.Join(marks, ",")+`)`), args...)
+		if qErr != nil {
+			continue
+		}
+		for rows.Next() {
+			var u string
+			if rows.Scan(&u) == nil {
+				present[u] = true
+			}
+		}
+		rows.Close()
+	}
+	var out []federation.SharedSegment
+	for _, seg := range remote {
+		if !present[seg.UUID] {
+			out = append(out, seg)
+		}
+	}
+	return out
+}
+
 func (a api) infoSummary(ctx context.Context, id string) (totals, error) {
 	excluded, err := a.excludedShadow(ctx, id)
 	if err != nil {
 		return totals{}, err
 	}
-	return storage.ReadPublic(ctx, a.db, func(ctx context.Context, db storage.ReadQueries) (totals, error) {
+	res, err := storage.ReadPublic(ctx, a.db, func(ctx context.Context, db storage.ReadQueries) (totals, error) {
 		var result totals
 		err := db.QueryRowContext(ctx, a.bind(summarySQL+summaryFilter), a.reward, a.reward, id, excluded).Scan(&result.Minutes, &result.Segments)
 		return result, err
 	})
+	if err != nil {
+		return res, err
+	}
+	res.Segments += int64(len(a.remoteOnlyUserSegments(ctx, id)))
+	return res, nil
 }
 
 func (a api) summary(ctx context.Context, id string, categories, actions map[string]int64) (totals, error) {
@@ -90,7 +132,19 @@ func (a api) summary(ctx context.Context, id string, categories, actions map[str
 			actions[action.String] += row.Segments
 		}
 	}
-	return result, rows.Err()
+	if err := rows.Err(); err != nil {
+		return result, err
+	}
+	for _, seg := range a.remoteOnlyUserSegments(ctx, id) {
+		result.Segments++
+		if _, ok := categories[seg.Category]; ok {
+			categories[seg.Category]++
+		}
+		if _, ok := actions[seg.Action]; ok {
+			actions[seg.Action]++
+		}
+	}
+	return result, nil
 }
 
 func (a api) stats(w http.ResponseWriter, r *http.Request) {
@@ -266,6 +320,18 @@ func (a api) info(w http.ResponseWriter, r *http.Request) {
 			}
 			if s.Valid {
 				v = s.String
+			} else if prop == "lastSegmentID" {
+				var best string
+				var bestAt int64 = -1
+				for _, seg := range a.remoteOnlyUserSegments(ctx, id) {
+					if seg.SubmittedAt > bestAt {
+						bestAt = seg.SubmittedAt
+						best = seg.UUID
+					}
+				}
+				if best != "" {
+					v = best
+				}
 			} else if prop == "warningReason" {
 				v = ""
 			} else if prop == "deArrowWarningReason" {

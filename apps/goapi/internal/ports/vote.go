@@ -12,6 +12,7 @@ import (
 	"time"
 
 	shared "bsb/goapi/internal/cache"
+	"bsb/goapi/internal/federation"
 )
 
 var intPrefix = regexp.MustCompile(`^\d+`)
@@ -96,6 +97,17 @@ func (s service) applyVote(ctx context.Context, tx *sql.Tx, id, bvid, user, ip s
 	var video, owner string
 	var old int
 	err := tx.QueryRowContext(ctx, `SELECT "bvID","userID",votes FROM "portVideo" WHERE "UUID"=$1`, id).Scan(&video, &owner, &old)
+	if errors.Is(err, sql.ErrNoRows) {
+		if remote, fErr := federation.PortByUUID(ctx, s.mux, id); fErr == nil && remote != nil && remote.Video == bvid {
+			sub := remote.SubmittedAt
+			if sub <= 0 {
+				sub = time.Now().UnixMilli()
+			}
+			_, _ = tx.ExecContext(ctx, `INSERT INTO "portVideo" ("bvID","ytbID","biliDuration","ytbDuration","UUID",hidden,votes,locked,"userID","timeSubmitted","hashedBvID","userAgent",cid) VALUES ($1,$2,0,0,$3,0,$4,0,$5,$6,$7,'',$8) ON CONFLICT ("UUID") DO NOTHING`,
+				remote.Video, remote.Youtube, remote.UUID, remote.Votes, remote.User, sub, remote.VideoHash, remote.CID)
+			err = tx.QueryRowContext(ctx, `SELECT "bvID","userID",votes FROM "portVideo" WHERE "UUID"=$1`, id).Scan(&video, &owner, &old)
+		}
+	}
 	if errors.Is(err, sql.ErrNoRows) {
 		return result{404, nil}, nil
 	}

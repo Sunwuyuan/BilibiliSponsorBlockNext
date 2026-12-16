@@ -30,6 +30,12 @@ func Register(mux *http.ServeMux, db *sql.DB, postgres bool, config map[string]a
 	if os.Getenv("POSTGRES_DB") == "" || os.Getenv("POSTGRES_USER") == "" || os.Getenv("STATS_DATA_FILE") == "" {
 		return
 	}
+	RegisterDirect(mux, db)
+}
+
+// RegisterDirect installs the read-only site reporting routes against db without
+// requiring primary analytics environment variables (used by standalone bridge nodes).
+func RegisterDirect(mux *http.ServeMux, db *sql.DB) {
 	s := server{mux: mux, db: db, cache: &sync.Map{}, file: &snapshotFile{}}
 	route := func(path string, h handler) {
 		wrap := func(w http.ResponseWriter, r *http.Request) {
@@ -133,7 +139,7 @@ func bounds(raw string, total, size int) (number, pages, offset int) {
 
 var publicID = regexp.MustCompile(`^[a-f0-9]{64}$`)
 var videoID = regexp.MustCompile(`^(?:https?://(?:www\.|m\.)?bilibili\.com/video/)?(BV[0-9A-Za-z]{10}|av\d+)/?(?:[?#].*)?$`)
-var labels = map[string]string{"sponsor": "赞助/恰饭", "selfpromo": "无偿/自我推广", "exclusive_access": "独家访问/抢先体验", "interaction": "三连/互动提醒", "poi_highlight": "精彩时刻/重点", "intro": "过场/开场动画", "outro": "鸣谢/结束画面", "preview": "回顾/概要", "padding": "填充内容/前黑/后黑", "filler": "离题闲聊/玩笑", "music_offtopic": "音乐:非音乐部分", "jumpscare": "惊吓片段"}
+var labels = map[string]string{"sponsor": "赞助/恰饭", "selfpromo": "无偿/自我推广", "exclusive_access": "独家访问/抢先体验", "interaction": "三连/互动提醒", "poi_highlight": "精彩时刻/重点", "intro": "过场/开场动画", "outro": "鸣谢/结束画面", "preview": "回顾/概要", "padding": "填充内容/前黑/后黑", "filler": "离题闲聊/玩笑", "music_offtopic": "音乐:非音乐部分", "jumpscare": "惊吓片段", "aigc_voiceover": "AI 配音", "aigc_script": "AI 文案", "aigc_video": "AI 视频", "aigc_overall": "AI 生成"}
 
 func label(v any) any {
 	if name := labels[fmt.Sprint(v)]; name != "" {

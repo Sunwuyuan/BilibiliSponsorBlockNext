@@ -37,6 +37,10 @@ type service struct {
 	pending             map[string]chan struct{}
 	update              updateStatus
 	community           communityReader
+	readerMu            sync.Mutex
+	reader              *sql.DB
+	invalidator         func(context.Context, []string, []string)
+	reportCache         peerReportCache
 }
 
 func rows(db store, q string, args ...any) []obj {
@@ -153,7 +157,20 @@ func openService(url, dir string, app *sql.DB, pg bool, config obj) *service {
  CREATE TABLE IF NOT EXISTS objects(origin TEXT,object TEXT,user TEXT,digest TEXT,seq INTEGER,PRIMARY KEY(origin,object));
  CREATE INDEX IF NOT EXISTS object_event ON objects(origin,seq); CREATE INDEX IF NOT EXISTS object_users ON objects(user);
  CREATE TABLE IF NOT EXISTS applied_changes(id TEXT PRIMARY KEY); CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY,v TEXT);
- CREATE TABLE IF NOT EXISTS nonces(key TEXT,nonce TEXT,expires INTEGER,PRIMARY KEY(key,nonce)); CREATE TABLE IF NOT EXISTS denied(user TEXT,action TEXT,PRIMARY KEY(user,action));`)
+ CREATE TABLE IF NOT EXISTS nonces(key TEXT,nonce TEXT,expires INTEGER,PRIMARY KEY(key,nonce)); CREATE TABLE IF NOT EXISTS denied(user TEXT,action TEXT,PRIMARY KEY(user,action));
+ CREATE TABLE IF NOT EXISTS fed_segments(origin TEXT NOT NULL,uuid TEXT NOT NULL,user TEXT NOT NULL,video TEXT NOT NULL,video_hash TEXT NOT NULL,cid TEXT NOT NULL,start REAL NOT NULL,finish REAL NOT NULL,category TEXT NOT NULL,action TEXT NOT NULL,votes INTEGER NOT NULL,submitted_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,active INTEGER NOT NULL,seq INTEGER NOT NULL,PRIMARY KEY(origin,uuid));
+ CREATE INDEX IF NOT EXISTS fed_segments_hash ON fed_segments(video_hash) WHERE active=1;
+ CREATE INDEX IF NOT EXISTS fed_segments_video ON fed_segments(video) WHERE active=1;
+ CREATE INDEX IF NOT EXISTS fed_segments_uuid ON fed_segments(uuid);
+ CREATE INDEX IF NOT EXISTS fed_segments_user ON fed_segments(user) WHERE active=1;
+ CREATE TABLE IF NOT EXISTS fed_ports(origin TEXT NOT NULL,uuid TEXT NOT NULL,user TEXT NOT NULL,video TEXT NOT NULL,video_hash TEXT NOT NULL,youtube TEXT NOT NULL,cid TEXT NOT NULL,votes INTEGER NOT NULL,submitted_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,active INTEGER NOT NULL,seq INTEGER NOT NULL,PRIMARY KEY(origin,uuid));
+ CREATE INDEX IF NOT EXISTS fed_ports_hash ON fed_ports(video_hash) WHERE active=1;
+ CREATE INDEX IF NOT EXISTS fed_ports_video ON fed_ports(video) WHERE active=1;
+ CREATE INDEX IF NOT EXISTS fed_ports_uuid ON fed_ports(uuid);
+ CREATE INDEX IF NOT EXISTS fed_ports_user ON fed_ports(user) WHERE active=1;
+ CREATE TABLE IF NOT EXISTS fed_names(origin TEXT NOT NULL,user TEXT NOT NULL,name TEXT NOT NULL,updated_at INTEGER NOT NULL,seq INTEGER NOT NULL,PRIMARY KEY(origin,user));
+ CREATE INDEX IF NOT EXISTS fed_names_user ON fed_names(user);
+ CREATE INDEX IF NOT EXISTS fed_names_name ON fed_names(name) WHERE name!='';`)
 	if !local && url != official {
 		exec(db, "INSERT OR IGNORE INTO peers(url,mode) VALUES(?,'trusted')", official)
 	}
@@ -177,8 +194,10 @@ func openService(url, dir string, app *sql.DB, pg bool, config obj) *service {
 	}
 	ready = true
 	ctx, cancel := context.WithCancel(context.Background())
-	file.RawQuery = "mode=ro&_busy_timeout=5000"
-	return &service{ctx: ctx, cancel: cancel, db: db, app: app, pg: pg, local: local, url: url, pub: hex.EncodeToString(key.Public().(ed25519.PublicKey)), key: key, config: config, pending: map[string]chan struct{}{}, token: os.Getenv("BSB_FEDERATION_ADMIN_TOKEN"), community: communityReader{dsn: file.String(), cache: map[string]originStats{}}}
+	file.RawQuery = "mode=ro&_busy_timeout=5000&_query_only=on"
+	s := &service{ctx: ctx, cancel: cancel, db: db, app: app, pg: pg, local: local, url: url, pub: hex.EncodeToString(key.Public().(ed25519.PublicKey)), key: key, config: config, pending: map[string]chan struct{}{}, token: os.Getenv("BSB_FEDERATION_ADMIN_TOKEN"), community: communityReader{dsn: file.String(), cache: map[string]originStats{}}}
+	s.ensureMaterializedSync(5000)
+	return s
 }
 func peers(db store) []obj {
 	return rows(db, `SELECT p.*,d.source,d.retry FROM peers p LEFT JOIN discovery d USING(url) ORDER BY p.url`)
@@ -251,13 +270,64 @@ func insert(db store, e obj) string {
 	case "link":
 	default:
 		exec(db, "INSERT OR REPLACE INTO objects VALUES(?,?,?,?,?)", u, objectID(k, user, d), user, digest(canonical(d)), seq)
+		projectObject(db, b)
 	}
 	return id
 }
-func (s *service) append(db store, k, user string, d obj) {
+func projectObject(db store, b obj) {
+	u, seq, k, user, d := text(b["origin"]), number(b["seq"]), text(b["kind"]), text(b["user"]), b["data"].(obj)
+	var at int64
+	if b["at"] != nil {
+		at = number(b["at"])
+	}
+	switch k {
+	case "segment":
+		vid := text(d["video"])
+		start, _ := d["start"].(float64)
+		end, _ := d["end"].(float64)
+		exec(db, `INSERT INTO fed_segments(origin,uuid,user,video,video_hash,cid,start,finish,category,action,votes,submitted_at,updated_at,active,seq)
+			VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1,?)
+			ON CONFLICT(origin,uuid) DO UPDATE SET
+			user=excluded.user,video=excluded.video,video_hash=excluded.video_hash,cid=excluded.cid,
+			start=excluded.start,finish=excluded.finish,category=excluded.category,action=excluded.action,votes=excluded.votes,
+			submitted_at=CASE WHEN fed_segments.submitted_at>0 AND (excluded.submitted_at<=0 OR fed_segments.submitted_at<excluded.submitted_at) THEN fed_segments.submitted_at ELSE excluded.submitted_at END,
+			updated_at=excluded.updated_at,active=1,seq=excluded.seq WHERE excluded.seq>=fed_segments.seq`,
+			u, text(d["uuid"]), user, vid, digest(vid), text(d["cid"]), start, end, text(d["category"]), text(d["action"]), number(d["votes"]), at, at, seq)
+	case "withdraw":
+		exec(db, `INSERT INTO fed_segments(origin,uuid,user,video,video_hash,cid,start,finish,category,action,votes,submitted_at,updated_at,active,seq)
+			VALUES(?,?,?,'','','',0,0,'','',0,?,?,0,?)
+			ON CONFLICT(origin,uuid) DO UPDATE SET active=0,updated_at=excluded.updated_at,seq=excluded.seq WHERE excluded.seq>=fed_segments.seq`,
+			u, text(d["uuid"]), user, at, at, seq)
+	case "port":
+		vid := text(d["video"])
+		exec(db, `INSERT INTO fed_ports(origin,uuid,user,video,video_hash,youtube,cid,votes,submitted_at,updated_at,active,seq)
+			VALUES(?,?,?,?,?,?,?,?,?,?,1,?)
+			ON CONFLICT(origin,uuid) DO UPDATE SET
+			user=excluded.user,video=excluded.video,video_hash=excluded.video_hash,youtube=excluded.youtube,cid=excluded.cid,votes=excluded.votes,
+			submitted_at=CASE WHEN fed_ports.submitted_at>0 AND (excluded.submitted_at<=0 OR fed_ports.submitted_at<excluded.submitted_at) THEN fed_ports.submitted_at ELSE excluded.submitted_at END,
+			updated_at=excluded.updated_at,active=1,seq=excluded.seq WHERE excluded.seq>=fed_ports.seq`,
+			u, text(d["uuid"]), user, vid, digest(vid), text(d["youtube"]), text(d["cid"]), number(d["votes"]), at, at, seq)
+	case "unport":
+		exec(db, `INSERT INTO fed_ports(origin,uuid,user,video,video_hash,youtube,cid,votes,submitted_at,updated_at,active,seq)
+			VALUES(?,?,?,'','','','',0,?,?,0,?)
+			ON CONFLICT(origin,uuid) DO UPDATE SET active=0,updated_at=excluded.updated_at,seq=excluded.seq WHERE excluded.seq>=fed_ports.seq`,
+			u, text(d["uuid"]), user, at, at, seq)
+	case "name":
+		exec(db, `INSERT INTO fed_names(origin,user,name,updated_at,seq) VALUES(?,?,?,?,?)
+			ON CONFLICT(origin,user) DO UPDATE SET name=excluded.name,updated_at=excluded.updated_at,seq=excluded.seq WHERE excluded.seq>=fed_names.seq`,
+			u, user, text(d["name"]), at, seq)
+	}
+}
+func (s *service) appendAt(db store, k, user string, at int64, d obj) {
 	l := last(db, s.url)
-	b := obj{"format": eventVersion, "origin": s.url, "key": s.pub, "seq": number(l["seq"]) + 1, "prev": l["id"], "at": time.Now().UnixMilli(), "kind": k, "user": user, "data": d}
+	if at <= 0 {
+		at = time.Now().UnixMilli()
+	}
+	b := obj{"format": eventVersion, "origin": s.url, "key": s.pub, "seq": number(l["seq"]) + 1, "prev": l["id"], "at": at, "kind": k, "user": user, "data": d}
 	insert(db, obj{"body": b, "sig": sign(s.key, "operation", b)})
+}
+func (s *service) append(db store, k, user string, d obj) {
+	s.appendAt(db, k, user, time.Now().UnixMilli(), d)
 }
 func (s *service) observe(db store, k, user string, d obj) {
 	state := first(db, "SELECT user,digest FROM objects WHERE origin=? AND object=?", s.url, objectID(k, user, d))

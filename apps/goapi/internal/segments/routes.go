@@ -20,6 +20,7 @@ import (
 )
 
 type api struct {
+	mux               *http.ServeMux
 	db                *sql.DB
 	postgres          bool
 	cats              map[string]category
@@ -45,7 +46,7 @@ func Register(mux *http.ServeMux, db *sql.DB, postgres bool, config map[string]a
 	if err != nil {
 		threshold = 10
 	}
-	a := api{db: db, postgres: postgres, cats: categories(config), maxPrefix: maxPrefix, salt: salt, test: config["mode"] == "test", highLoadThreshold: threshold}
+	a := api{mux: mux, db: db, postgres: postgres, cats: categories(config), maxPrefix: maxPrefix, salt: salt, test: config["mode"] == "test", highLoadThreshold: threshold}
 	a.cacheGroups, _ = config["useCacheForSegmentGroups"].(bool)
 	redisCfg, _ := config["redis"].(map[string]any)
 	expiry, err := strconv.Atoi(fmt.Sprint(redisCfg["expiryTime"]))

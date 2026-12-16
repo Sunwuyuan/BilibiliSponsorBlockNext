@@ -2,14 +2,17 @@ package segments
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
 	"bsb/goapi/internal/cache"
+	"bsb/goapi/internal/federation"
 	"bsb/goapi/internal/identity"
 	"bsb/goapi/internal/storage"
 )
@@ -102,6 +105,7 @@ func (a api) records(ctx context.Context, video, prefix string, labels bool) ([]
 		if err != nil {
 			return nil, err
 		}
+		items = a.mergeFederatedRecords(ctx, items, video, prefix, direct)
 		cachedWrite(ctx, key, items, segmentTTL)
 	}
 	filtered := items[:0]
@@ -114,6 +118,53 @@ func (a api) records(ctx context.Context, video, prefix string, labels bool) ([]
 		filtered = append(filtered, s)
 	}
 	return filtered, nil
+}
+
+func (a api) mergeFederatedRecords(ctx context.Context, local []record, video, prefix string, direct bool) []record {
+	var remote []federation.SharedSegment
+	var err error
+	if direct {
+		remote, err = federation.SegmentsByVideo(ctx, a.mux, video)
+	} else {
+		remote, err = federation.SegmentsByHashPrefix(ctx, a.mux, prefix[:4])
+	}
+	if err != nil || len(remote) == 0 {
+		return local
+	}
+	seen := make(map[string]bool, len(local))
+	for i := range local {
+		seen[local[i].UUID] = true
+	}
+	added := false
+	for _, f := range remote {
+		if seen[f.UUID] {
+			continue
+		}
+		seen[f.UUID] = true
+		rec := record{
+			Video:     f.Video,
+			CID:       f.CID,
+			Start:     f.Start,
+			End:       f.End,
+			Votes:     f.Votes,
+			UUID:      f.UUID,
+			User:      f.User,
+			Category:  f.Category,
+			Action:    f.Action,
+			Hash:      f.VideoHash,
+			Submitted: f.SubmittedAt,
+		}
+		if direct {
+			rec.Video = ""
+			rec.Hash = ""
+		}
+		local = append(local, rec)
+		added = true
+	}
+	if added {
+		slices.SortStableFunc(local, func(x, y record) int { return cmp.Compare(x.Start, y.Start) })
+	}
+	return local
 }
 
 type videoGroup struct {

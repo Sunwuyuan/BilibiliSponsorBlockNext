@@ -1,0 +1,26 @@
+name: bsb-rebsb-bridge
+services:
+  server:
+    ports:
+      - "${BSB_BIND:-127.0.0.1}:${BSB_PORT:-19878}:9876"
+    image: ${BSB_IMAGE:-ghcr.io/sunwuyuan/bilibilisponsorblocknext:latest}
+    restart: unless-stopped
+    init: true
+    environment:
+      TZ: Asia/Hong_Kong
+      mode: rebsb-bridge
+      port: "9876"
+      BSB_REBSB_PRIMARY_URL: ${BSB_REBSB_PRIMARY_URL:-https://bsb.prts.cc}
+      BSB_REBSB_PUBLIC_URL: ${BSB_REBSB_PUBLIC_URL:?Set public HTTPS origin of this bridge node}
+      BSB_REBSB_NAME: ${BSB_REBSB_NAME:-ReBSB Federation Bridge}
+      BSB_REBSB_TOKEN: ${BSB_REBSB_TOKEN:?Set upstream mirror invitation token}
+      BSB_REBSB_INTERVAL_SECONDS: "${BSB_REBSB_INTERVAL_SECONDS:-120}"
+      BSB_REBSB_ADVERTISE_READY: "${BSB_REBSB_ADVERTISE_READY:-false}"
+      BSB_REBSB_DIR: /var/lib/bsb-rebsb-bridge
+      BSB_FEDERATION_ORIGIN: ${BSB_FEDERATION_ORIGIN:-${BSB_REBSB_PUBLIC_URL}}
+      BSB_FEDERATION_TARGET: ${BSB_FEDERATION_TARGET:-https://bsb.wuyuan.dev}
+    volumes:
+      - ./config.json:/usr/src/app/config.json:ro
+      - bridge-state:/var/lib/bsb-rebsb-bridge
+volumes:
+  bridge-state:

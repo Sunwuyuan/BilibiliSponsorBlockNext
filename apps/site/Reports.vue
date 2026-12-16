@@ -63,7 +63,16 @@ const combined = computed(() => {
     const pages = Math.max(1, ...all.map((n) => n.report.pages || 1));
     const number = !Number.isInteger(requested) ? 1 : requested < 1 || requested > pages ? pages : requested;
     const visible = all.filter((n) => (n.report.number || 1) === number);
-    const records = base.records && visible.flatMap((n) => (n.report.records || []).map((row) => ({ ...row, origin: n.url })));
+    let records = base.records && visible.flatMap((n) => (n.report.records || []).map((row) => ({ ...row, origin: n.url })));
+    if (records) {
+        const seenRecords = new Set();
+        records = records.filter((row) => {
+            if (!row?.uuid) return true;
+            if (seenRecords.has(row.uuid)) return false;
+            seenRecords.add(row.uuid);
+            return true;
+        });
+    }
     if (records && all.length > 1) {
         const sort = params.get("sort") || "-timesubmitted",
             key = sort.replace(/^-/, "");
@@ -87,7 +96,15 @@ const combined = computed(() => {
     result.percent_ignored_views = percent(result.ignored_views, result.views);
     result.vip = all.some((n) => n.report.vip);
     result.warnings = [...new Set(all.flatMap((n) => n.report.warnings || []))];
-    result.locks = all.flatMap((n) => n.report.locks || []);
+    const seenLocks = new Set();
+    result.locks = all
+        .flatMap((n) => n.report.locks || [])
+        .filter(([action, category]) => {
+            const key = `${action}\0${category}`;
+            if (seenLocks.has(key)) return false;
+            seenLocks.add(key);
+            return true;
+        });
     if (base.account_search) {
         const matches = all.map((n) => n.report.account_search).filter(Boolean);
         const pages = Math.max(...matches.map((m) => m.pages));
@@ -101,9 +118,16 @@ const combined = computed(() => {
     }
     result.binding_pages = Math.max(1, ...all.map((n) => n.report.binding_pages || 1));
     result.binding_page = Math.min(Number(params.get("bindings")) || 1, result.binding_pages);
+    const seenBindings = new Set();
     result.youtube_bindings = all
         .filter((n) => n.report.binding_page === result.binding_page)
-        .flatMap((n) => (n.report.youtube_bindings || []).map((b) => ({ ...b, origin: n.url })));
+        .flatMap((n) => (n.report.youtube_bindings || []).map((b) => ({ ...b, origin: n.url })))
+        .filter((b) => {
+            if (!b?.uuid) return true;
+            if (seenBindings.has(b.uuid)) return false;
+            seenBindings.add(b.uuid);
+            return true;
+        });
     return result;
 });
 async function readReport(url, path) {

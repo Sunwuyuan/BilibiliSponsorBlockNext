@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"regexp"
 	"unicode/utf16"
+
+	"bsb/goapi/internal/federation"
 )
 
 func (a api) chapters(w http.ResponseWriter, r *http.Request) {
@@ -48,7 +50,7 @@ func (a api) chapters(w http.ResponseWriter, r *http.Request) {
 	list(w, r, items, false)
 }
 
-var uuidPattern = regexp.MustCompile(`^[a-f0-9]{65}$`)
+var uuidPattern = regexp.MustCompile(`^(?:[a-f0-9]{64,65}|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$`)
 
 func (a api) info(w http.ResponseWriter, r *http.Request) {
 	q := listQuery(r.URL)
@@ -110,7 +112,39 @@ func (a api) segmentByID(r *http.Request, id string) (map[string]any, error) {
 	}
 	defer rows.Close()
 	if !rows.Next() {
-		return nil, rows.Err()
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
+		seg, err := federation.SegmentByUUID(r.Context(), a.mux, id)
+		if err != nil || seg == nil {
+			return nil, err
+		}
+		return map[string]any{
+			"videoID":        seg.Video,
+			"cid":            seg.CID,
+			"startTime":      seg.Start,
+			"endTime":        seg.End,
+			"votes":          seg.Votes,
+			"locked":         0,
+			"incorrectVotes": 1,
+			"UUID":           seg.UUID,
+			"userID":         seg.User,
+			"timeSubmitted":  seg.SubmittedAt,
+			"views":          0,
+			"category":       seg.Category,
+			"service":        service,
+			"actionType":     seg.Action,
+			"videoDuration":  0,
+			"hidden":         0,
+			"reputation":     0,
+			"shadowHidden":   0,
+			"hashedVideoID":  seg.VideoHash,
+			"userAgent":      "",
+			"description":    "",
+			"ytbID":          nil,
+			"ytbSegmentUUID": nil,
+			"portUUID":       nil,
+		}, nil
 	}
 	return scanMap(rows)
 }
