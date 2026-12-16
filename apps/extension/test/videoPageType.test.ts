@@ -291,4 +291,76 @@ describe("video page type state", () => {
             document.body.innerHTML = "";
         }
     });
+
+    test("clears old videoID immediately when switching to another video URL and does not retain old ID on null", async () => {
+        const { createContentApp } = await import("../src/content/app");
+        const { checkVideoIDChange, getVideoID } = await import("../src/utils/video");
+        const { getBilibiliVideoID } = await import("../src/utils/parseVideoID");
+        const lookup = jest.mocked(getBilibiliVideoID);
+
+        createContentApp();
+        await checkVideoIDChange();
+        expect(getVideoID()).toBe("BV1xx411c7mD+12345");
+
+        window.history.pushState(null, "", "https://www.bilibili.com/video/BV17x411w7KC/");
+        parsedVideoID = null;
+
+        await checkVideoIDChange();
+
+        expect(lookup).toHaveBeenLastCalledWith("https://www.bilibili.com/video/BV17x411w7KC/", {
+            excludeVideoID: "BV1xx411c7mD+12345",
+        });
+        expect(getVideoID()).toBeNull();
+    });
+
+    test("discards superseded route lookup when a newer navigation finishes first", async () => {
+        const { createContentApp } = await import("../src/content/app");
+        const { checkVideoIDChange, getVideoID } = await import("../src/utils/video");
+        const { getBilibiliVideoID } = await import("../src/utils/parseVideoID");
+        const lookup = jest.mocked(getBilibiliVideoID);
+
+        let resolveFirst: (id: never) => void;
+        lookup.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    resolveFirst = resolve as (id: never) => void;
+                }),
+        );
+
+        createContentApp();
+        const first = checkVideoIDChange();
+
+        window.history.pushState(null, "", "https://www.bilibili.com/video/BV17x411w7KC/");
+        lookup.mockResolvedValueOnce("BV17x411w7KC+99999" as never);
+        const second = checkVideoIDChange();
+
+        await second;
+        expect(getVideoID()).toBe("BV17x411w7KC+99999");
+
+        resolveFirst!("BV1xx411c7mD+12345" as never);
+        await first;
+        expect(getVideoID()).toBe("BV17x411w7KC+99999");
+    });
+
+    test("does not emit VIDEO_ID_CHANGED with stale old videoID when switching on Anime page", async () => {
+        window.history.replaceState(null, "", "https://www.bilibili.com/bangumi/play/ep100");
+        const { createContentApp } = await import("../src/content/app");
+        const { CONTENT_EVENTS } = await import("../src/content/app/events");
+        const { checkVideoIDChange, getVideoID } = await import("../src/utils/video");
+
+        const app = createContentApp();
+        const emitted: Array<{ videoID: string | null }> = [];
+        app.bus.on(CONTENT_EVENTS.VIDEO_ID_CHANGED, (payload) => emitted.push(payload));
+
+        parsedVideoID = "BV1xx411c7mD+11111";
+        await checkVideoIDChange();
+        emitted.length = 0;
+
+        window.history.pushState(null, "", "https://www.bilibili.com/bangumi/play/ep200");
+        parsedVideoID = "BV17x411w7KC+22222";
+        await checkVideoIDChange();
+
+        expect(getVideoID()).toBe("BV17x411w7KC+22222");
+        expect(emitted).toEqual([{ videoID: "BV17x411w7KC+22222" }]);
+    });
 });

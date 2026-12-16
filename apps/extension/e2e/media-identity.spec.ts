@@ -22,9 +22,7 @@ test("reconciles a reused video's identity when metadata follows an early naviga
         },
         { bvid: defaultMockBvid, cid: defaultMockCid },
     );
-    expect((await sendContentMessage<{ videoID: string }>({ message: "getVideoID" })).videoID).toBe(
-        `${defaultMockBvid}+${defaultMockCid}`,
-    );
+    expect((await sendContentMessage<{ videoID: string | null }>({ message: "getVideoID" })).videoID).toBeNull();
     await page.evaluate((bvid) => {
         const pageWindow = window as unknown as {
             player: { getManifest: () => { bvid: string; cid: string; p: number } };

@@ -7,8 +7,18 @@ import {
     getVideoInfoFromWindowOnplayerManifest,
 } from "./injectedScriptMessageUtils";
 import { CalculateAvidToBvid } from "./bvidAvidUtils";
+import {
+    matchesVideoInfoQuery,
+    parseBvidAndCidFromVideoId,
+    parseVideoTargetFromUrl,
+    VideoInfoQuery,
+} from "./videoIdUtils";
 
-export async function getBilibiliVideoID(url?: string): Promise<NewVideoID | null> {
+export interface VideoIDLookupOptions {
+    excludeVideoID?: NewVideoID | null;
+}
+
+export async function getBilibiliVideoID(url?: string, options?: VideoIDLookupOptions): Promise<NewVideoID | null> {
     url ||= document?.URL;
 
     if (
@@ -19,17 +29,33 @@ export async function getBilibiliVideoID(url?: string): Promise<NewVideoID | nul
         //漏网之鱼
         /www\.bilibili\.com.*((BV1[a-zA-Z0-9]{9})|(av\d+)|((ss\d+)|(ep\d+)))/.test(url)
     ) {
-        const windowID = await getVideoIDFromWindow();
-        if (windowID) {
+        const target = parseVideoTargetFromUrl(url, window?.location?.origin || "https://www.bilibili.com");
+        const query: VideoInfoQuery = {
+            expectedBvid: target.bvid,
+            expectedPage: target.page,
+            hasExplicitPage: target.hasExplicitPage,
+            excludeVideoID: options?.excludeVideoID ?? null,
+        };
+        const isValidResult = (id: NewVideoID | null): id is NewVideoID => {
+            if (!id) return false;
+            const { bvId, cid } = parseBvidAndCidFromVideoId(id);
+            return matchesVideoInfoQuery({ bvid: bvId, cid, p: target.page }, query);
+        };
+
+        const windowID = await getVideoIDFromWindow(query);
+        if (isValidResult(windowID)) {
             return windowID;
         }
 
-        const videoInfoID = await getVideoIDFromPlayerManifest();
-        if (videoInfoID) {
+        const videoInfoID = await getVideoIDFromPlayerManifest(query);
+        if (isValidResult(videoInfoID)) {
             return videoInfoID;
         }
 
-        return await getVideoIDFromURL(url);
+        const urlID = await getVideoIDFromURL(url);
+        if (isValidResult(urlID)) {
+            return urlID;
+        }
     }
 
     return null;
@@ -37,14 +63,15 @@ export async function getBilibiliVideoID(url?: string): Promise<NewVideoID | nul
 
 /**
  * communicate with the injected script via messages
- * get video info from `window.__INITIAL_SXTATE__` object
+ * get video info from `window.__INITIAL_STATE__` object
  */
-export function getVideoIDFromWindow(timeout = 200): Promise<NewVideoID | null> {
+export function getVideoIDFromWindow(query?: VideoInfoQuery, timeout = 200): Promise<NewVideoID | null> {
     return getPropertyFromWindow<NewVideoID>(
         {
             sendType: "getBvID",
             responseType: "returnBvID",
         },
+        query,
         timeout,
     );
 }
@@ -95,9 +122,9 @@ export async function getBvIDFromURL(url: string): Promise<BVID | null> {
     }
 }
 
-export async function getVideoIDFromPlayerManifest(): Promise<NewVideoID | null> {
+export async function getVideoIDFromPlayerManifest(query?: VideoInfoQuery): Promise<NewVideoID | null> {
     let bvid: BVID | null = null;
-    const videoInfo = await getVideoInfoFromWindowOnplayerManifest();
+    const videoInfo = await getVideoInfoFromWindowOnplayerManifest(query);
     if (!videoInfo) {
         return null;
     }
@@ -107,10 +134,13 @@ export async function getVideoIDFromPlayerManifest(): Promise<NewVideoID | null>
     } else {
         bvid = videoInfo.bvid;
     }
-    if (!bvid) return null;
+    if (!bvid || videoInfo.cid == null || String(videoInfo.cid) === "") return null;
 
-    const cid = videoInfo.cid ?? "";
-    return (bvid + "+" + cid) as NewVideoID;
+    if (query && !matchesVideoInfoQuery({ bvid, cid: videoInfo.cid, p: videoInfo.p }, query)) {
+        return null;
+    }
+
+    return (bvid + "+" + videoInfo.cid) as NewVideoID;
 }
 
 export async function getVideoIDFromURL(url: string): Promise<NewVideoID | null> {
@@ -155,9 +185,12 @@ export async function getVideoIDFromURL(url: string): Promise<NewVideoID | null>
             bvid = urlObject.searchParams.get("bvid") as BVID;
         }
 
-        // Return combined ID if bvid was found
+        // Return combined ID if bvid and cid were found
         if (bvid) {
-            const cid = (await getCidFromBvidAndPageFromWindow(bvid, page)) ?? "";
+            const cid = await getCidFromBvidAndPageFromWindow(bvid, page);
+            if (!cid) {
+                return null;
+            }
             return (bvid + "+" + cid) as NewVideoID;
         }
     }

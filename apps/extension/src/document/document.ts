@@ -1,14 +1,13 @@
 import { readCidReplacementPage } from "./cidReplacementPage";
-import { AID, BVID, CID } from "../types";
-import { waitFor } from "../utils/";
+import { BVID } from "../types";
 import { InjectedScriptMessageSend, sourceId } from "../utils/injectedScriptMessageUtils";
+import { VideoInfoQuery } from "../utils/videoIdUtils";
 import { getBvid } from "./aidMap";
 import { getCidFromBvIdPage, getCidMap } from "./cidListMap";
 import { getFrameRate } from "./frameRateUtils";
 import { isPageMountReady, readPageMountState } from "./pageMount";
 import { observeDynamicAuthors } from "./dynamicAuthors";
-
-type PlayerManifest = { aid: AID | null; cid: CID | null; bvid: BVID | null; p: number };
+import { getPlayerManifest, readInitialStateVideoID } from "./videoInfo";
 
 const sendMessageToContent = (messageData: InjectedScriptMessageSend, payload): void => {
     window.postMessage(
@@ -21,46 +20,6 @@ const sendMessageToContent = (messageData: InjectedScriptMessageSend, payload): 
         "/",
     );
 };
-
-function readPlayerManifest(): PlayerManifest | null {
-    try {
-        return window?.player?.getManifest?.() ?? null;
-    } catch (error) {
-        return null;
-    }
-}
-
-function readInitialStateVideoInfo(): PlayerManifest | null {
-    const initialState = window?.__INITIAL_STATE__;
-    if (!initialState?.cid || (!initialState.bvid && !initialState.aid)) {
-        return null;
-    }
-
-    const page = Number(new URL(window.location.href).searchParams.get("p") ?? 1);
-    return {
-        aid: initialState.aid ?? null,
-        cid: initialState.cid ?? null,
-        bvid: initialState.bvid ?? null,
-        p: Number.isFinite(page) && page > 0 ? page : 1,
-    };
-}
-
-async function getPlayerManifest(timeout = 2500): Promise<PlayerManifest | null> {
-    const existingManifest = readPlayerManifest();
-    if (existingManifest) {
-        return existingManifest;
-    }
-
-    try {
-        return await waitFor(() => readPlayerManifest(), timeout, 50);
-    } catch (error) {
-        const initialStateVideoInfo = readInitialStateVideoInfo();
-        if (initialStateVideoInfo) {
-            return initialStateVideoInfo;
-        }
-        return null;
-    }
-}
 
 let pageReadyDetails: Record<string, unknown> | null = null;
 
@@ -76,11 +35,7 @@ async function windowMessageListener(message: MessageEvent) {
     }
     if (data?.source === sourceId && data?.responseType) {
         if (data.type === "getBvID") {
-            if (window?.__INITIAL_STATE__?.bvid && window?.__INITIAL_STATE__?.cid) {
-                sendMessageToContent(data, `${window?.__INITIAL_STATE__?.bvid}+${window?.__INITIAL_STATE__?.cid}`);
-            } else {
-                sendMessageToContent(data, null);
-            }
+            sendMessageToContent(data, readInitialStateVideoID(data.payload as VideoInfoQuery | undefined));
         } else if (data.type === "getFrameRate") {
             sendMessageToContent(data, getFrameRate());
         } else if (data.type === "getChannelID") {
@@ -97,7 +52,7 @@ async function windowMessageListener(message: MessageEvent) {
         } else if (data.type === "getCidReplacementPage") {
             sendMessageToContent(data, readCidReplacementPage(data.payload as string));
         } else if (data.type === "getVideoInfoOnplayer") {
-            sendMessageToContent(data, await getPlayerManifest());
+            sendMessageToContent(data, await getPlayerManifest(data.payload as VideoInfoQuery | undefined));
         }
     }
 }
