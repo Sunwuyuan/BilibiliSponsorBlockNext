@@ -184,10 +184,10 @@ func (s *service) peerDeltaLeaders(ctx context.Context, server string) ([]peerLe
 		tx := must(db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}))
 		defer tx.Rollback()
 		idx := s.loadIdentityIndex(tx)
-		// Fast SQLite exclusion against local origin's materialized segments first.
+		// Fast SQLite exclusion against local origin's journal objects first.
 		segRows := collect(must(tx.QueryContext(ctx, `SELECT r.uuid,r.user FROM fed_segments r
 			WHERE r.origin=? AND r.active=1 AND r.votes>-2
-			AND NOT EXISTS (SELECT 1 FROM fed_segments l WHERE l.origin=? AND l.uuid=r.uuid)`, server, s.url)))
+			AND NOT EXISTS (SELECT 1 FROM objects l WHERE l.origin=? AND l.object='segment/'||r.uuid)`, server, s.url)))
 		var candidateUUIDs []string
 		for _, r := range segRows {
 			candidateUUIDs = append(candidateUUIDs, text(r["uuid"]))
@@ -215,7 +215,7 @@ func (s *service) peerDeltaLeaders(ctx context.Context, server string) ([]peerLe
 		}
 		portRows := collect(must(tx.QueryContext(ctx, `SELECT DISTINCT r.user FROM fed_ports r
 			WHERE r.origin=? AND r.active=1 AND r.votes>-2
-			AND NOT EXISTS (SELECT 1 FROM fed_ports l WHERE l.origin=? AND l.uuid=r.uuid)`, server, s.url)))
+			AND NOT EXISTS (SELECT 1 FROM objects l WHERE l.origin=? AND l.object='port/'||r.uuid)`, server, s.url)))
 		for _, r := range portRows {
 			rawUser := text(r["user"])
 			canon := idx.canonical(rawUser)
@@ -413,7 +413,7 @@ func (s *service) deduplicatePeerReport(ctx context.Context, server string, doc 
 			if kind == "video" {
 				vid := text(doc["videoid"])
 				cands := collect(must(tx.QueryContext(ctx, `SELECT uuid FROM fed_segments WHERE origin=? AND active=1 AND votes>-2 AND video=?
-					AND NOT EXISTS (SELECT 1 FROM fed_segments l WHERE l.origin=? AND l.uuid=fed_segments.uuid)`, server, vid, s.url)))
+					AND NOT EXISTS (SELECT 1 FROM objects l WHERE l.origin=? AND l.object='segment/'||fed_segments.uuid)`, server, vid, s.url)))
 				var ids []string
 				for _, r := range cands {
 					ids = append(ids, text(r["uuid"]))
@@ -438,7 +438,7 @@ func (s *service) deduplicatePeerReport(ctx context.Context, server string, doc 
 				}
 				args = append(args, s.url)
 				cands := collect(must(tx.QueryContext(ctx, `SELECT uuid FROM fed_segments WHERE origin=? AND active=1 AND votes>-2 AND user IN (`+marks(len(allIDs))+`)
-					AND NOT EXISTS (SELECT 1 FROM fed_segments l WHERE l.origin=? AND l.uuid=fed_segments.uuid)`, args...)))
+					AND NOT EXISTS (SELECT 1 FROM objects l WHERE l.origin=? AND l.object='segment/'||fed_segments.uuid)`, args...)))
 				var ids []string
 				for _, r := range cands {
 					ids = append(ids, text(r["uuid"]))

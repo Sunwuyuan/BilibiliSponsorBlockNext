@@ -142,6 +142,11 @@ func TestEndToEndMirrorProtocolV3ToFederationMerge(t *testing.T) {
 	inc13Payload := fmt.Sprintf(`[{"table":"public.sponsorTimes","action":"UPDATE","old":%s,"row":%s}]`,
 		string(old13), string(inc13Row))
 
+	inc14Row, _ := json.Marshal(fmt.Sprintf(`{"UUID":%q,"videoID":%q,"cid":"22","startTime":70.5,"endTime":85.5,"votes":7,"locked":0,"incorrectVotes":1,"userID":%q,"timeSubmitted":1740000000000,"views":12,"category":"selfpromo","service":"YouTube","actionType":"skip","videoDuration":180,"hidden":0,"reputation":0,"shadowHidden":0,"hashedVideoID":%q,"userAgent":"ReBSB","description":"post-prune update"}`,
+		rebsbIncUUID, videoID, userPublic, videoHash))
+	inc14Payload := fmt.Sprintf(`[{"table":"public.sponsorTimes","action":"UPDATE","old":%s,"row":%s}]`,
+		string(old12), string(inc14Row))
+
 	// Stand up Next primary server (simulating bsb.wuyuan.dev) first so Bridge can announce to it.
 	nextDir := t.TempDir()
 	nextCfgRaw := fmt.Sprintf(`{"mode":"development","port":0,"schemaFolder":"../../../api/databases","dbSchema":"../../../api/databases/_sponsorTimes.db.sql","privateDBSchema":"../../../api/databases/_private.db.sql","db":%q,"privateDB":%q}`,
@@ -212,6 +217,7 @@ func TestEndToEndMirrorProtocolV3ToFederationMerge(t *testing.T) {
 	// Mock ReBSB Primary speaking authentic Mirror Protocol v3.
 	var mu sync.Mutex
 	var boundID, boundPub, ackedCursor string
+	currentHighWater := "13"
 	upstreamSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		rawBody, _ := io.ReadAll(r.Body)
 		if r.Header.Get("Authorization") != "Bearer "+token {
@@ -355,9 +361,28 @@ func TestEndToEndMirrorProtocolV3ToFederationMerge(t *testing.T) {
 					},
 				}))
 			case "13":
+				mu.Lock()
+				hw := currentHighWater
+				mu.Unlock()
+				if hw == "14" {
+					w.Write(encodeNoHTML(t, map[string]any{
+						"epoch":     epoch,
+						"highWater": "14",
+						"events": []map[string]any{
+							{"sequence": "14", "transaction": "tx-14", "payload": inc14Payload, "digest": shaHex([]byte(inc14Payload))},
+						},
+					}))
+				} else {
+					w.Write(encodeNoHTML(t, map[string]any{
+						"epoch":     epoch,
+						"highWater": "13",
+						"events":    []any{},
+					}))
+				}
+			case "14":
 				w.Write(encodeNoHTML(t, map[string]any{
 					"epoch":     epoch,
-					"highWater": "13",
+					"highWater": "14",
 					"events":    []any{},
 				}))
 			default:
@@ -401,12 +426,14 @@ func TestEndToEndMirrorProtocolV3ToFederationMerge(t *testing.T) {
 		return http.DefaultTransport.RoundTrip(clone)
 	})}
 
+	bridgeStateDir := t.TempDir()
 	bridge, err := rebsb.NewBridge(t.Context(), rebsb.Options{
 		PrimaryURL:       upstreamSrv.URL,
 		Token:            token,
 		PublicURL:        bridgeSrv.URL,
 		Name:             "Test ReBSB Bridge",
-		StateDir:         t.TempDir(),
+		StateDir:         bridgeStateDir,
+		SinceMs:          1720000000000,
 		FederationOrigin: "https://rebsb-bridge.example.org",
 		FederationTarget: "https://bsb.wuyuan.dev",
 		AllowLocal:       true,
@@ -429,21 +456,27 @@ func TestEndToEndMirrorProtocolV3ToFederationMerge(t *testing.T) {
 		t.Fatalf("ackedCursor = %q, want 13", gotAck)
 	}
 
-	// Verify bridge's own /api/site/video/<id>/ reflects updated views and votes, and skipped tx-11.
-	bSiteRes, err := http.Get(bridgeSrv.URL + "/api/site/video/" + videoID + "/")
-	if err != nil || bSiteRes.StatusCode != 200 {
-		t.Fatalf("bridge site video returned %v, err=%v", bSiteRes, err)
+	// Verify pre-cutoff shared segments (1710000000000) were skipped completely and zero bridge.sqlite exists!
+	if _, statErr := os.Stat(filepath.Join(bridgeStateDir, "bridge.sqlite")); !os.IsNotExist(statErr) {
+		t.Fatalf("expected zero bridge.sqlite replica database, got err=%v", statErr)
 	}
-	bSiteBody, _ := io.ReadAll(bSiteRes.Body)
-	bSiteRes.Body.Close()
-	var bSiteDoc map[string]any
-	if err := json.Unmarshal(bSiteBody, &bSiteDoc); err != nil {
+	activeSegs, err := bridge.Journal().ActiveObjects("segment")
+	if err != nil {
 		t.Fatal(err)
 	}
-	bSiteSerialized, _ := json.Marshal(bSiteDoc)
-	if (!strings.Contains(string(bSiteBody), `空降先锋\u003cA\u003e`) && !strings.Contains(string(bSiteSerialized), "空降先锋")) || strings.Contains(string(bSiteBody), "SHOULD_SKIP") {
-		t.Fatalf("bridge site unexpected body: %s", bSiteBody)
+	if activeSegs[sharedActiveUUID] != "" || activeSegs[sharedLocallyHiddenUUID] != "" {
+		t.Fatalf("pre-cutoff segments must not be staged in bridge: %+v", activeSegs)
 	}
+	if activeSegs[rebsbSnapUUID] == "" || activeSegs[rebsbIncUUID] == "" {
+		t.Fatalf("post-cutoff segments missing from bridge spool: %+v", activeSegs)
+	}
+
+	// Verify bridge returns 501 on /api/site/* (no local report DB retained).
+	bSiteRes, err := http.Get(bridgeSrv.URL + "/api/site/video/" + videoID + "/")
+	if err != nil || bSiteRes.StatusCode != http.StatusNotImplemented {
+		t.Fatalf("bridge site video expected 501, got %v, err=%v", bSiteRes, err)
+	}
+	bSiteRes.Body.Close()
 
 	// Verify Next discovered https://rebsb-bridge.example.org via Bridge's POST /api/federation/announce!
 	serversRes, err := http.Get(nextSrv.URL + "/api/federation/servers")
@@ -461,6 +494,52 @@ func TestEndToEndMirrorProtocolV3ToFederationMerge(t *testing.T) {
 		t.Fatalf("SyncPeerForTest failed: %v", err)
 	}
 
+	// Verify transient spool pruning: once Next confirms sync via signed /api/federation/replica,
+	// Bridge deletes all staged event rows immediately (StagedEvents == 0)!
+	acked, pruned, err := bridge.PruneOnce(t.Context())
+	if err != nil {
+		t.Fatalf("PruneOnce failed: %v", err)
+	}
+	spoolAfterPrune := bridge.Journal().Stats()
+	if pruned <= 0 || acked != spoolAfterPrune.HeadSeq || spoolAfterPrune.StagedEvents != 0 {
+		t.Fatalf("expected all staged events pruned (acked=%d pruned=%d stats=%+v)", acked, pruned, spoolAfterPrune)
+	}
+	goneRes, err := http.Get(bridgeSrv.URL + "/api/federation/feed?after=0")
+	if err != nil || goneRes.StatusCode != http.StatusGone {
+		t.Fatalf("expected 410 Gone for already-pruned feed cursor, got %v, err=%v", goneRes, err)
+	}
+	goneRes.Body.Close()
+
+	// Verify Next's /api/federation/report serves video report cleanly from Next's own journal
+	// even after Bridge pruned all staged events and returns 501 on /api/site/*!
+	repRes, err := http.Get(nextSrv.URL + "/api/federation/report?server=https://rebsb-bridge.example.org&path=/video/" + videoID + "/")
+	if err != nil || repRes.StatusCode != http.StatusOK {
+		t.Fatalf("Next federation report fallback failed: %v, err=%v", repRes, err)
+	}
+	repBody, _ := io.ReadAll(repRes.Body)
+	repRes.Body.Close()
+	if strings.Contains(string(repBody), "SHOULD_SKIP") || !strings.Contains(string(repBody), rebsbSnapUUID) {
+		t.Fatalf("Next federation report unexpected body: %s", repBody)
+	}
+
+	// Verify seamless continuation AFTER pruning: upstream produces sequence 14,
+	// Bridge stages 1 new event continuing from HeadSeq, Next pulls after=AckedSeq, and Bridge prunes back to 0!
+	mu.Lock()
+	currentHighWater = "14"
+	mu.Unlock()
+	if err := bridge.SyncOnce(t.Context()); err != nil {
+		t.Fatalf("post-prune SyncOnce failed: %v", err)
+	}
+	if st := bridge.Journal().Stats(); st.StagedEvents != 1 || st.HeadSeq != acked+1 {
+		t.Fatalf("expected 1 newly staged event at seq %d, got %+v", acked+1, st)
+	}
+	if err := federation.SyncPeerForTest(nextMux, "https://rebsb-bridge.example.org", routeClient); err != nil {
+		t.Fatalf("post-prune SyncPeerForTest failed: %v", err)
+	}
+	if _, pruned2, err := bridge.PruneOnce(t.Context()); err != nil || pruned2 != 1 || bridge.Journal().Stats().StagedEvents != 0 {
+		t.Fatalf("post-prune second PruneOnce failed: pruned=%d err=%v stats=%+v", pruned2, err, bridge.Journal().Stats())
+	}
+
 	// 1. /api/skipSegments/<prefix>: local state wins on sharedActiveUUID (votes=99, locked=1),
 	// sharedLocallyHiddenUUID stays hidden, bannedUUID excluded, rebsbSnapUUID (votes=11) & rebsbIncUUID (votes=2) merged!
 	segRes, err := http.Get(nextSrv.URL + "/api/skipSegments/" + videoHash[:4])
@@ -470,7 +549,7 @@ func TestEndToEndMirrorProtocolV3ToFederationMerge(t *testing.T) {
 	segBody, _ := io.ReadAll(segRes.Body)
 	segRes.Body.Close()
 	segJSON := string(segBody)
-	for _, mustHave := range []string{sharedActiveUUID, rebsbSnapUUID, rebsbIncUUID, `"votes":99`, `"votes":11`} {
+	for _, mustHave := range []string{sharedActiveUUID, rebsbSnapUUID, rebsbIncUUID, `"votes":99`, `"votes":11`, `"votes":7`} {
 		if !strings.Contains(segJSON, mustHave) {
 			t.Fatalf("skipSegments missing %s in %s", mustHave, segJSON)
 		}

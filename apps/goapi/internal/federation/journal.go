@@ -258,6 +258,9 @@ func objectID(kind, user string, d obj) string {
 	return "segment/" + text(d["uuid"])
 }
 func insert(db store, e obj) string {
+	return insertEvent(db, e, true)
+}
+func insertEvent(db store, e obj, materialize bool) string {
 	b := e["body"].(obj)
 	validate(b)
 	raw := canonical(e)
@@ -270,7 +273,9 @@ func insert(db store, e obj) string {
 	case "link":
 	default:
 		exec(db, "INSERT OR REPLACE INTO objects VALUES(?,?,?,?,?)", u, objectID(k, user, d), user, digest(canonical(d)), seq)
-		projectObject(db, b)
+		if materialize {
+			projectObject(db, b)
+		}
 	}
 	return id
 }
@@ -324,7 +329,7 @@ func (s *service) appendAt(db store, k, user string, at int64, d obj) {
 		at = time.Now().UnixMilli()
 	}
 	b := obj{"format": eventVersion, "origin": s.url, "key": s.pub, "seq": number(l["seq"]) + 1, "prev": l["id"], "at": at, "kind": k, "user": user, "data": d}
-	insert(db, obj{"body": b, "sig": sign(s.key, "operation", b)})
+	insertEvent(db, obj{"body": b, "sig": sign(s.key, "operation", b)}, false)
 }
 func (s *service) append(db store, k, user string, d obj) {
 	s.appendAt(db, k, user, time.Now().UnixMilli(), d)

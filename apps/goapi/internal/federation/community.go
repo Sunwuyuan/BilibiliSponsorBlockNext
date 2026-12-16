@@ -145,12 +145,12 @@ func Community(ctx context.Context, mux *http.ServeMux, now time.Time) (Communit
 		}
 
 		// Pull all remote segment objects (including later-withdrawn submissions) from active peers,
-		// immediately excluding UUIDs present in the local origin's materialized journal.
+		// immediately excluding UUIDs present in the local origin's journal objects.
 		args := append([]any{s.url}, activePeers...)
 		rawRows := collect(must(tx.QueryContext(ctx, `SELECT origin,uuid,user,video,votes,submitted_at,active
 			FROM fed_segments
 			WHERE user!='PORT' AND (action!='' OR category!='' OR video!='')
-			AND NOT EXISTS (SELECT 1 FROM fed_segments l WHERE l.origin=? AND l.uuid=fed_segments.uuid)
+			AND NOT EXISTS (SELECT 1 FROM objects l WHERE l.origin=? AND l.object='segment/'||fed_segments.uuid)
 			AND origin IN (`+marks(len(activePeers))+`)`, args...)))
 		if len(rawRows) == 0 {
 			s.community.fingerprint = stateKey
@@ -197,11 +197,6 @@ func Community(ctx context.Context, mux *http.ServeMux, now time.Time) (Communit
 
 		localUUIDs := must(s.existingLocalTableUUIDs(ctx, "sponsorTimes", candidateUUIDs))
 
-		// Collect candidate covered videos not already covered in local origin's fed_segments.
-		localJournalCovered := map[string]bool{}
-		for _, r := range collect(must(tx.QueryContext(ctx, `SELECT DISTINCT video FROM fed_segments WHERE origin=? AND active=1 AND votes>=0 AND user!='PORT' AND video!=''`, s.url))) {
-			localJournalCovered[text(r["video"])] = true
-		}
 		videoMinDay := map[string]string{}
 		var candidateVideos []string
 		daySubmissions := map[string]int64{}
@@ -220,7 +215,7 @@ func Community(ctx context.Context, mux *http.ServeMux, now time.Time) (Communit
 			if sub.day >= windowStart && sub.day <= day {
 				active30Users[sub.user] = true
 			}
-			if sub.activeCover && !localJournalCovered[sub.video] {
+			if sub.activeCover {
 				prev, seen := videoMinDay[sub.video]
 				if !seen {
 					candidateVideos = append(candidateVideos, sub.video)

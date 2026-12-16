@@ -22,7 +22,6 @@ import (
 
 	"bsb/goapi/internal/federation"
 	"bsb/goapi/internal/httpserver"
-	"bsb/goapi/internal/site"
 	"bsb/goapi/internal/status"
 )
 
@@ -35,6 +34,7 @@ type Options struct {
 	FederationOrigin string
 	FederationTarget string
 	Interval         time.Duration
+	SinceMs          int64
 	AdvertiseReady   bool
 	AllowLocal       bool
 	HTTPClient       *http.Client
@@ -68,6 +68,14 @@ func OptionsFromEnv(cfg map[string]any) (Options, error) {
 	if err != nil || sec < 10 {
 		sec = 120
 	}
+	sinceMs := DefaultSinceMs
+	if rawSince := strings.TrimSpace(os.Getenv("BSB_REBSB_SINCE_MS")); rawSince != "" {
+		parsed, sErr := strconv.ParseInt(rawSince, 10, 64)
+		if sErr != nil || parsed < 0 {
+			return Options{}, fmt.Errorf("invalid BSB_REBSB_SINCE_MS: %q", rawSince)
+		}
+		sinceMs = parsed
+	}
 	allowLocal := cfg["mode"] == "test" || cfg["mode"] == "development" || strings.EqualFold(os.Getenv("BSB_REBSB_ALLOW_LOCAL"), "true")
 	if token != "" && !ValidMirrorToken(token) && !allowLocal {
 		return Options{}, errors.New("BSB_REBSB_TOKEN does not match BilibiliSponsorBlock/server mirror v3 token format")
@@ -81,6 +89,7 @@ func OptionsFromEnv(cfg map[string]any) (Options, error) {
 		FederationOrigin: fedOrigin,
 		FederationTarget: target,
 		Interval:         time.Duration(sec) * time.Second,
+		SinceMs:          sinceMs,
 		AdvertiseReady:   strings.EqualFold(os.Getenv("BSB_REBSB_ADVERTISE_READY"), "true"),
 		AllowLocal:       allowLocal,
 	}, nil
@@ -89,13 +98,13 @@ func OptionsFromEnv(cfg map[string]any) (Options, error) {
 type Bridge struct {
 	opts     Options
 	node     NodeIdentity
-	store    *Store
 	journal  *federation.BridgeJournal
 	upstream *UpstreamClient
 	handler  http.Handler
 
-	syncing atomic.Bool
-	syncNow chan struct{}
+	syncing  atomic.Bool
+	syncNow  chan struct{}
+	pruneNow chan struct{}
 
 	mu        sync.Mutex
 	phase     string
@@ -105,31 +114,31 @@ type Bridge struct {
 	startedAt time.Time
 }
 
-func NewBridge(ctx context.Context, opts Options) (*Bridge, error) {
+func NewBridge(_ context.Context, opts Options) (*Bridge, error) {
 	if err := os.MkdirAll(opts.StateDir, 0700); err != nil {
 		return nil, err
 	}
+	// Remove obsolete multi-copy database files from older bridge versions if present.
+	for _, legacy := range []string{
+		filepath.Join(opts.StateDir, "bridge.sqlite"),
+		filepath.Join(opts.StateDir, "bridge.sqlite-wal"),
+		filepath.Join(opts.StateDir, "bridge.sqlite-shm"),
+		filepath.Join(opts.StateDir, "federation", "journal.sqlite"),
+		filepath.Join(opts.StateDir, "federation", "journal.sqlite-wal"),
+		filepath.Join(opts.StateDir, "federation", "journal.sqlite-shm"),
+	} {
+		_ = os.Remove(legacy)
+	}
+
 	node, err := LoadOrCreateIdentity(opts.StateDir)
 	if err != nil {
 		return nil, fmt.Errorf("load mirror identity: %w", err)
 	}
-	store, err := OpenStore(opts.StateDir)
-	if err != nil {
-		return nil, fmt.Errorf("open bridge store: %w", err)
-	}
 	journal, err := federation.OpenBridgeJournal(opts.FederationOrigin, opts.FederationTarget, filepath.Join(opts.StateDir, "federation"), opts.AllowLocal)
 	if err != nil {
-		_ = store.Close()
-		return nil, fmt.Errorf("open federation bridge journal: %w", err)
+		return nil, fmt.Errorf("open federation bridge spool: %w", err)
 	}
-	st := store.State(ctx)
-	if st.Epoch != "" && st.JournalCursor != st.Cursor {
-		if err := store.SyncFullJournal(ctx, journal, "", st.Cursor); err != nil {
-			_ = journal.Close()
-			_ = store.Close()
-			return nil, fmt.Errorf("reconcile federation journal: %w", err)
-		}
-	}
+	st := ReadReplicaState(journal)
 	phase := "initializing"
 	if opts.Token == "" {
 		phase = "standby"
@@ -139,26 +148,40 @@ func NewBridge(ctx context.Context, opts Options) (*Bridge, error) {
 	b := &Bridge{
 		opts:      opts,
 		node:      node,
-		store:     store,
 		journal:   journal,
 		upstream:  NewUpstreamClient(opts.PrimaryURL, opts.Token, node, opts.HTTPClient),
 		syncNow:   make(chan struct{}, 1),
+		pruneNow:  make(chan struct{}, 1),
 		phase:     phase,
 		cursor:    st.Cursor,
 		startedAt: time.Now(),
 	}
+	journal.SetFeedHook(b.schedulePrune)
 	b.handler = b.buildHandler()
 	return b, nil
 }
 
 func (b *Bridge) Close() error {
-	return errors.Join(b.journal.Close(), b.store.Close())
+	if b == nil || b.journal == nil {
+		return nil
+	}
+	return b.journal.Close()
 }
 
-func (b *Bridge) Handler() http.Handler        { return b.handler }
-func (b *Bridge) Node() NodeIdentity           { return b.node }
+func (b *Bridge) Handler() http.Handler              { return b.handler }
+func (b *Bridge) Node() NodeIdentity                 { return b.node }
 func (b *Bridge) Journal() *federation.BridgeJournal { return b.journal }
-func (b *Bridge) Store() *Store                { return b.store }
+
+func (b *Bridge) schedulePrune() {
+	select {
+	case b.pruneNow <- struct{}{}:
+	default:
+	}
+}
+
+func (b *Bridge) PruneOnce(ctx context.Context) (int64, int64, error) {
+	return b.journal.PruneSynced(ctx, b.opts.AnnounceClient)
+}
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
 	w.Header().Set("Cache-Control", "no-store")
@@ -169,9 +192,8 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 	_ = enc.Encode(v)
 }
 
-func (b *Bridge) healthy(ctx context.Context) bool {
-	var one int
-	return b.store != nil && b.store.ReadDB().QueryRowContext(ctx, "SELECT 1").Scan(&one) == nil
+func (b *Bridge) healthy() bool {
+	return b.journal != nil
 }
 
 func (b *Bridge) mirrorReportStatus() map[string]any {
@@ -205,19 +227,18 @@ func (b *Bridge) mirrorReportStatus() map[string]any {
 
 func (b *Bridge) buildHandler() http.Handler {
 	mux := http.NewServeMux()
-	site.RegisterDirect(mux, b.store.ReadDB())
 
-	mux.HandleFunc("GET /api/ready", func(w http.ResponseWriter, r *http.Request) {
-		if !b.healthy(r.Context()) {
+	mux.HandleFunc("GET /api/ready", func(w http.ResponseWriter, _ *http.Request) {
+		if !b.healthy() {
 			writeJSON(w, http.StatusServiceUnavailable, map[string]any{"ready": false})
 			return
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"ready": true})
 	})
 
-	mux.HandleFunc("GET /api/status", func(w http.ResponseWriter, r *http.Request) {
-		st := b.store.State(r.Context())
-		height, headID := b.journal.Head()
+	mux.HandleFunc("GET /api/status", func(w http.ResponseWriter, _ *http.Request) {
+		st := ReadReplicaState(b.journal)
+		spool := b.journal.Stats()
 		b.mu.Lock()
 		phase, water, lastErr := b.phase, b.highWater, b.lastError
 		b.mu.Unlock()
@@ -231,10 +252,14 @@ func (b *Bridge) buildHandler() http.Handler {
 			"uptime":           int64(time.Since(b.startedAt).Seconds()),
 			"mirrorId":         b.node.ID,
 			"upstreamPrimary":  b.opts.PrimaryURL,
+			"sinceMs":          b.opts.SinceMs,
 			"federationOrigin": b.journal.Origin(),
 			"federationKey":    b.journal.PublicKey(),
-			"federationHeight": height,
-			"federationHeadId": headID,
+			"federationHeight": spool.HeadSeq,
+			"federationHeadId": spool.HeadID,
+			"ackedHeight":      spool.AckedSeq,
+			"stagedEvents":     spool.StagedEvents,
+			"emittedObjects":   spool.EmittedObjects,
 			"federationTarget": b.journal.TargetPeer(),
 			"syncing":          b.syncing.Load(),
 			"phase":            phase,
@@ -246,16 +271,16 @@ func (b *Bridge) buildHandler() http.Handler {
 		})
 	})
 
-	mux.HandleFunc("GET /api/mirror/status", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /api/mirror/status", func(w http.ResponseWriter, _ *http.Request) {
 		st := b.mirrorReportStatus()
-		st["healthy"] = b.healthy(r.Context())
-		st["lastSuccess"] = b.store.State(r.Context()).LastSync
+		st["healthy"] = b.healthy()
+		st["lastSuccess"] = ReadReplicaState(b.journal).LastSync
 		writeJSON(w, http.StatusOK, st)
 	})
 
 	mux.HandleFunc("GET /api/mirror/challenge", func(w http.ResponseWriter, r *http.Request) {
 		nonce := r.URL.Query().Get("nonce")
-		raw, err := BuildChallengeResponse(b.node, nonce, b.healthy(r.Context()), b.opts.AdvertiseReady)
+		raw, err := BuildChallengeResponse(b.node, nonce, b.healthy(), b.opts.AdvertiseReady)
 		if err != nil {
 			http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
 			return
@@ -265,6 +290,14 @@ func (b *Bridge) buildHandler() http.Handler {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write(raw)
 	})
+
+	// Transient spool does not retain business report tables; return 501 so the
+	// target peer serves reports directly from its own materialized federation journal.
+	transientSite := func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, http.StatusNotImplemented, map[string]any{"error": "transient bridge does not store site data"})
+	}
+	mux.HandleFunc("GET /api/site", transientSite)
+	mux.HandleFunc("GET /api/site/{rest...}", transientSite)
 
 	for _, path := range []string{"/node", "/directory", "/feed", "/servers"} {
 		mux.Handle("GET /api/federation"+path, b.journal)
@@ -301,7 +334,7 @@ func (b *Bridge) syncInternal(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	st := b.store.State(ctx)
+	st := ReadReplicaState(b.journal)
 	cursor := st.Cursor
 
 	bootstrap := func() error {
@@ -336,14 +369,21 @@ func (b *Bridge) syncInternal(ctx context.Context) error {
 		if gotSHA := hex.EncodeToString(hasher.Sum(nil)); gotSHA != snap.SHA {
 			return fmt.Errorf("snapshot SHA-256 mismatch: got %s, want %s", gotSHA, snap.SHA)
 		}
-		if err := b.store.ImportSnapshotGzip(ctx, snap, tmpName, b.journal); err != nil {
+		if err := ImportSnapshotGzip(ctx, b.journal, snap, tmpName, b.opts.SinceMs); err != nil {
 			return err
 		}
 		cursor = snap.Cursor
 		b.mu.Lock()
 		b.cursor = cursor
 		b.mu.Unlock()
-		slog.Info("ReBSB snapshot restored and projected to federation journal", "epoch", snap.Epoch, "cursor", cursor)
+		spool := b.journal.Stats()
+		slog.Info("ReBSB post-cutoff snapshot staged into transient spool",
+			"epoch", snap.Epoch,
+			"cursor", cursor,
+			"sinceMs", b.opts.SinceMs,
+			"federationHeight", spool.HeadSeq,
+			"stagedEvents", spool.StagedEvents,
+		)
 		return nil
 	}
 
@@ -373,18 +413,18 @@ func (b *Bridge) syncInternal(ctx context.Context) error {
 	}
 
 	nowISO := time.Now().UTC().Format("2006-01-02T15:04:05.000Z")
-	_ = b.store.MarkLastSync(ctx, nowISO)
+	_ = b.journal.SetSetting("mirror_last_sync", nowISO)
 	b.mu.Lock()
 	b.cursor = cursor
 	b.phase = "serving"
 	b.lastError = ""
 	b.mu.Unlock()
 
-	// Refresh report status upstream and notify designated federation target.
 	_, _ = b.upstream.Report(ctx, b.opts.Name, b.opts.PublicURL, b.mirrorReportStatus())
 	if aErr := b.journal.AnnounceToTarget(ctx, b.opts.AnnounceClient); aErr != nil && ctx.Err() == nil {
 		slog.Warn("Federation announce to target failed", "target", b.journal.TargetPeer(), "error", aErr)
 	}
+	b.schedulePrune()
 	return nil
 }
 
@@ -475,7 +515,7 @@ func (b *Bridge) pullIncremental(ctx context.Context, epoch, cursor string) (str
 			if e1 != nil || e2 != nil || evNum > highNum || evNum != curNum+1 {
 				return cursor, errors.New("incremental sequence gap")
 			}
-			if _, err := b.store.ApplyTransaction(ctx, b.journal, epoch, ev.Sequence, ev.Transaction, ev.Payload, ev.Digest); err != nil {
+			if _, err := ApplyTransaction(ctx, b.journal, b.opts.SinceMs, epoch, ev.Sequence, ev.Transaction, ev.Payload, ev.Digest); err != nil {
 				return cursor, err
 			}
 			cursor = ev.Sequence
@@ -489,8 +529,32 @@ func (b *Bridge) pullIncremental(ctx context.Context, epoch, cursor string) (str
 	}
 }
 
+func (b *Bridge) pruneLoop(ctx context.Context) {
+	ticker := time.NewTicker(15 * time.Second)
+	defer ticker.Stop()
+	for ctx.Err() == nil {
+		select {
+		case <-ctx.Done():
+			return
+		case <-b.pruneNow:
+			// Brief debounce so target finishes committing the /feed page it just fetched.
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(1500 * time.Millisecond):
+			}
+		case <-ticker.C:
+			if b.journal.Stats().StagedEvents == 0 {
+				continue
+			}
+		}
+		if _, _, err := b.PruneOnce(ctx); err != nil && ctx.Err() == nil {
+			slog.Debug("Transient spool prune check deferred", "error", err)
+		}
+	}
+}
+
 func (b *Bridge) syncLoop(ctx context.Context) {
-	// Wait briefly so the local HTTP listener is accepting /api/mirror/challenge callbacks.
 	select {
 	case <-ctx.Done():
 		return
@@ -542,6 +606,7 @@ func Run(ctx context.Context, host string, cfg map[string]any) error {
 	syncCtx, stopSync := context.WithCancel(ctx)
 	var wg sync.WaitGroup
 	wg.Go(func() { bridge.syncLoop(syncCtx) })
+	wg.Go(func() { bridge.pruneLoop(syncCtx) })
 	defer func() {
 		stopSync()
 		wg.Wait()
@@ -549,9 +614,10 @@ func Run(ctx context.Context, host string, cfg map[string]any) error {
 
 	failure := make(chan error, 1)
 	go func() { failure <- srv.Serve(listener) }()
-	slog.Info("ReBSB federation bridge started",
+	slog.Info("ReBSB transient federation bridge started",
 		"address", listener.Addr().String(),
 		"mirrorId", bridge.Node().ID,
+		"sinceMs", opts.SinceMs,
 		"federationOrigin", bridge.Journal().Origin(),
 		"federationKey", bridge.Journal().PublicKey(),
 		"federationTarget", bridge.Journal().TargetPeer(),

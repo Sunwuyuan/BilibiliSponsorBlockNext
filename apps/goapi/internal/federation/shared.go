@@ -104,13 +104,27 @@ func (s *service) closeReader() {
 	}
 }
 
+func (s *service) purgeLocalMaterialized() {
+	transaction(s.db, func(tx *sql.Tx) {
+		exec(tx, "DELETE FROM fed_segments WHERE origin=?", s.url)
+		exec(tx, "DELETE FROM fed_ports WHERE origin=?", s.url)
+		exec(tx, "DELETE FROM fed_names WHERE origin=?", s.url)
+		set(tx, "materializedVersion", "2")
+	})
+}
+
 func (s *service) ensureMaterializedSync(maxImmediate int64) {
-	if text(setting(s.db, "materializedVersion")) == "1" {
+	ver := text(setting(s.db, "materializedVersion"))
+	if ver == "2" {
 		return
 	}
-	total := number(first(s.db, "SELECT COUNT(*) AS n FROM events")["n"])
+	if ver == "1" {
+		s.purgeLocalMaterialized()
+		return
+	}
+	total := number(first(s.db, "SELECT COUNT(*) AS n FROM events WHERE origin!=?", s.url)["n"])
 	if total == 0 {
-		set(s.db, "materializedVersion", "1")
+		s.purgeLocalMaterialized()
 		set(s.db, "materializedCursor", "0")
 		return
 	}
@@ -123,13 +137,24 @@ func (s *service) ensureMaterializedSync(maxImmediate int64) {
 func (s *service) backfillBatch(limit int) bool {
 	var done bool
 	s.locked(func() {
-		if text(setting(s.db, "materializedVersion")) == "1" {
+		ver := text(setting(s.db, "materializedVersion"))
+		if ver == "2" {
+			done = true
+			return
+		}
+		if ver == "1" {
+			s.purgeLocalMaterialized()
 			done = true
 			return
 		}
 		cursor, _ := strconv.ParseInt(text(setting(s.db, "materializedCursor")), 10, 64)
-		batch := rows(s.db, "SELECT n,raw FROM events WHERE n>? ORDER BY n LIMIT ?", cursor, limit)
+		batch := rows(s.db, "SELECT n,raw FROM events WHERE origin!=? AND n>? ORDER BY n LIMIT ?", s.url, cursor, limit)
 		transaction(s.db, func(tx *sql.Tx) {
+			if cursor == 0 {
+				exec(tx, "DELETE FROM fed_segments WHERE origin=?", s.url)
+				exec(tx, "DELETE FROM fed_ports WHERE origin=?", s.url)
+				exec(tx, "DELETE FROM fed_names WHERE origin=?", s.url)
+			}
 			var lastN int64 = cursor
 			for _, r := range batch {
 				lastN = number(r["n"])
@@ -138,7 +163,7 @@ func (s *service) backfillBatch(limit int) bool {
 					continue
 				}
 				b, ok := e["body"].(obj)
-				if !ok {
+				if !ok || text(b["origin"]) == s.url {
 					continue
 				}
 				k := text(b["kind"])
@@ -148,7 +173,7 @@ func (s *service) backfillBatch(limit int) bool {
 			}
 			set(tx, "materializedCursor", strconv.FormatInt(lastN, 10))
 			if len(batch) < limit {
-				set(tx, "materializedVersion", "1")
+				set(tx, "materializedVersion", "2")
 				done = true
 			}
 		})
@@ -738,15 +763,26 @@ func SyncPeerForTest(mux *http.ServeMux, peerURL string, client *http.Client) er
 	})
 }
 
-// BridgeJournal implements a single-writer, outbound-only federation node journal
-// for dedicated protocol converters (such as ReBSB -> Federation bridge).
+// BridgeJournal implements a single-DB transient staging federation spool
+// for outbound-only protocol converters (such as ReBSB -> Federation bridge).
+// Signed events are held only until the designated target peer confirms sync via
+// GET /api/federation/replica, after which staged event rows are immediately deleted.
 type BridgeJournal struct {
-	mu     sync.Mutex
-	db     *sql.DB
-	url    string
-	target string
-	pub    string
-	key    ed25519.PrivateKey
+	mu           sync.Mutex
+	db           *sql.DB
+	url          string
+	target       string
+	pub          string
+	key          ed25519.PrivateKey
+	onFeedServed func()
+}
+
+type BridgeSpoolStats struct {
+	HeadSeq        int64
+	HeadID         any
+	AckedSeq       int64
+	StagedEvents   int64
+	EmittedObjects int64
 }
 
 type BridgeBatch struct {
@@ -773,16 +809,27 @@ func OpenBridgeJournal(originURL, targetPeerURL, dir string, allowLocal bool) (*
 	var j *BridgeJournal
 	err := attempt(func() {
 		key := loadKey(dir)
-		file := neturl.URL{Scheme: "file", Path: must(filepath.Abs(filepath.Join(dir, "journal.sqlite"))), RawQuery: "_txlock=immediate&_busy_timeout=5000"}
+		file := neturl.URL{Scheme: "file", Path: must(filepath.Abs(filepath.Join(dir, "spool.sqlite"))), RawQuery: "_txlock=immediate&_busy_timeout=5000"}
 		db := must(sql.Open("sqlite3", file.String()))
 		db.SetMaxOpenConns(1)
-		exec(db, `PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL;
-			CREATE TABLE IF NOT EXISTS events(n INTEGER PRIMARY KEY,origin TEXT,seq INTEGER,id TEXT UNIQUE,user TEXT,kind TEXT,raw TEXT,UNIQUE(origin,seq));
-			CREATE INDEX IF NOT EXISTS user_history ON events(user,n);
-			CREATE INDEX IF NOT EXISTS object_history ON events(origin,json_extract(raw,'$.body.data.uuid'),seq) WHERE kind IN ('segment','withdraw','port','unport');
-			CREATE TABLE IF NOT EXISTS objects(origin TEXT,object TEXT,user TEXT,digest TEXT,seq INTEGER,PRIMARY KEY(origin,object));
-			CREATE INDEX IF NOT EXISTS object_event ON objects(origin,seq);
-			CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY,v TEXT);`)
+		exec(db, `PRAGMA busy_timeout=5000;
+			PRAGMA auto_vacuum=INCREMENTAL;
+			PRAGMA journal_mode=WAL;
+			CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY,v TEXT);
+			CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY,id TEXT NOT NULL,raw TEXT NOT NULL);
+			CREATE TABLE IF NOT EXISTS emitted(object TEXT PRIMARY KEY,user TEXT NOT NULL,digest TEXT NOT NULL);
+			CREATE INDEX IF NOT EXISTS emitted_user ON emitted(user);
+			CREATE TABLE IF NOT EXISTS shadow_banned(user TEXT PRIMARY KEY);`)
+		// Backfill headSeq/headId settings if recovering from an uncommitted setting state.
+		if setting(db, "headSeq") == nil {
+			if r := first(db, "SELECT seq,id FROM events ORDER BY seq DESC LIMIT 1"); r != nil {
+				set(db, "headSeq", strconv.FormatInt(number(r["seq"]), 10))
+				set(db, "headId", text(r["id"]))
+			} else {
+				set(db, "headSeq", "0")
+				set(db, "headId", "")
+			}
+		}
 		j = &BridgeJournal{
 			db:     db,
 			url:    originURL,
@@ -807,11 +854,70 @@ func (j *BridgeJournal) PublicKey() string  { return j.pub }
 func (j *BridgeJournal) Origin() string     { return j.url }
 func (j *BridgeJournal) TargetPeer() string { return j.target }
 
+func (j *BridgeJournal) SetFeedHook(fn func()) {
+	j.mu.Lock()
+	j.onFeedServed = fn
+	j.mu.Unlock()
+}
+
+func (j *BridgeJournal) headLocked(q store) (int64, any) {
+	seq, _ := strconv.ParseInt(text(setting(q, "headSeq")), 10, 64)
+	id := text(setting(q, "headId"))
+	if seq <= 0 || id == "" {
+		return 0, nil
+	}
+	return seq, id
+}
+
+func (j *BridgeJournal) ackedLocked(q store) int64 {
+	ack, _ := strconv.ParseInt(text(setting(q, "ackedSeq")), 10, 64)
+	return ack
+}
+
 func (j *BridgeJournal) Head() (int64, any) {
 	j.mu.Lock()
 	defer j.mu.Unlock()
-	h := last(j.db, j.url)
-	return number(h["seq"]), h["id"]
+	return j.headLocked(j.db)
+}
+
+func (j *BridgeJournal) Stats() BridgeSpoolStats {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	seq, id := j.headLocked(j.db)
+	ack := j.ackedLocked(j.db)
+	staged := number(first(j.db, "SELECT COUNT(*) AS n FROM events")["n"])
+	emitted := number(first(j.db, "SELECT COUNT(*) AS n FROM emitted")["n"])
+	return BridgeSpoolStats{
+		HeadSeq:        seq,
+		HeadID:         id,
+		AckedSeq:       ack,
+		StagedEvents:   staged,
+		EmittedObjects: emitted,
+	}
+}
+
+func (j *BridgeJournal) GetSetting(key string) string {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	return text(setting(j.db, key))
+}
+
+func (j *BridgeJournal) SetSetting(key, val string) error {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	return attempt(func() { set(j.db, key, val) })
+}
+
+func (j *BridgeJournal) ShadowBanned() (map[string]bool, error) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	out := map[string]bool{}
+	err := attempt(func() {
+		for _, r := range rows(j.db, "SELECT user FROM shadow_banned") {
+			out[text(r["user"])] = true
+		}
+	})
+	return out, err
 }
 
 func (j *BridgeJournal) ActiveObjects(kind string) (map[string]string, error) {
@@ -820,17 +926,14 @@ func (j *BridgeJournal) ActiveObjects(kind string) (map[string]string, error) {
 	out := map[string]string{}
 	err := attempt(func() {
 		p := kind + "/"
-		rs := rows(j.db, `SELECT o.object,o.user FROM objects o JOIN events e ON e.origin=o.origin AND e.seq=o.seq
-			WHERE o.origin=? AND o.object>? AND o.object<? AND e.kind=? AND (e.kind!='name' OR json_extract(e.raw,'$.body.data.name')!='')`,
-			j.url, p, kind+"0", kind)
-		for _, r := range rs {
+		for _, r := range rows(j.db, "SELECT object,user FROM emitted WHERE object>? AND object<?", p, kind+"0") {
 			out[strings.TrimPrefix(text(r["object"]), p)] = text(r["user"])
 		}
 	})
 	return out, err
 }
 
-// BeginBatch locks the journal and starts a batch transaction for high-throughput event appending.
+// BeginBatch locks the spool and starts a single atomic batch transaction.
 func (j *BridgeJournal) BeginBatch() (*BridgeBatch, error) {
 	j.mu.Lock()
 	tx, err := j.db.Begin()
@@ -838,20 +941,89 @@ func (j *BridgeJournal) BeginBatch() (*BridgeBatch, error) {
 		j.mu.Unlock()
 		return nil, err
 	}
-	var head obj
-	if e := attempt(func() { head = last(tx, j.url) }); e != nil {
+	var seq int64
+	var id any
+	if e := attempt(func() { seq, id = j.headLocked(tx) }); e != nil {
 		_ = tx.Rollback()
 		j.mu.Unlock()
 		return nil, e
 	}
-	return &BridgeBatch{j: j, tx: tx, headSeq: number(head["seq"]), headID: head["id"]}, nil
+	return &BridgeBatch{j: j, tx: tx, headSeq: seq, headID: id}, nil
 }
 
 func (b *BridgeBatch) Appended() int { return b.appended }
 
+func (b *BridgeBatch) SetSetting(key, val string) error {
+	return attempt(func() { set(b.tx, key, val) })
+}
+
+func (b *BridgeBatch) LookupOwner(kind, id string) string {
+	var owner string
+	_ = attempt(func() {
+		owner = text(first(b.tx, "SELECT user FROM emitted WHERE object=?", kind+"/"+id)["user"])
+	})
+	return owner
+}
+
+func (b *BridgeBatch) ReplaceShadowBanned(banned map[string]bool) error {
+	return attempt(func() {
+		exec(b.tx, "DELETE FROM shadow_banned")
+		for u := range banned {
+			if u != "" {
+				exec(b.tx, "INSERT OR IGNORE INTO shadow_banned(user) VALUES(?)", u)
+			}
+		}
+	})
+}
+
+func (b *BridgeBatch) SetShadowBanned(user string, isBanned bool, at int64) error {
+	if user == "" {
+		return nil
+	}
+	if !isBanned {
+		return attempt(func() { exec(b.tx, "DELETE FROM shadow_banned WHERE user=?", user) })
+	}
+	var owned []obj
+	if err := attempt(func() {
+		exec(b.tx, "INSERT OR IGNORE INTO shadow_banned(user) VALUES(?)", user)
+		owned = rows(b.tx, "SELECT object FROM emitted WHERE user=?", user)
+	}); err != nil {
+		return err
+	}
+	for _, r := range owned {
+		oid := text(r["object"])
+		switch {
+		case strings.HasPrefix(oid, "segment/"):
+			if _, err := b.ObserveWithdraw(user, at, strings.TrimPrefix(oid, "segment/")); err != nil {
+				return err
+			}
+		case strings.HasPrefix(oid, "port/"):
+			if _, err := b.ObserveUnport(user, at, strings.TrimPrefix(oid, "port/")); err != nil {
+				return err
+			}
+		case strings.HasPrefix(oid, "name/"):
+			if _, err := b.ObserveName(user, at, ""); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 func (b *BridgeBatch) Commit() error {
 	if b == nil || b.tx == nil {
 		return nil
+	}
+	if b.appended > 0 {
+		if err := attempt(func() {
+			set(b.tx, "headSeq", strconv.FormatInt(b.headSeq, 10))
+			set(b.tx, "headId", text(b.headID))
+		}); err != nil {
+			_ = b.tx.Rollback()
+			b.tx = nil
+			b.j.mu.Unlock()
+			return err
+		}
 	}
 	err := b.tx.Commit()
 	b.tx = nil
@@ -875,13 +1047,17 @@ func (b *BridgeBatch) observe(kind, user string, at int64, d obj) (bool, error) 
 			return
 		}
 		oid := objectID(kind, user, d)
-		state := first(b.tx, "SELECT user,digest FROM objects WHERE origin=? AND object=?", b.j.url, oid)
-		if state == nil && (kind == "withdraw" || kind == "unport" || (kind == "name" && text(d["name"]) == "")) {
+		removing := kind == "withdraw" || kind == "unport" || (kind == "name" && text(d["name"]) == "")
+		state := first(b.tx, "SELECT user,digest FROM emitted WHERE object=?", oid)
+		if removing && state == nil {
 			return
 		}
-		dig := digest(canonical(d))
-		if state != nil && state["user"] == user && state["digest"] == dig {
-			return
+		dig := ""
+		if !removing {
+			dig = digest(canonical(d))
+			if state != nil && state["user"] == user && state["digest"] == dig {
+				return
+			}
 		}
 		if at <= 0 || state != nil {
 			at = time.Now().UnixMilli()
@@ -902,8 +1078,12 @@ func (b *BridgeBatch) observe(kind, user string, at int64, d obj) (bool, error) 
 		ev := obj{"body": body, "sig": sign(b.j.key, "operation", body)}
 		raw := canonical(ev)
 		id := digest(raw)
-		exec(b.tx, "INSERT INTO events(origin,seq,id,user,kind,raw) VALUES(?,?,?,?,?,?)", b.j.url, b.headSeq, id, user, kind, raw)
-		exec(b.tx, "INSERT OR REPLACE INTO objects VALUES(?,?,?,?,?)", b.j.url, oid, user, dig, b.headSeq)
+		exec(b.tx, "INSERT INTO events(seq,id,raw) VALUES(?,?,?)", b.headSeq, id, raw)
+		if removing {
+			exec(b.tx, "DELETE FROM emitted WHERE object=?", oid)
+		} else {
+			exec(b.tx, "INSERT OR REPLACE INTO emitted(object,user,digest) VALUES(?,?,?)", oid, user, dig)
+		}
 		b.headID = id
 		b.appended++
 		added = true
@@ -969,14 +1149,14 @@ func (j *BridgeJournal) peerList(after string) []string {
 }
 
 func (j *BridgeJournal) descriptorLocked() obj {
-	head := last(j.db, j.url)
+	headSeq, headID := j.headLocked(j.db)
 	b := obj{
 		"v":          protocolVersion,
 		"format":     eventVersion,
 		"url":        j.url,
 		"key":        j.pub,
-		"height":     head["seq"],
-		"headId":     head["id"],
+		"height":     headSeq,
+		"headId":     headID,
 		"rev":        int64(0),
 		"relay":      false,
 		"blocks":     []string{},
@@ -1021,8 +1201,132 @@ func (j *BridgeJournal) AnnounceToTarget(ctx context.Context, client *http.Clien
 	return nil
 }
 
+// PruneSynced queries the designated target peer's signed /api/federation/replica receipt
+// for this bridge's origin and deletes all locally staged events already durable on the target.
+func (j *BridgeJournal) PruneSynced(ctx context.Context, client *http.Client) (int64, int64, error) {
+	if j.target == "" {
+		return 0, 0, nil
+	}
+	j.mu.Lock()
+	headSeq, _ := j.headLocked(j.db)
+	ackedSeq := j.ackedLocked(j.db)
+	targetKey := text(setting(j.db, "targetKey"))
+	j.mu.Unlock()
+	if headSeq == 0 || ackedSeq >= headSeq {
+		return ackedSeq, 0, nil
+	}
+	if client == nil {
+		client = &http.Client{Timeout: 15 * time.Second}
+	}
+	getSigned := func(reqURL string) (obj, string, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
+		if err != nil {
+			return nil, "", err
+		}
+		res, err := client.Do(req)
+		if err != nil {
+			return nil, "", err
+		}
+		defer res.Body.Close()
+		raw, err := io.ReadAll(io.LimitReader(res.Body, 65536))
+		if err != nil {
+			return nil, "", err
+		}
+		if res.StatusCode != http.StatusOK {
+			return nil, "", fmt.Errorf("HTTP %d", res.StatusCode)
+		}
+		var env obj
+		if err := attempt(func() { env = decode(raw).(obj) }); err != nil {
+			return nil, "", err
+		}
+		body, _ := env["body"].(obj)
+		if body == nil {
+			return nil, "", errors.New("missing signed body")
+		}
+		return body, text(env["sig"]), nil
+	}
+
+	if targetKey == "" {
+		nodeBody, nodeSig, err := getSigned(j.target + prefix + "/node")
+		if err != nil {
+			return ackedSeq, 0, fmt.Errorf("fetch target node key: %w", err)
+		}
+		k := text(nodeBody["key"])
+		if text(nodeBody["url"]) != j.target || !valid(k, "node", nodeBody, nodeSig) {
+			return ackedSeq, 0, errors.New("invalid target node signature")
+		}
+		targetKey = k
+		j.mu.Lock()
+		if cur := text(setting(j.db, "targetKey")); cur == "" {
+			set(j.db, "targetKey", targetKey)
+		} else {
+			targetKey = cur
+		}
+		j.mu.Unlock()
+	}
+
+	repBody, repSig, err := getSigned(j.target + prefix + "/replica?origin=" + neturl.QueryEscape(j.url))
+	if err != nil {
+		return ackedSeq, 0, fmt.Errorf("fetch target replica receipt: %w", err)
+	}
+	if !valid(targetKey, "replica", repBody, repSig) {
+		return ackedSeq, 0, errors.New("invalid target replica signature")
+	}
+	if text(repBody["url"]) != j.target || text(repBody["origin"]) != j.url {
+		return ackedSeq, 0, errors.New("mismatched target replica origin")
+	}
+	var remoteHeight int64
+	if err := attempt(func() { remoteHeight = number(repBody["height"]) }); err != nil {
+		return ackedSeq, 0, err
+	}
+	if remoteHeight <= 0 {
+		return ackedSeq, 0, nil
+	}
+	if text(repBody["key"]) != j.pub {
+		return ackedSeq, 0, errors.New("mismatched replica signer key")
+	}
+	remoteHeadID := text(repBody["headId"])
+
+	var pruned int64
+	var newAck int64
+	var fullyDrained bool
+	j.mu.Lock()
+	err = attempt(func() {
+		curHeadSeq, curHeadID := j.headLocked(j.db)
+		curAck := j.ackedLocked(j.db)
+		newAck = curAck
+		if remoteHeight <= curAck || remoteHeight > curHeadSeq {
+			return
+		}
+		// Verify chain head ID matches our emitted event at remoteHeight before pruning.
+		matched := false
+		if remoteHeight == curHeadSeq && text(curHeadID) == remoteHeadID {
+			matched = true
+		} else if row := first(j.db, "SELECT id FROM events WHERE seq=?", remoteHeight); row != nil && text(row["id"]) == remoteHeadID {
+			matched = true
+		}
+		if !matched {
+			panic(errors.New("target replica headId does not match local chain"))
+		}
+		transaction(j.db, func(tx *sql.Tx) {
+			res := exec(tx, "DELETE FROM events WHERE seq<=?", remoteHeight)
+			pruned, _ = res.RowsAffected()
+			set(tx, "ackedSeq", strconv.FormatInt(remoteHeight, 10))
+		})
+		newAck = remoteHeight
+		fullyDrained = remoteHeight == curHeadSeq
+		exec(j.db, "PRAGMA incremental_vacuum;")
+		if fullyDrained {
+			_, _ = j.db.Exec("PRAGMA wal_checkpoint(TRUNCATE);")
+		}
+	})
+	j.mu.Unlock()
+	return newAck, pruned, err
+}
+
 func (j *BridgeJournal) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
+	var notifyFeed func()
 	err := attempt(func() {
 		path := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, prefix), "/")
 		q := r.URL.Query()
@@ -1052,13 +1356,21 @@ func (j *BridgeJournal) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				http.NotFound(w, r)
 				return
 			}
+			if after < j.ackedLocked(j.db) {
+				fail(w, http.StatusGone, "events already synced to target and pruned")
+				return
+			}
 			events := []any{}
-			for _, row := range rows(j.db, "SELECT raw FROM events WHERE origin=? AND seq>? ORDER BY seq LIMIT 96", j.url, after) {
+			for _, row := range rows(j.db, "SELECT raw FROM events WHERE seq>? ORDER BY seq LIMIT 96", after) {
 				events = append(events, json.RawMessage(text(row["raw"])))
 			}
 			reply(w, http.StatusOK, events)
+			if len(events) > 0 && j.onFeedServed != nil {
+				notifyFeed = j.onFeedServed
+			}
 		case "GET /servers":
-			items := []obj{{"url": j.url, "local": true, "key": j.pub, "height": last(j.db, j.url)["seq"], "error": nil}}
+			headSeq, _ := j.headLocked(j.db)
+			items := []obj{{"url": j.url, "local": true, "key": j.pub, "height": headSeq, "error": nil}}
 			if j.target != "" {
 				items = append(items, obj{"url": j.target, "key": nullable(setting(j.db, "targetKey")), "height": int64(0), "remoteHeight": nullable(setting(j.db, "targetHeight")), "lastPull": nullable(setting(j.db, "lastAnnounce")), "pulling": false, "error": nil})
 			}
@@ -1079,18 +1391,19 @@ func (j *BridgeJournal) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				fail(w, http.StatusForbidden, "bridge only federates with designated target peer")
 				return
 			}
-			set(j.db, "targetKey", text(b["key"]))
+			if cur := text(setting(j.db, "targetKey")); cur == "" || cur == text(b["key"]) {
+				set(j.db, "targetKey", text(b["key"]))
+			}
 			set(j.db, "targetHeight", strconv.FormatInt(number(b["height"]), 10))
 			reply(w, http.StatusOK, obj{"ok": true})
 		default:
 			http.NotFound(w, r)
 		}
 	})
+	if notifyFeed != nil {
+		notifyFeed()
+	}
 	if err != nil {
-		if errors.Is(err, invalid) {
-			fail(w, http.StatusBadRequest, "invalid federation request")
-			return
-		}
 		fail(w, http.StatusBadRequest, "invalid federation request")
 	}
 }
