@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"bsb/goapi/internal/federation"
 )
 
 var chromeUsers = regexp.MustCompile(`(?i)<title>users: ([\d,.]+)([km]?)</title>`)
@@ -94,6 +96,10 @@ func (s server) total(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	remote, err := federation.Community(r.Context(), s.mux, time.Now())
+	if err != nil {
+		return err
+	}
 	var users int64
 	if r.URL.Query().Get("countContributingUsers") == "true" {
 		users, err = cached(s, "users", time.Hour, func() (int64, error) {
@@ -104,7 +110,8 @@ func (s server) total(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
+		users += remote.TotalContributorsAll
 	}
 	counts, _ := cached(s, "audience", 14*time.Hour, func() ([2]float64, error) { active, api := s.audience(r); return [2]float64{active, api}, nil })
-	return send(w, 200, object{"totalSubmissions": v.submissions, "viewCount": v.views, "minutesSaved": math.Floor(v.minutes + 0.5), "userCount": users, "activeUsers": counts[0], "apiUsers": counts[1]})
+	return send(w, 200, object{"totalSubmissions": v.submissions + remote.TotalSubmissions, "viewCount": v.views, "minutesSaved": math.Floor(v.minutes + 0.5), "userCount": users, "activeUsers": counts[0], "apiUsers": counts[1]})
 }

@@ -117,12 +117,13 @@ func TestMaterializedSharingAndDeduplication(t *testing.T) {
 		t.Fatalf("SearchUsers got %+v, err=%v", matches, err)
 	}
 
-	// Community stats must exclude sharedUUID and already-covered videoID, counting ONLY rebsbOnlyUUID!
+	// Community stats must exclude sharedUUID, already-covered videoID, and already-active local contributor (nativeUser -> legacyUser),
+	// counting ONLY rebsbOnlyUUID in TotalSubmissions and CommunitySubmissions!
 	comm, err := Community(t.Context(), mux, time.Date(2026, 12, 16, 12, 0, 0, 0, time.UTC))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if comm.CoveredVideos != 0 || comm.Active30 != 1 || comm.Days["2025-05-10"].Submissions != 0 || comm.Days["2026-12-15"].Submissions != 1 {
+	if comm.CoveredVideos != 0 || comm.Active30 != 1 || comm.TotalSubmissions != 1 || comm.CommunitySubmissions != 1 || comm.Contributors != 0 || comm.Days["2025-05-10"].Submissions != 0 || comm.Days["2026-12-15"].Submissions != 1 {
 		t.Fatalf("Community did not deduplicate shared pre-fork history: %+v", comm)
 	}
 

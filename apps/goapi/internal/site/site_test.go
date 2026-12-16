@@ -195,14 +195,15 @@ func TestCommunityRanges(t *testing.T) {
 		date := time.Date(2026, 1, 1+i, 0, 0, 0, 0, time.UTC).Format(time.DateOnly)
 		activity = append(activity, object{"date": date, "dailySubmissions": 1, "dailyCoveredVideos": 1, "dau": 1})
 	}
-	doc := object{"activity": activity, "summary": object{"coveredVideos": 92, "mau30": 10}}
-	remote := federation.CommunityStats{CoveredVideos: 2, Active30: 1, Days: map[string]federation.DailyActivity{"2026-01-02": {Contributors: 1, Submissions: 3, Videos: 2}}}
+	doc := object{"activity": activity, "summary": object{"coveredVideos": 92, "mau30": 10, "totalSubmissions": 100, "communitySubmissions": 95, "contributorCount": 20}}
+	remote := federation.CommunityStats{CoveredVideos: 2, Active30: 1, TotalSubmissions: 5, CommunitySubmissions: 4, Contributors: 2, Days: map[string]federation.DailyActivity{"2026-01-02": {Contributors: 1, Submissions: 3, Videos: 2}}}
 	for _, query := range []string{"days=7", "page=4", "since=2026-01-02&until=2026-04-01"} {
 		q, _ := url.ParseQuery(query)
 		page := overviewPage(doc, remote, q)
 		days := page["days"].([]any)
-		if page["summary"].(object)["coveredVideos"] != 94.0 || page["summary"].(object)["mau30"] != 11.0 {
-			t.Fatal(page["summary"])
+		sum := page["summary"].(object)
+		if sum["coveredVideos"] != 94.0 || sum["mau30"] != 11.0 || sum["totalSubmissions"] != 105.0 || sum["communitySubmissions"] != 99.0 || sum["contributorCount"] != 22.0 {
+			t.Fatal(sum)
 		}
 		switch query {
 		case "days=7":

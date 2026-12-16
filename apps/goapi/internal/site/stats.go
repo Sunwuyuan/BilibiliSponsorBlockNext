@@ -162,17 +162,35 @@ func (s server) overview(w http.ResponseWriter, r *http.Request) error {
 	return send(w, 200, overviewPage(doc, remote, r.URL.Query()))
 }
 
-func overviewPage(doc object, remote federation.CommunityStats, q url.Values) object {
-	base, _ := summary(doc).(object)
+func mergeSummary(raw any, remote federation.CommunityStats) object {
+	base, _ := raw.(object)
 	totals := maps.Clone(base)
 	if totals == nil {
 		totals = object{}
 	}
+	add := func(key string, delta int64) {
+		if delta == 0 {
+			return
+		}
+		if _, ok := totals[key]; ok {
+			totals[key] = numeric(totals[key]) + float64(delta)
+		}
+	}
+	add("coveredVideos", remote.CoveredVideos)
+	add("mau30", remote.Active30)
+	add("dau24h", remote.Active24h)
+	add("dau", remote.ActiveToday)
+	add("contributorCount", remote.Contributors)
+	add("totalSubmissions", remote.TotalSubmissions)
+	add("communitySubmissions", remote.CommunitySubmissions)
+	return totals
+}
+
+func overviewPage(doc object, remote federation.CommunityStats, q url.Values) object {
+	totals := mergeSummary(summary(doc), remote)
 	days := slices.Clone(items(doc, "activity"))
 	slices.Reverse(days)
 	if len(remote.Days) > 0 {
-		totals["coveredVideos"] = numeric(totals["coveredVideos"]) + float64(remote.CoveredVideos)
-		totals["mau30"] = numeric(totals["mau30"]) + float64(remote.Active30)
 		byDate := make(map[string]object, len(days))
 		for _, row := range days {
 			d, _ := row.(object)
@@ -291,7 +309,11 @@ func (s server) home(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return send(w, 200, object{"kind": "home", "summary": summary(doc), "leaders": leaders(rows[:min(5, len(rows))], false)})
+	remote, err := federation.Community(r.Context(), s.mux, time.Now())
+	if err != nil {
+		return err
+	}
+	return send(w, 200, object{"kind": "home", "summary": mergeSummary(summary(doc), remote), "leaders": leaders(rows[:min(5, len(rows))], false)})
 }
 func leaders(rows []object, accounts bool) [][]any {
 	leaders := make([][]any, 0, len(rows))

@@ -50,6 +50,10 @@ const periodSum = computed(() => series.value.reduce((acc, d) => acc + Number(d[
         </div>
 
         <div class="metrics-strip mb-6" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr))">
+            <div v-if="page.summary.totalSubmissions != null">
+                <div class="metric-label">累计有效片段</div>
+                <div class="stat-value">{{ page.summary.totalSubmissions?.toLocaleString("zh-CN") ?? "—" }}</div>
+            </div>
             <div>
                 <div class="metric-label">累计覆盖视频</div>
                 <div class="stat-value">{{ page.summary.coveredVideos?.toLocaleString("zh-CN") ?? "—" }}</div>
