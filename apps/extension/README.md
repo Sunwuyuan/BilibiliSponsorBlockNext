@@ -3,6 +3,7 @@
 在 B 站视频中自动跳过赞助等片段，也可以标记片段、投稿和投票。扩展支持联邦账户和自定义服务器。
 
 - [从 Chrome 应用商店安装](https://chromewebstore.google.com/detail/kafcjihdjkahachlchkgnmpiompjnoid)
+- [从 Firefox 附加组件安装](https://addons.mozilla.org/zh-CN/firefox/addon/bsbn/)
 - [查看离线安装步骤](https://bsb.wuyuan.dev/install/#downloads) · [下载 Chrome、Edge 或 Firefox 扩展包](https://github.com/Sunwuyuan/BilibiliSponsorBlockNext/releases/latest)
 
 ## 开发与发布

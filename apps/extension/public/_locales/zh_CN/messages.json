@@ -3,13 +3,13 @@
     "accountSecureOrigin": {"message": "账户凭据验证需要 HTTPS 或本机调试地址。"},
     "accountCredentialMismatch": {"message": "私钥与旧私人 ID 不属于同一账户，请核对或留空 ID。"},
     "accountCredentials": {"message": "导入 / 导出账户凭据"},
-    "accountBackupHelp": {"message": "下载可备份当前账户。恢复时可选择备份文件或填写凭据，然后点击「验证并使用」。持有私钥的人可以使用此账户。"},
+    "accountBackupHelp": {"message": "导出 JSON 文件可完整备份当前账户私钥；恢复时可加载备份文件或输入 64 位十六进制私钥后点击「验证并使用」。请妥善保管私钥，避免泄露。"},
     "accountOptionalID": {"message": "旧私人用户 ID（选填）"},
     "accountCopyKey": {"message": "复制账户公钥"},
 
     "accountKeyTitle": {"message": "账户公钥"},
-    "accountKeyHelp": {"message": "扩展会用签名查询账户。仅在主站 bsb.wuyuan.dev 缺少迁移记录时，才会自动发送旧私人 ID 进行迁移。请在「备份/恢复」中导入或导出私钥。"},
-    "accountMigrationMissing": {"message": "无迁移数据。你可以继续使用公钥账户，或等待联邦同步。手动迁移会向当前服务器发送旧私人 ID，服务器可据此推导出私钥。仅在信任该服务器时迁移。"},
+    "accountKeyHelp": {"message": "默认使用本地 Ed25519 私钥对请求签名认证，支持跨 HTTPS 节点自动故障转移且不传输私钥。"},
+    "accountMigrationMissing": {"message": "当前节点尚无旧账户绑定记录。可直接使用当前公钥账户或等待联邦节点同步；手动迁移将向当前节点提交旧私有 ID 以派生公钥绑定，仅在信任该节点时执行。"},
     "accountMigrate": {"message": "发送旧私人 ID 并迁移"},
     "accountRecheck": {"message": "重新查询账户"},
     "accountSeedLabel": {"message": "私钥（64 位十六进制）"},
@@ -95,7 +95,7 @@
         "message": "关闭"
     },
     "channelWhitelisted": {
-        "message": "UP主已加入白名单！"
+        "message": "已将该 UP 主加入白名单"
     },
     "Segment": {
         "message": "片段"
@@ -152,7 +152,7 @@
         "message": "提交您的片段时间时出错。请稍后再试。"
     },
     "sponsorFound": {
-        "message": "此视频在数据库中有可跳过片段！"
+        "message": "已加载此视频的标注片段"
     },
     "sponsor404": {
         "message": "未找到可跳片段"
@@ -173,13 +173,13 @@
         "message": "刷新片段"
     },
     "success": {
-        "message": "成功 ！"
+        "message": "操作已完成"
     },
     "voted": {
-        "message": "已投票！"
+        "message": "投票已提交"
     },
     "serverDown": {
-        "message": "服务器似乎已宕机 (/ﾟДﾟ)/"
+        "message": "服务器当前无响应，请稍后重试或检查节点状态。"
     },
     "connectionError": {
         "message": "连接错误。错误代码： "
@@ -221,7 +221,7 @@
         "message": "提交数"
     },
     "savedPeopleFrom": {
-        "message": "您为大家节省了 "
+        "message": "累计触发跳过 "
     },
     "viewLeaderboard": {
         "message": "排行榜"
@@ -297,7 +297,7 @@
         "message": "启用跳过次数统计跟踪"
     },
     "whatViewTracking": {
-        "message": "此功能追踪您跳过了哪些片段，让用户知道他们提交的片段帮助了多少人。同时点赞会作为依据，确保垃圾信息不会污染数据库。在您每次跳过片段时，我们都会向服务器发送一条消息。希望大家开启此项设置，以便得到更准确的统计数据。:)"
+        "message": "记录并上报片段跳过事件，用于统计片段实际使用次数并辅助评估标注质量。每次执行跳过时向服务器发送一次计数请求。"
     },
     "enableViewTrackingInPrivate": {
         "message": "在无痕模式中启用跳过计数跟踪"
@@ -351,7 +351,7 @@
         "message": "半透明所有的空降提醒弹窗"
     },
     "longDescription": {
-        "message": "小电视空降助手可帮您跳过小电视网站视频中的赞助广告、开场结尾、三连提醒和其他烦人片段。空降助手是一个众包的浏览器扩展，任何人可以提交视频中的广告和其他片段的开始和结束时间。如果有一人提交了信息，其他所有使用此扩展的人都能直接跳过广告片段。您也可以跳过音乐视频中的非音乐部分。",
+        "message": "基于开源社区标注数据，自动识别并跳过哔哩哔哩视频中的赞助推广、无偿推广、片头片尾、互动提醒与音乐视频非音乐部分；支持用户在播放器内提交时间段标注与投票校准。",
         "description": "Full description of the extension on the store pages."
     },
     "website": {
@@ -551,11 +551,11 @@
         "message": "小时"
     },
     "youHaveSavedTime": {
-        "message": "您为大家节省了",
+        "message": "累计跳过时长",
         "description": "You've saved people from 887,362 segments (236d 15h 5.3 minutes of their lives)."
     },
     "youHaveSavedTimeEnd": {
-        "message": " 的生命",
+        "message": " 播放时间",
         "description": "You've saved people from 887,362 segments (236d 15h 5.3 minutes of their lives)."
     },
     "serverStatus": {
@@ -661,7 +661,7 @@
         "message": "服务器连接"
     },
     "serverNodeStatusDescription": {
-        "message": "请求优先使用主站，必要时自动切换备用地址。官方地址自动更新；官方别名连接主站，官方镜像运行于独立服务器。保留手动地址和已删除节点的选择；重置后跟随最新官方清单。"
+        "message": "读写与签名请求优先路由至首选节点；当首选节点超时或不可用时自动切换至健康的备用节点，并在首选节点连续探活恢复后切回。"
     },
     "refreshServerStatus": {
         "message": "刷新节点状态"
@@ -797,13 +797,13 @@
         "message": "从文件加载"
     },
     "whatExportOptions": {
-        "message": "这是您所有设置的 JSON 格式。它包含了您的私人用户 ID ，所以您一定要谨慎的保管它。"
+        "message": "以 JSON 格式导出全部扩展配置。导出内容可能包含旧版私有用户 ID，请勿公开分享未脱敏的配置文件。"
     },
     "setOptions": {
         "message": "设定选项"
     },
     "exportOptionsWarning": {
-        "message": "警告：更改选项是永久性的且可能破坏您安装的东西。您确定要这么做吗？请确保已备份旧文件以防万一。"
+        "message": "导入配置将覆盖当前扩展设置，建议操作前先导出备份。确定继续应用该配置吗？"
     },
     "incorrectlyFormattedOptions": {
         "message": "此 JSON 格式不正确。您的选项尚未更改。"
@@ -852,7 +852,7 @@
         "description": "Used between segments. Example: 1:20 to 1:30"
     },
     "CopiedExclamation": {
-        "message": "复制成功！",
+        "message": "已复制到剪贴板",
         "description": "Used after something has been copied to the clipboard. Example: 'Copied!'"
     },
     "generic_guideline1": {
@@ -1157,7 +1157,7 @@
         "message": "警告：此类型的片段一次最多只能使用一个。提交多个片段将随机显示。"
     },
     "youMustSelectACategory": {
-        "message": "您必须为所有您要提交的片段选择类别！"
+        "message": "请先为所有待提交片段选择分类。"
     },
     "bracketStart": {
         "message": "[视频开始]"
@@ -1189,10 +1189,10 @@
         "message": "接受权限"
     },
     "permissionRequestSuccess": {
-        "message": "权限请求成功！"
+        "message": "已授予访问权限"
     },
     "permissionRequestFailed": {
-        "message": "权限请求失败，您是否点击拒绝？"
+        "message": "未获得访问权限，请在权限提示中选择允许后重试。"
     },
     "forceChannelCheck": {
         "message": "跳过前强制进行频道检查"
@@ -1238,11 +1238,11 @@
         "message": "指南"
     },
     "readTheGuidelines": {
-        "message": "阅读指南！！",
+        "message": "请阅读标注规范指南",
         "description": "Show the first time they submit or if they are \"high risk\""
     },
     "skipFrameShortcutPopupLine1": {
-        "message": "无法精准定位？可以尝试使用 “,” 和 “.” 按键跳到上一帧或者下一帧！试试吧~"
+        "message": "打开编辑窗口时，可使用 “,” 与 “.” 键逐帧定位起止时间。"
     },
     "skipFrameShortcutPopupLine2": {
         "message": "（快捷键只有在打开弹窗时可用，按键绑定可以在{0}中修改）"
@@ -1251,10 +1251,10 @@
         "message": "选项页面"
     },
     "categoryUpdate1": {
-        "message": "类别在这里！"
+        "message": "片段类别配置"
     },
     "categoryUpdate2": {
-        "message": "开启选项以跳过开头、结尾和商业等内容。"
+        "message": "可在选项页面按需开启片头、片尾及推广等类别的处理策略。"
     },
     "help": {
         "message": "帮助"
@@ -1280,7 +1280,7 @@
         "message": "永远隐藏"
     },
     "warningChatInfo": {
-        "message": "我们注意到你犯了一些常见错误。我们非常赞赏你迄今所做的工作，但我们努力追求完美，所以即使是非常小的错误，也需要重视:)"
+        "message": "系统检测到近期提交的部分标注不符合分类规范，请查阅标注指南并核对以下说明。"
     },
     "questionButton": {
         "message": "我有疑问"
@@ -1349,7 +1349,7 @@
         "message": "将鼠标悬停在编辑框上，操作鼠标滚轮可以快速调整时间。包含 Ctrl 和 Shift 的组合快捷键可以微调时间。"
     },
     "categoryPillNewFeature": {
-        "message": "新功能！知道视频是否完全是赞助广告或自我推广"
+        "message": "全片标签用于标识整部视频属于赞助推广或自我推广。"
     },
     "yearAbbreviation": {
         "message": "年",
@@ -1364,11 +1364,11 @@
         "description": "100h"
     },
     "optionsTabBehavior": {
-        "message": "行为",
+        "message": "播放与跳过",
         "description": "Appears in Options as a tab header for options related to categories and skipping behavior. To fit inside the button, it should not be longer than ~20-25 characters (depending on their width)."
     },
     "optionsTabInterface": {
-        "message": "界面",
+        "message": "界面与控件",
         "description": "Appears in Options as a tab header for options related to GUI and sounds. To fit inside the button, it should not be longer than ~20-25 characters (depending on their width)."
     },
     "optionsTabKeyBinds": {
@@ -1376,15 +1376,15 @@
         "description": "Appears in Options as a tab header for keybinds. To fit inside the button, it should not be longer than ~20-25 characters (depending on their width)."
     },
     "optionsTabBackup": {
-        "message": "备份/恢复",
+        "message": "备份与草稿",
         "description": "Appears in Options as a tab header for options related to saving/restoring your settings. To fit inside the button, it should not be longer than ~20-25 characters (depending on their width)."
     },
     "optionsTabAdvanced": {
-        "message": "其他",
+        "message": "账户与服务器",
         "description": "Appears in Options as a tab header for advanced/niche options. To fit inside the button, it should not be longer than ~20-25 characters (depending on their width)."
     },
     "optionsTabExperiment": {
-        "message": "实验功能"
+        "message": "高级与规则"
     },
     "noticeCollapseLabel": {
         "message": "折叠提醒"
@@ -1422,7 +1422,7 @@
         "message": "这是网站内置的快捷方式。您确定要使用吗？"
     },
     "betaServerWarning": {
-        "message": "测试服务器已启用！"
+        "message": "当前已启用测试服务器"
     },
     "openOptionsPage": {
         "message": "打开选项页面"
@@ -1521,7 +1521,7 @@
         "description": "This is used on the popup to show how much time left. It will look like \"5s\". The word {seconds} will be replaced, so keep it here. Translations should only change the \"s\""
     },
     "FillerWarning": {
-        "message": "警告：这是一个非常激进的分类。 您很可能会需要取消跳过某些内容，或者有时候需要禁用它。 请注意，许多视频的跳过率超过50%甚至更多！ 但是请记住，在提交时仍需遵守特定的指导原则。",
+        "message": "「离题闲聊」分类用于标记与视频主线无关的穿插片段，启用自动跳过可能略过较大比例的视频内容。建议按需选择手动跳过或仅在进度条显示。",
         "description": "Warning that appears when enabling the filler tangent category"
     },
     "cleanPopup": {
@@ -1562,10 +1562,10 @@
         "message": "更新来自绑定视频的片段"
     },
     "refreshSuccess": {
-        "message": "更新成功！"
+        "message": "已更新关联片段"
     },
     "refreshFailed": {
-        "message": "更新失败！"
+        "message": "更新关联片段失败"
     },
     "bindPortVideo": {
         "message": "同步搬运视频"

@@ -1,16 +1,18 @@
+import { Alert, Button, Space, Typography } from "antd";
 import * as React from "react";
 import { ChangeEvent } from "react";
 import Config from "../../config";
 import { Keybind, formatKey, keybindEquals } from "../../config/config";
+import OptionsThemeProvider from "./OptionsThemeProvider";
 
 export interface KeybindDialogProps {
     option: string;
-    closeListener: (updateWith) => void;
+    closeListener: (updateWith: Keybind | null) => void;
 }
 
 export interface KeybindDialogState {
     key: Keybind;
-    error: ErrorMessage;
+    error: ErrorMessage | null;
 }
 
 interface ErrorMessage {
@@ -29,64 +31,78 @@ class KeybindDialogComponent extends React.Component<KeybindDialogProps, Keybind
                 alt: false,
                 shift: false,
             },
-            error: {
-                message: null,
-                blocking: false,
-            },
+            error: null,
         };
     }
 
     render(): React.ReactElement {
+        const saveDisabled = Boolean(this.state.error?.blocking || this.state.key.key == null);
         return (
-            <>
-                <div className="blocker"></div>
-                <div className="dialog">
-                    <div id="change-keybind-description">{chrome.i18n.getMessage("keybindDescription")}</div>
-                    <div id="change-keybind-settings">
-                        <div id="change-keybind-modifiers" className="inline">
-                            <div>
+            <OptionsThemeProvider>
+                <div className="blocker" onClick={() => this.props.closeListener(null)}></div>
+                <div className="dialog" role="dialog" aria-modal="true">
+                    <Typography.Title level={5} style={{ marginTop: 0, marginBottom: 8 }}>
+                        设置快捷键
+                    </Typography.Title>
+                    <div id="change-keybind-description" className="bsb-dialog-desc">
+                        {chrome.i18n.getMessage("keybindDescription")}
+                    </div>
+                    <div id="change-keybind-settings" className="bsb-keybind-capture-row">
+                        <div id="change-keybind-modifiers" className="bsb-keybind-modifiers">
+                            <label className="bsb-modifier-option" htmlFor="change-keybind-ctrl">
                                 <input
                                     id="change-keybind-ctrl"
                                     type="checkbox"
                                     onChange={this.keybindModifierChecked}
                                 />
-                                <label htmlFor="change-keybind-ctrl">Ctrl</label>
-                            </div>
-                            <div>
+                                <span>Ctrl</span>
+                            </label>
+                            <label className="bsb-modifier-option" htmlFor="change-keybind-alt">
                                 <input id="change-keybind-alt" type="checkbox" onChange={this.keybindModifierChecked} />
-                                <label htmlFor="change-keybind-alt">Alt</label>
-                            </div>
-                            <div>
+                                <span>Alt</span>
+                            </label>
+                            <label className="bsb-modifier-option" htmlFor="change-keybind-shift">
                                 <input
                                     id="change-keybind-shift"
                                     type="checkbox"
                                     onChange={this.keybindModifierChecked}
                                 />
-                                <label htmlFor="change-keybind-shift">Shift</label>
-                            </div>
+                                <span>Shift</span>
+                            </label>
                         </div>
-                        <div className="key inline">{formatKey(this.state.key.key)}</div>
+                        <div className="key bsb-key-preview">
+                            {this.state.key.key ? formatKey(this.state.key.key) : "等待按键…"}
+                        </div>
                     </div>
-                    <div id="change-keybind-error">{this.state.error?.message}</div>
-                    <div id="change-keybind-buttons">
-                        <div
-                            className={
-                                "option-button save-button inline" +
-                                (this.state.error?.blocking || this.state.key.key == null ? " disabled" : "")
-                            }
-                            onClick={() => this.save()}
-                        >
-                            {chrome.i18n.getMessage("save")}
+                    {this.state.error?.message && (
+                        <div id="change-keybind-error" style={{ marginBottom: 14 }}>
+                            <Alert
+                                type={this.state.error.blocking ? "error" : "warning"}
+                                showIcon
+                                message={this.state.error.message}
+                            />
                         </div>
-                        <div
-                            className="option-button cancel-button inline"
-                            onClick={() => this.props.closeListener(null)}
-                        >
-                            {chrome.i18n.getMessage("cancel")}
-                        </div>
+                    )}
+                    <div id="change-keybind-buttons" className="bsb-dialog-footer">
+                        <Space size={8}>
+                            <Button
+                                className="option-button cancel-button"
+                                onClick={() => this.props.closeListener(null)}
+                            >
+                                {chrome.i18n.getMessage("cancel")}
+                            </Button>
+                            <Button
+                                type="primary"
+                                disabled={saveDisabled}
+                                className={"option-button save-button" + (saveDisabled ? " disabled" : "")}
+                                onClick={() => this.save()}
+                            >
+                                {chrome.i18n.getMessage("save")}
+                            </Button>
+                        </Space>
                     </div>
                 </div>
-            </>
+            </OptionsThemeProvider>
         );
     }
 
@@ -102,7 +118,7 @@ class KeybindDialogComponent extends React.Component<KeybindDialogProps, Keybind
 
     keybindKeyPressed = (e: KeyboardEvent): void => {
         if (!e.altKey && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.getModifierState("AltGraph")) {
-            if (e.code == "Escape") {
+            if (e.code === "Escape") {
                 this.props.closeListener(null);
                 return;
             }
@@ -131,16 +147,16 @@ class KeybindDialogComponent extends React.Component<KeybindDialogProps, Keybind
                 key: {
                     key: this.state.key.key,
                     code: this.state.key.code,
-                    ctrl: id == "change-keybind-ctrl" ? val : this.state.key.ctrl,
-                    alt: id == "change-keybind-alt" ? val : this.state.key.alt,
-                    shift: id == "change-keybind-shift" ? val : this.state.key.shift,
+                    ctrl: id === "change-keybind-ctrl" ? val : this.state.key.ctrl,
+                    alt: id === "change-keybind-alt" ? val : this.state.key.alt,
+                    shift: id === "change-keybind-shift" ? val : this.state.key.shift,
                 },
             },
             () => this.setState({ error: this.isKeybindAvailable() }),
         );
     };
 
-    isKeybindAvailable(): ErrorMessage {
+    isKeybindAvailable(): ErrorMessage | null {
         if (this.state.key.key == null) return null;
 
         let bilibiliShortcuts: Keybind[];

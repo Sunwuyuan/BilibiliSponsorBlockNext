@@ -51,6 +51,28 @@ class BuildManifest {
             mergeObjects(manifest, chromeManifestExtra);
         }
 
+        if (!this.options.pretty) {
+            const devPatterns = ["http://127.0.0.1/*", "http://localhost/*"];
+            if (Array.isArray(manifest.host_permissions)) {
+                for (const pattern of devPatterns) {
+                    if (!manifest.host_permissions.includes(pattern)) manifest.host_permissions.push(pattern);
+                }
+            } else if (Array.isArray(manifest.permissions)) {
+                for (const pattern of devPatterns) {
+                    if (!manifest.permissions.includes(pattern)) manifest.permissions.push(pattern);
+                }
+            }
+            if (Array.isArray(manifest.content_scripts)) {
+                for (const cs of manifest.content_scripts) {
+                    if (Array.isArray(cs.js) && cs.js.some((f) => f.includes("webappBridge.js"))) {
+                        for (const pattern of devPatterns) {
+                            if (!cs.matches.includes(pattern)) cs.matches.push(pattern);
+                        }
+                    }
+                }
+            }
+        }
+
         let result = JSON.stringify(manifest);
         if (this.options.pretty) result = JSON.stringify(manifest, null, 2);
 

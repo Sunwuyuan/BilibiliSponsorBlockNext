@@ -3,25 +3,7 @@ import { createRoot } from "react-dom/client";
 
 import * as CompileConfig from "../config.json";
 import Config from "./config";
-import {
-    accountServer,
-    exportCredentials,
-    restoreCredentials,
-    verifyCurrentAccount,
-    migrateLegacyAccount,
-} from "./requests/accountCredentials";
-import { normalizeServerAddress, SERVER_ROUTER_STORAGE_KEY } from "./config/serverConfig";
-
-import {
-    getEffectiveServers,
-    getOfficialServers,
-    setPrimaryServer,
-    addServer as addConfiguredServer,
-    removeServer,
-    resetServerList,
-} from "./config/serverPreferences";
-
-import { getServerKind, SERVER_KIND_MESSAGE } from "./config/officialServers";
+import AccountAndServerCenter from "./components/options/AccountAndServerCenter";
 
 // Make the config public for debugging purposes
 window.SB = Config;
@@ -34,7 +16,6 @@ import DynamicSponsorRegexManager from "./render/DynamicSponsorRegexManager";
 import { setMessageNotice, showMessage } from "./render/MessageNotice";
 import UnsubmittedVideos from "./render/UnsubmittedVideos";
 import WhitelistManager from "./render/WhitelistManager";
-import type { ServerAddressCheckResult, ServerRouterStatus } from "./requests/serverRouter";
 import { CacheStats } from "./types";
 import { waitFor } from "./utils/";
 import { localizeHtmlPage } from "./utils/setup";
@@ -52,17 +33,47 @@ const dependentOptionTimers = new WeakMap<Element, ReturnType<typeof setTimeout>
 const dynamicSponsorRegexManagers: DynamicSponsorRegexManager[] = [];
 
 if (document.readyState === "complete") {
-    init();
+    void init();
 } else {
-    document.addEventListener("DOMContentLoaded", init);
+    document.addEventListener("DOMContentLoaded", () => void init());
+}
+
+function selectTab(tabFor: string): void {
+    const optionsContainer = document.getElementById("options");
+    if (!embed) location.hash = tabFor;
+
+    document.querySelectorAll(".tab-heading").forEach((element) => {
+        element.classList.toggle("selected", element.getAttribute("data-for") === tabFor);
+    });
+    optionsContainer.querySelectorAll(".option-group").forEach((element) => {
+        element.classList.toggle("hidden", element.id !== tabFor);
+    });
 }
 
 async function init() {
     await waitFor(() => Config.config !== null, 5000, 10);
 
     localizeHtmlPage();
-    setupAccountKey();
-    setupCredentialBackup();
+
+    // Mount unified Ant Design 5 Account, Auth & Server Failover Center
+    const accountServerRoot = document.getElementById("account-server-root");
+    if (accountServerRoot) {
+        createRoot(accountServerRoot).render(React.createElement(AccountAndServerCenter));
+    }
+
+    // Wire shortcut from Backup tab directly to Account Credential Modal
+    document.getElementById("open-credential-backup-shortcut")?.addEventListener("click", () => {
+        selectTab("advanced");
+        setTimeout(() => {
+            window.dispatchEvent(new CustomEvent("bsb-open-credential-modal", { detail: { tab: "backup" } }));
+        }, 30);
+    });
+
+    // Keep testingServer toggle hidden unless previously enabled so users can exit testing mode
+    const testingBlock = document.querySelector<HTMLElement>('[data-sync="testingServer"]');
+    if (testingBlock) {
+        testingBlock.style.display = Config.config.testingServer ? "" : "none";
+    }
 
     // setup message component
     setMessageNotice(Config.config.darkMode);
@@ -76,8 +87,9 @@ async function init() {
     // The public rollout switch has exactly two states. Shadow remains an internal diagnostic mode.
     if (Config.config.skipEngineMode === "shadow") Config.config.skipEngineMode = "legacy";
     updateBehaviorMode();
+
     // selected tab
-    if (location.hash != "") {
+    if (location.hash !== "") {
         const substr = location.hash.slice(1);
         let menuItem = document.querySelector(`[data-for='${substr}']`);
         if (menuItem == null) menuItem = document.querySelector(`[data-for='behavior']`);
@@ -94,9 +106,7 @@ async function init() {
         for (const element of document.getElementsByClassName("titleBar")) {
             element.classList.add("hidden");
         }
-
         document.getElementById("options").classList.add("embed");
-        createStickyHeader();
     }
 
     if (!Config.configSyncListeners.includes(optionsConfigUpdateListener)) {
@@ -107,16 +117,18 @@ async function init() {
         Config.configLocalListeners.push(optionsLocalConfigUpdateListener);
     }
 
-    await waitFor(() => Config.config !== null);
-
     if (!Config.config.darkMode) {
         document.documentElement.setAttribute("data-theme", "light");
+    } else {
+        document.documentElement.setAttribute("data-theme", "dark");
     }
 
     const donate = document.getElementById("sbDonate");
-    donate.addEventListener("click", () => (Config.config.donateClicked = Config.config.donateClicked + 1));
-    if (!showDonationLink()) {
-        donate.classList.add("hidden");
+    if (donate) {
+        donate.addEventListener("click", () => (Config.config.donateClicked = Config.config.donateClicked + 1));
+        if (!showDonationLink()) {
+            donate.classList.add("hidden");
+        }
     }
 
     // Set all of the toggle options to the correct option
@@ -154,9 +166,7 @@ async function init() {
 
                 if (optionResult != undefined) checkbox.checked = reverse ? !optionResult : optionResult;
 
-                // Add click listener
                 checkbox.addEventListener("click", async () => {
-                    // Confirm if required
                     if (
                         confirmMessage &&
                         ((confirmOnTrue && checkbox.checked) || (!confirmOnTrue && !checkbox.checked)) &&
@@ -168,29 +178,22 @@ async function init() {
 
                     Config.config[option] = reverse ? !checkbox.checked : checkbox.checked;
 
-                    // See if anything extra must be run
                     switch (option) {
                         case "disableAutoSkip":
                             if (!checkbox.checked) {
-                                // Enable the notice
                                 Config.config["dontShowNotice"] = false;
-
                                 const showNoticeSwitch = <HTMLInputElement>(
-                                    document.querySelector("[data-sync='dontShowNotice'] > div > label > input")
+                                    document.querySelector("[data-sync='dontShowNotice'] input")
                                 );
-                                showNoticeSwitch.checked = true;
+                                if (showNoticeSwitch) showNoticeSwitch.checked = true;
                             }
                             break;
                         case "showDonationLink":
-                            if (checkbox.checked) document.getElementById("sbDonate").classList.add("hidden");
-                            else document.getElementById("sbDonate").classList.remove("hidden");
+                            if (checkbox.checked) document.getElementById("sbDonate")?.classList.add("hidden");
+                            else document.getElementById("sbDonate")?.classList.remove("hidden");
                             break;
                         case "darkMode":
-                            if (checkbox.checked) {
-                                document.documentElement.setAttribute("data-theme", "dark");
-                            } else {
-                                document.documentElement.setAttribute("data-theme", "light");
-                            }
+                            document.documentElement.setAttribute("data-theme", checkbox.checked ? "dark" : "light");
                             break;
                         case "trackDownvotes":
                             if (!checkbox.checked) {
@@ -206,87 +209,41 @@ async function init() {
                             break;
                     }
 
-                    // If other options depend on this, hide/show them
                     void updateDependentOptions(optionsContainer, option);
                 });
                 break;
             }
             case "text-change": {
                 const textChangeInput = <HTMLInputElement>optionsElements[i].querySelector(".option-text-box");
-
                 const textChangeSetButton = <HTMLButtonElement>optionsElements[i].querySelector(".text-change-set");
+                if (!textChangeInput || !textChangeSetButton) break;
 
-                textChangeInput.value =
-                    option === "serverAddress" ? getEffectiveServers().primary : Config.config[option];
+                textChangeInput.value = Config.config[option] ?? "";
 
-                textChangeSetButton.addEventListener("click", async () => {
-                    // See if anything extra must be done
-                    switch (option) {
-                        case "serverAddress": {
-                            const result = validateServerAddress(textChangeInput.value);
-
-                            if (result !== null) {
-                                textChangeInput.value = result;
-                            } else {
-                                return;
-                            }
-
-                            if (!(await requestServerPermissions([textChangeInput.value]))) return;
-
-                            break;
-                        }
-                    }
-
-                    if (option === "serverAddress") setPrimaryServer(textChangeInput.value);
-                    else Config.config[option] = textChangeInput.value;
-                    if (option === "serverAddress") {
-                        updatePrimaryServerSaveButton(textChangeInput, textChangeSetButton);
-                    }
+                textChangeSetButton.addEventListener("click", () => {
+                    Config.config[option] = textChangeInput.value;
+                    showMessage(chrome.i18n.getMessage("save"), "success");
                 });
 
-                // Reset to the default if needed
                 const textChangeResetButton = <HTMLElement>optionsElements[i].querySelector(".text-change-reset");
-                textChangeResetButton.addEventListener("click", () => {
+                textChangeResetButton?.addEventListener("click", () => {
                     if (!confirm(chrome.i18n.getMessage("areYouSureReset"))) return;
-
-                    if (option === "serverAddress") setPrimaryServer(null);
-                    else Config.config[option] = Config.syncDefaults[option];
-
-                    textChangeInput.value =
-                        option === "serverAddress" ? getEffectiveServers().primary : Config.config[option];
-                    if (option === "serverAddress") {
-                        updatePrimaryServerSaveButton(textChangeInput, textChangeSetButton);
-                    }
+                    Config.config[option] = Config.syncDefaults[option];
+                    textChangeInput.value = Config.config[option];
                 });
 
-                if (option === "serverAddress") {
-                    updatePrimaryServerSaveButton(textChangeInput, textChangeSetButton);
-                    textChangeInput.addEventListener("input", () => {
-                        updatePrimaryServerSaveButton(textChangeInput, textChangeSetButton);
-                        if (isPrimaryServerAddressChanged(textChangeInput)) {
-                            setPrimaryServerDisplayState(null, false);
-                        } else {
-                            refreshServerStatus();
-                        }
-                    });
-                }
-
-                break;
-            }
-            case "server-list": {
-                setupServerList(optionsElements[i] as HTMLElement);
                 break;
             }
             case "private-text-change": {
                 const button = optionsElements[i].querySelector(".trigger-button");
-                button.addEventListener("click", () => activatePrivateTextChange(<HTMLElement>optionsElements[i]));
+                button?.addEventListener("click", () => activatePrivateTextChange(<HTMLElement>optionsElements[i]));
 
-                if (option == "*") {
+                if (option === "*") {
                     const downloadButton = optionsElements[i].querySelector(".download-button");
-                    downloadButton.addEventListener("click", () => downloadConfig(optionsElements[i]));
+                    downloadButton?.addEventListener("click", () => downloadConfig(optionsElements[i]));
 
                     const uploadButton = optionsElements[i].querySelector(".upload-button");
-                    uploadButton.addEventListener("change", (e) => uploadConfig(e, optionsElements[i] as HTMLElement));
+                    uploadButton?.addEventListener("change", (e) => uploadConfig(e, optionsElements[i] as HTMLElement));
                 }
 
                 break;
@@ -295,7 +252,7 @@ async function init() {
                 const actionButton = optionsElements[i].querySelector(".trigger-button");
                 const confirmMessage = optionsElements[i].getAttribute("data-confirm-message");
 
-                actionButton.addEventListener("click", () => {
+                actionButton?.addEventListener("click", () => {
                     if (confirmMessage !== null && !confirm(chrome.i18n.getMessage(confirmMessage))) {
                         return;
                     }
@@ -396,33 +353,19 @@ async function init() {
     }
 
     mountRulesPage(document.getElementById("skip-rules-root"), document.getElementById("category-type"));
+
     // Tab interaction
     const tabElements = document.getElementsByClassName("tab-heading");
     for (let i = 0; i < tabElements.length; i++) {
         const tabFor = tabElements[i].getAttribute("data-for");
-
-        if (tabElements[i].classList.contains("selected")) document.getElementById(tabFor).classList.remove("hidden");
-
+        if (tabElements[i].classList.contains("selected")) {
+            document.getElementById(tabFor)?.classList.remove("hidden");
+        }
         tabElements[i].addEventListener("click", () => {
-            if (!embed) location.hash = tabFor;
-
-            createStickyHeader();
-
-            document.querySelectorAll(".tab-heading").forEach((element) => {
-                element.classList.remove("selected");
-            });
-            optionsContainer.querySelectorAll(".option-group").forEach((element) => {
-                element.classList.add("hidden");
-            });
-
-            tabElements[i].classList.add("selected");
-            document.getElementById(tabFor).classList.remove("hidden");
+            if (tabFor) selectTab(tabFor);
         });
     }
 
-    window.addEventListener("scroll", () => createStickyHeader());
-
-    optionsContainer.classList.add("animated");
     const legacyEngineToggle = document.querySelector<HTMLInputElement>("#legacy-engine-enabled");
     legacyEngineToggle.addEventListener("change", () => {
         Config.config.skipRulesRollout = "existing";
@@ -441,26 +384,6 @@ function updateBehaviorMode(): void {
     document.getElementById("behavior").classList.toggle("rules-enabled", enabled);
 }
 
-function createStickyHeader() {
-    const container = document.getElementById("options-container");
-    const options = document.getElementById("options");
-
-    if (!embed && window.pageYOffset > 90 && (window.innerHeight <= 770 || window.innerWidth <= 1200)) {
-        if (!container.classList.contains("sticky")) {
-            options.style.marginTop = options.offsetTop.toString() + "px";
-            container.classList.add("sticky");
-        }
-    } else {
-        options.style.marginTop = "unset";
-        container.classList.remove("sticky");
-    }
-}
-
-/**
- * Handle special cases where an option shouldn't show
- *
- * @param {String} element
- */
 async function shouldHideOption(element: Element): Promise<boolean> {
     return (
         (element.getAttribute("data-private-only") === "true" && !(await isIncognitoAllowed())) ||
@@ -476,7 +399,6 @@ async function updateDependentOptions(container: Element, key: string): Promise<
         const reverse =
             source?.getAttribute("data-toggle-type") === "reverse" ||
             dependent.getAttribute("data-dependent-on-inverted") === "true";
-        // Read the current setting after the async check, including any intervening clicks.
         const hidden = forceHide || (reverse ? !!Config.config[key] : !Config.config[key]);
         clearTimeout(dependentOptionTimers.get(dependent));
         if (hidden) dependent.classList.add("hiding");
@@ -495,9 +417,6 @@ async function updateDependentOptions(container: Element, key: string): Promise<
     }
 }
 
-/**
- * Called when the config is updated
- */
 function optionsConfigUpdateListener(changes: StorageChangesObject) {
     const optionsContainer = document.getElementById("options");
     const optionsElements = optionsContainer.querySelectorAll("*");
@@ -531,7 +450,17 @@ function optionsConfigUpdateListener(changes: StorageChangesObject) {
         }
     }
 
-    // Settings edited on the rules page must also update dependent native controls.
+    if ("darkMode" in changes) {
+        document.documentElement.setAttribute("data-theme", Config.config.darkMode ? "dark" : "light");
+    }
+
+    if ("testingServer" in changes) {
+        const testingBlock = document.querySelector<HTMLElement>('[data-sync="testingServer"]');
+        if (testingBlock) {
+            testingBlock.style.display = Config.config.testingServer ? "" : "none";
+        }
+    }
+
     for (const key of Object.keys(changes)) void updateDependentOptions(optionsContainer, key);
 
     if (changes.skipEngineMode) {
@@ -555,26 +484,15 @@ function optionsConfigUpdateListener(changes: StorageChangesObject) {
             manager.update();
         }
     }
-
-    if (changes.testingServer || changes.serverPreferences || changes.serverAddress || changes.mirrorServerAddresses) {
-        refreshServerStatus();
-        refreshAccountKey();
-    }
 }
 
 function optionsLocalConfigUpdateListener(changes: StorageChangesObject) {
-    if (changes.signingAccount || changes.officialServers || changes.legacyAccountSelected) refreshAccountKey();
-    if (changes[SERVER_ROUTER_STORAGE_KEY] || changes.officialServers) {
-        refreshServerStatus();
-    }
-
     if (changes.unsubmittedSegments) {
         for (const chooser of unsubmittedVideos) {
             chooser.update();
         }
     }
 
-    // OTA 默认规则使用 local 存储，需独立于用户规则的 sync 事件刷新设置页。
     if (changes.sponsorRegexRemoteConfig) {
         for (const manager of dynamicSponsorRegexManagers) {
             manager.update();
@@ -582,22 +500,12 @@ function optionsLocalConfigUpdateListener(changes: StorageChangesObject) {
     }
 }
 
-/**
- * Will set display elements to the proper text
- *
- * @param element
- */
 function updateDisplayElement(element: HTMLElement) {
     const displayOption = element.getAttribute("data-sync");
     const displayText = Config.config[displayOption];
     element.innerText = displayText;
 }
 
-/**
- * Will trigger the textbox to appear to be able to change an option's text.
- *
- * @param element
- */
 function activatePrivateTextChange(element: HTMLElement) {
     const button = element.querySelector(".trigger-button");
     if (button.classList.contains("disabled")) return;
@@ -608,50 +516,34 @@ function activatePrivateTextChange(element: HTMLElement) {
     const option = element.getAttribute("data-sync");
     const optionType = element.getAttribute("data-sync-type");
 
-    // See if anything extra must be done
-    switch (option) {
-        case "invidiousInstances":
-            element.querySelector(".option-hidden-section").classList.remove("hidden");
-            return;
+    if (option === "invidiousInstances") {
+        element.querySelector(".option-hidden-section").classList.remove("hidden");
+        return;
     }
 
     let result = Config.config[option];
-    // See if anything extra must be done
-    switch (option) {
-        case "*": {
-            if (optionType === "local") {
-                result = JSON.stringify(Config.cachedLocalStorage);
-            } else {
-                result = JSON.stringify(Config.cachedSyncConfig);
-            }
-            break;
-        }
+    if (option === "*") {
+        result =
+            optionType === "local"
+                ? JSON.stringify(Config.cachedLocalStorage, null, 2)
+                : JSON.stringify(Config.cachedSyncConfig, null, 2);
     }
 
     textBox.value = result;
 
     const setButton = element.querySelector(".text-change-set");
     setButton.addEventListener("click", async () => {
-        setTextOption(option, element, textBox.value);
+        await setTextOption(option, element, textBox.value);
     });
 
     element.querySelector(".option-hidden-section").classList.remove("hidden");
 }
 
-/**
- * Function to run when a textbox change is submitted
- *
- * @param option data-sync value
- * @param element main container div
- * @param value new text
- * @param callbackOnError function to run if confirmMessage was denied
- */
 async function setTextOption(option: string, element: HTMLElement, value: string, callbackOnError?: () => void) {
     const confirmMessage = element.getAttribute("data-confirm-message");
     const optionType = element.getAttribute("data-sync-type");
 
     if (confirmMessage === null || confirm(chrome.i18n.getMessage(confirmMessage))) {
-        // See if anything extra must be done
         switch (option) {
             case "*":
                 try {
@@ -665,16 +557,16 @@ async function setTextOption(option: string, element: HTMLElement, value: string
                     }
 
                     setTimeout(() => window.location.reload(), 200);
-                } catch (e) {
-                    showMessage(chrome.i18n.getMessage("incorrectlyFormattedOptions", "error"));
+                } catch {
+                    showMessage(chrome.i18n.getMessage("incorrectlyFormattedOptions"), "error");
                 }
 
                 break;
             default:
                 Config.config[option] = value;
         }
-    } else {
-        if (typeof callbackOnError == "function") callbackOnError();
+    } else if (typeof callbackOnError === "function") {
+        callbackOnError();
     }
 }
 
@@ -686,7 +578,7 @@ function downloadConfig(element: Element) {
         JSON.stringify(optionType === "local" ? Config.cachedLocalStorage : Config.cachedSyncConfig),
     );
     const dateTimeString = new Date().toJSON().replace("T", "_").replace(/:/g, ".").replace(/.\d+Z/g, "");
-    file.setAttribute("href", `data:text/json;charset=utf-8,${encodeURIComponent(JSON.stringify(jsonData))}`);
+    file.setAttribute("href", `data:text/json;charset=utf-8,${encodeURIComponent(JSON.stringify(jsonData, null, 2))}`);
     file.setAttribute(
         "download",
         `BilibiliSponsorBlock${optionType === "local" ? "OtherData" : "Config"}_${dateTimeString}.json`,
@@ -698,11 +590,11 @@ function downloadConfig(element: Element) {
 
 function uploadConfig(e: Event, element: HTMLElement) {
     const target = e.target as HTMLInputElement;
-    if (target.files.length == 1) {
+    if (target.files.length === 1) {
         const file = target.files[0];
         const reader = new FileReader();
         reader.onload = function (ev) {
-            setTextOption("*", element, ev.target.result as string, () => {
+            void setTextOption("*", element, ev.target.result as string, () => {
                 target.value = null;
             });
         };
@@ -710,504 +602,7 @@ function uploadConfig(e: Event, element: HTMLElement) {
     }
 }
 
-/**
- * Validates the value used for the database server address.
- * Returns null and alerts the user if there is an issue.
- *
- * @param input Input server address
- */
-function validateServerAddress(input: string): string {
-    input = normalizeServerAddress(input);
-
-    // If it isn't HTTP protocol
-    if (!input.startsWith("https://") && !input.startsWith("http://")) {
-        showMessage(chrome.i18n.getMessage("customAddressError", "error"));
-
-        return null;
-    }
-
-    return input;
-}
-
-function getServerPermissionPattern(address: string): string | null {
-    try {
-        const url = new URL(address);
-        return `${url.protocol}//${url.hostname}/*`;
-    } catch {
-        return null;
-    }
-}
-
-async function requestServerPermissions(addresses: string[]): Promise<boolean> {
-    const origins = [
-        ...new Set(addresses.map(getServerPermissionPattern).filter((origin): origin is string => origin !== null)),
-    ];
-    if (origins.length === 0) return true;
-
-    const hasPermissions = await new Promise<boolean>((resolve) => {
-        chrome.permissions.contains({ origins, permissions: [] }, resolve);
-    });
-    if (hasPermissions) return true;
-
-    return new Promise<boolean>((resolve) => {
-        chrome.permissions.request({ origins, permissions: [] }, resolve);
-    });
-}
-
-function refreshAccountKey(): void {
-    const server = accountServer();
-    const account = Config.local.signingAccount;
-    const status = document.getElementById("account-key-status");
-    // Keep a way out for installations still pointing at the local test server.
-    document.querySelector<HTMLElement>('[data-sync="testingServer"]').style.display = Config.config.testingServer
-        ? ""
-        : "none";
-    document.getElementById("account-migration").hidden = !(
-        account?.server === server &&
-        account.migrationMissing &&
-        Config.config.userID
-    );
-    const label = !account
-        ? "accountLegacyActive"
-        : account.server === server
-          ? "accountVerified"
-          : "accountVerifyServer";
-    status.textContent = [chrome.i18n.getMessage(label), server, account?.key].filter(Boolean).join(" · ");
-    document.getElementById("use-legacy-account").style.display = account && Config.config.userID ? "" : "none";
-    (document.getElementById("account-profile") as HTMLAnchorElement).href =
-        server + (account ? "/pubkey/" + account.key + "/" : "/federation/");
-}
-
-function setupAccountKey(): void {
-    refreshAccountKey();
-    const verify = document.getElementById("verify-account-key") as HTMLButtonElement;
-    const migrate = document.getElementById("migrate-account") as HTMLButtonElement;
-    const status = document.getElementById("account-key-status");
-    async function run(migration = false) {
-        const server = accountServer();
-        const key = Config.local.signingAccount?.key;
-        verify.disabled = migrate.disabled = true;
-        try {
-            if (!(await requestServerPermissions([server]))) throw Error(chrome.i18n.getMessage("accountPermission"));
-            if (migration) await migrateLegacyAccount(server, key);
-            else await verifyCurrentAccount(true);
-            refreshAccountKey();
-        } catch (error) {
-            if (server === accountServer())
-                status.textContent = [server, chrome.i18n.getMessage("accountVerifyFailed"), error.message].join(" · ");
-        } finally {
-            verify.disabled = migrate.disabled = false;
-        }
-    }
-    verify.onclick = () => run();
-    migrate.onclick = () => run(true);
-    const account = Config.local.signingAccount;
-    if (account?.migrationMissing || account?.server !== accountServer()) {
-        void verifyCurrentAccount(!!account?.migrationMissing).catch((error) => {
-            status.textContent = chrome.i18n.getMessage("accountVerifyFailed") + " · " + error.message;
-        });
-    }
-    document.getElementById("use-legacy-account").onclick = () => {
-        Config.local.legacyAccountSelected = true;
-        Config.local.signingAccount = null;
-        refreshAccountKey();
-    };
-}
-
-function setupCredentialBackup(): void {
-    const panel = document.getElementById("account-credentials") as HTMLDetailsElement;
-    const seed = document.getElementById("credential-seed") as HTMLTextAreaElement;
-    const id = document.getElementById("credential-id") as HTMLTextAreaElement;
-    const file = document.getElementById("credential-file") as HTMLInputElement;
-    const save = document.getElementById("credential-save") as HTMLButtonElement;
-    const status = document.getElementById("credential-status");
-    let revision = 0;
-    panel.addEventListener("input", () => {
-        revision++;
-    });
-    panel.ontoggle = async () => {
-        const opening = ++revision;
-        seed.value = id.value = status.textContent = "";
-        if (!panel.open) return;
-        try {
-            const current = await exportCredentials();
-            if (panel.open && opening === revision) {
-                seed.value = current.privateKey;
-                id.value = current.userID;
-            }
-        } catch (e) {
-            if (opening === revision) status.textContent = e.message;
-        }
-    };
-    document.getElementById("credential-export").onclick = async () => {
-        try {
-            const credentials = await exportCredentials();
-            if (!credentials.privateKey) throw Error(chrome.i18n.getMessage("accountSeedMissing"));
-            const url = URL.createObjectURL(
-                new Blob([JSON.stringify(credentials, null, 2)], { type: "application/json" }),
-            );
-            const link = document.createElement("a");
-            link.href = url;
-            link.download = "BSB-account.json";
-            link.click();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-        } catch (e) {
-            status.textContent = e.message;
-        }
-    };
-    file.onchange = async () => {
-        try {
-            if (!file.files.length) return;
-            const data = JSON.parse(await file.files[0].text());
-            if (typeof data.privateKey !== "string" || (data.userID != null && typeof data.userID !== "string")) {
-                throw Error(chrome.i18n.getMessage("incorrectlyFormattedOptions"));
-            }
-            seed.value = data.privateKey;
-            id.value = data.userID || "";
-            status.textContent = "";
-        } catch (e) {
-            status.textContent = e.message;
-        } finally {
-            file.value = "";
-        }
-    };
-    save.onclick = async () => {
-        save.disabled = true;
-        try {
-            if (!(await requestServerPermissions([accountServer()])))
-                throw Error(chrome.i18n.getMessage("accountPermission"));
-            await restoreCredentials(seed.value, id.value);
-            status.textContent = chrome.i18n.getMessage("accountVerified");
-            seed.value = (await exportCredentials()).privateKey;
-            refreshAccountKey();
-        } catch (e) {
-            status.textContent = e.message;
-        } finally {
-            save.disabled = false;
-        }
-    };
-}
-
-function setupServerList(element: HTMLElement): void {
-    const input = element.querySelector(".server-new-address") as HTMLInputElement;
-    const addButton = element.querySelector(".server-add-button") as HTMLButtonElement;
-    const resetButton = element.querySelector(".server-list-reset") as HTMLButtonElement;
-    const container = element.querySelector("#serverNodeList") as HTMLElement;
-    const toggleButton = element.querySelector("#serverMirrorToggle") as HTMLButtonElement;
-    const toggleCaret = toggleButton.querySelector(".server-mirror-caret") as HTMLElement;
-    const mirrorContent = element.querySelector("#serverMirrorContent") as HTMLElement;
-
-    const addServer = async (): Promise<void> => {
-        const address = validateServerAddress(input.value);
-        if (!address || !(await requestServerPermissions([address]))) return;
-
-        addConfiguredServer(address);
-
-        input.value = "";
-        addButton.disabled = true;
-        setTimeout(() => probeServerNode(address, addButton), 100);
-    };
-
-    addButton.addEventListener("click", addServer);
-    input.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") void addServer();
-    });
-
-    resetButton.addEventListener("click", () => {
-        if (!confirm(chrome.i18n.getMessage("areYouSureReset"))) return;
-        resetServerList();
-    });
-
-    toggleButton.addEventListener("click", () => {
-        const expanded = toggleButton.getAttribute("aria-expanded") === "true";
-        toggleButton.setAttribute("aria-expanded", String(!expanded));
-        toggleButton.setAttribute(
-            "aria-label",
-            chrome.i18n.getMessage(expanded ? "expandMirrorServers" : "collapseMirrorServers"),
-        );
-        toggleCaret.textContent = expanded ? "▶" : "▼";
-        mirrorContent.hidden = expanded;
-    });
-
-    container.addEventListener("click", (event) => {
-        const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-server-action]");
-        const row = button?.closest<HTMLElement>(".server-node-row");
-        const address = row?.dataset.serverAddress;
-        if (!button || !address) return;
-
-        if (button.dataset.serverAction === "check") {
-            void probeServerNode(address, button);
-        } else if (button.dataset.serverAction === "remove") {
-            removeServer(address);
-        }
-    });
-
-    document.getElementById("refreshPrimaryServerStatus")?.addEventListener("click", async (event) => {
-        const button = event.currentTarget as HTMLButtonElement;
-        const primaryInput = document.querySelector<HTMLInputElement>("#primaryServerRow .server-address-input");
-        if (!primaryInput) return;
-
-        const address = validateServerAddress(primaryInput.value);
-        if (!address || !(await requestServerPermissions([address]))) return;
-
-        primaryInput.value = address;
-        const saveButton = document.querySelector<HTMLButtonElement>("#primaryServerRow .text-change-set");
-        if (saveButton) updatePrimaryServerSaveButton(primaryInput, saveButton);
-
-        if (address === normalizeServerAddress(getEffectiveServers().primary)) {
-            probeServerNode(address, button);
-        } else {
-            checkPrimaryServerAddress(address, primaryInput, button);
-        }
-    });
-
-    refreshServerStatus();
-}
-
-function checkPrimaryServerAddress(address: string, input: HTMLInputElement, button: HTMLButtonElement): void {
-    button.disabled = true;
-    setPrimaryServerDisplayState("checking", false);
-
-    chrome.runtime.sendMessage({ message: "checkServerAddress", address }, (result: ServerAddressCheckResult) => {
-        button.disabled = false;
-        if (normalizeServerAddress(input.value) !== address) return;
-
-        if (chrome.runtime.lastError || !result || result.address !== address) {
-            setPrimaryServerDisplayState(null, false);
-            return;
-        }
-
-        setPrimaryServerDisplayState(result.healthState, false);
-    });
-}
-
-function probeServerNode(address: string, button?: HTMLButtonElement): void {
-    if (button) button.disabled = true;
-    setServerNodeChecking(address);
-
-    chrome.runtime.sendMessage({ message: "probeServerNode", address }, (status: ServerRouterStatus) => {
-        if (button) button.disabled = false;
-        if (chrome.runtime.lastError || !status) {
-            refreshServerStatus();
-            return;
-        }
-
-        renderServerStatus(status);
-    });
-}
-
-function setServerNodeChecking(address: string): void {
-    if (address === getEffectiveServers().primary) {
-        const primaryRow = document.getElementById("primaryServerRow");
-        setPrimaryServerDisplayState("checking", Boolean(primaryRow?.classList.contains("active")));
-    }
-
-    const row = [...document.querySelectorAll<HTMLElement>(".server-node-row")].find(
-        (element) => element.dataset.serverAddress === address,
-    );
-    if (!row) return;
-
-    setServerRowState(row, "checking");
-    const state = row.querySelector(".server-node-state");
-    if (state) setServerNodeState(state as HTMLElement, "checking");
-}
-
-function refreshServerStatus(): void {
-    if (!document.getElementById("serverNodeList")) return;
-
-    chrome.runtime.sendMessage({ message: "getServerStatus" }, (status: ServerRouterStatus) => {
-        if (chrome.runtime.lastError || !status) return;
-        renderServerStatus(status);
-    });
-}
-
-function renderServerStatus(status: ServerRouterStatus): void {
-    const container = document.getElementById("serverNodeList");
-    const primaryRow = document.getElementById("primaryServerRow");
-    const primaryHealth = document.getElementById("primaryServerHealth");
-    const mirrorState = document.getElementById("serverMirrorState");
-    const mirrorHeading = mirrorState?.closest<HTMLElement>(".server-mirror-heading");
-    const count = document.getElementById("serverNodeCount");
-    if (!container || !primaryRow || !primaryHealth || !mirrorState || !mirrorHeading || !count) {
-        return;
-    }
-
-    const primaryInput = primaryRow.querySelector<HTMLInputElement>(".server-address-input");
-    const primaryAddress = normalizeServerAddress(getEffectiveServers().primary);
-    const primaryRole = primaryRow.querySelector<HTMLElement>(".server-node-role");
-    const primaryKind = getServerKind(primaryAddress, getOfficialServers());
-    primaryRow.dataset.serverKind = primaryKind;
-    if (primaryRole) primaryRole.textContent = chrome.i18n.getMessage(SERVER_KIND_MESSAGE[primaryKind]);
-    const primarySource = document.getElementById("primaryServerSource");
-    if (primarySource)
-        primarySource.textContent = chrome.i18n.getMessage(
-            Config.config.serverPreferences.primary === null ? "serverSourceOfficial" : "serverSourceManual",
-        );
-    if (
-        primaryInput &&
-        primaryInput.dataset.resolvedAddress !== primaryAddress &&
-        document.activeElement !== primaryInput &&
-        (!primaryInput.dataset.resolvedAddress || primaryInput.value === primaryInput.dataset.resolvedAddress)
-    ) {
-        primaryInput.value = primaryAddress;
-        const save = primaryRow.querySelector<HTMLButtonElement>(".text-change-set");
-        if (save) updatePrimaryServerSaveButton(primaryInput, save);
-    }
-    const primary = status.nodes.find((node) => node.address === primaryAddress);
-    if (primaryInput) primaryInput.dataset.resolvedAddress = primaryAddress;
-    if (primaryInput && isPrimaryServerAddressChanged(primaryInput)) {
-        setPrimaryServerDisplayState(null, false);
-    } else if (primary) {
-        setServerNodeState(primaryHealth, primary.healthState);
-        setServerRowState(primaryRow, primary.healthState);
-        primaryRow.classList.toggle("active", primary.active);
-    } else {
-        primaryHealth.className = "server-node-state";
-        primaryHealth.textContent = chrome.i18n.getMessage("serverNodeUnknown");
-        setServerRowState(primaryRow, null);
-        primaryRow.classList.remove("active");
-    }
-
-    const mirrorAddresses = new Set(getEffectiveServers().mirrors.map(normalizeServerAddress));
-    const mirrors = status.nodes.filter((node) => node.address !== primaryAddress && mirrorAddresses.has(node.address));
-    count.textContent = chrome.i18n.getMessage("serverNodeCount", [String(mirrors.length)]);
-    const mirrorHealth = getMirrorSummaryState(mirrors);
-    mirrorState.hidden = mirrorHealth === null;
-    setServerRowState(mirrorHeading, mirrorHealth);
-    if (mirrorHealth) setServerNodeState(mirrorState, mirrorHealth);
-    container.replaceChildren();
-
-    if (mirrors.length === 0) {
-        const empty = document.createElement("div");
-        empty.className = "server-empty-state";
-        empty.textContent = chrome.i18n.getMessage("serverNodeEmpty");
-        container.append(empty);
-        return;
-    }
-
-    for (const node of mirrors) {
-        const row = document.createElement("div");
-        row.className = `server-node-row ${node.healthState}${node.active ? " active" : ""}`;
-        row.dataset.serverAddress = node.address;
-
-        const copy = document.createElement("div");
-        copy.className = "server-node-copy";
-
-        const address = document.createElement("span");
-        address.className = "server-node-address";
-        address.textContent = node.address;
-
-        const meta = document.createElement("div");
-        meta.className = "server-node-meta";
-
-        const kind = getServerKind(node.address, getOfficialServers());
-        row.dataset.serverKind = kind;
-        const badge = document.createElement("span");
-        badge.className = `server-node-badge ${kind === "custom" ? "community" : "official"}`;
-        badge.textContent = chrome.i18n.getMessage(SERVER_KIND_MESSAGE[kind]);
-        meta.append(badge);
-        const source = document.createElement("span");
-        source.className = "server-node-badge";
-        source.textContent = chrome.i18n.getMessage(
-            Config.config.serverPreferences.added.includes(node.address)
-                ? "serverSourceManual"
-                : "serverSourceOfficial",
-        );
-        meta.append(source);
-
-        copy.append(address, meta);
-
-        const statusBlock = document.createElement("div");
-        statusBlock.className = "server-node-status";
-
-        const state = document.createElement("span");
-        setServerNodeState(state, node.healthState);
-        statusBlock.append(state);
-
-        const nextProbeAt = node.openUntil > Date.now() ? node.openUntil : node.nextRecoveryProbeAt;
-        if (nextProbeAt > Date.now()) {
-            const retryTime = document.createElement("span");
-            retryTime.className = "server-node-retry-time";
-            retryTime.textContent = chrome.i18n.getMessage("serverNodeRetryAt", [
-                new Date(nextProbeAt).toLocaleString(),
-            ]);
-            statusBlock.append(retryTime);
-        }
-
-        const actions = document.createElement("div");
-        actions.className = "server-node-actions";
-        actions.append(
-            createServerNodeAction("checkServerStatus", "check"),
-            createServerNodeAction("removeServer", "remove"),
-        );
-
-        row.append(copy, statusBlock, actions);
-        container.append(row);
-    }
-}
-
-type ServerNodeDisplayState = ServerRouterStatus["nodes"][number]["healthState"] | "checking";
-
-function setServerNodeState(element: HTMLElement, state: ServerNodeDisplayState): void {
-    element.className = `server-node-state ${state}`;
-    element.textContent = chrome.i18n.getMessage(
-        {
-            available: "serverNodeAvailable",
-            open: "serverNodeOpen",
-            recovering: "serverNodeRecovering",
-            checking: "serverNodeChecking",
-        }[state],
-    );
-}
-
-function setServerRowState(element: HTMLElement, state: ServerNodeDisplayState | null): void {
-    element.classList.remove("available", "open", "recovering", "checking");
-    if (state) element.classList.add(state);
-}
-
-function isPrimaryServerAddressChanged(input: HTMLInputElement): boolean {
-    return normalizeServerAddress(input.value) !== normalizeServerAddress(getEffectiveServers().primary);
-}
-
-function updatePrimaryServerSaveButton(input: HTMLInputElement, button: HTMLButtonElement): void {
-    button.disabled = !isPrimaryServerAddressChanged(input);
-}
-
-function setPrimaryServerDisplayState(state: ServerNodeDisplayState | null, active: boolean): void {
-    const primaryHealth = document.getElementById("primaryServerHealth");
-    const primaryRow = document.getElementById("primaryServerRow");
-    if (!primaryHealth || !primaryRow) return;
-
-    if (state) {
-        setServerNodeState(primaryHealth, state);
-    } else {
-        primaryHealth.className = "server-node-state";
-        primaryHealth.textContent = chrome.i18n.getMessage("serverNodeUnknown");
-    }
-    setServerRowState(primaryRow, state);
-    primaryRow.classList.toggle("active", active);
-}
-
-function getMirrorSummaryState(
-    mirrors: ServerRouterStatus["nodes"],
-): ServerRouterStatus["nodes"][number]["healthState"] | null {
-    if (mirrors.length === 0) return null;
-    if (mirrors.some((node) => node.healthState === "available")) return "available";
-    if (mirrors.some((node) => node.healthState === "recovering")) return "recovering";
-    return "open";
-}
-
-function createServerNodeAction(message: string, action: string): HTMLButtonElement {
-    const button = document.createElement("button");
-    button.className = "server-node-action";
-    button.type = "button";
-    button.dataset.serverAction = action;
-    button.textContent = chrome.i18n.getMessage(message);
-    return button;
-}
-
 function copyDebugOutputToClipboard() {
-    // Build output debug information object
     const output = {
         debug: {
             userAgent: navigator.userAgent,
@@ -1215,10 +610,9 @@ function copyDebugOutputToClipboard() {
             language: navigator.language,
             extensionVersion: chrome.runtime.getManifest().version,
         },
-        config: JSON.parse(JSON.stringify(Config.cachedSyncConfig)), // Deep clone config object
+        config: JSON.parse(JSON.stringify(Config.cachedSyncConfig)),
     };
 
-    // Sanitise sensitive user config values
     delete output.config.userID;
     output.config.serverAddress =
         output.config.serverAddress === CompileConfig.serverAddress
@@ -1233,7 +627,6 @@ function copyDebugOutputToClipboard() {
     output.config.invidiousInstances = output.config.invidiousInstances.length;
     output.config.whitelistedChannels = output.config.whitelistedChannels.length;
 
-    // Copy object to clipboard
     navigator.clipboard
         .writeText(JSON.stringify(output, null, 4))
         .then(() => {
@@ -1248,11 +641,8 @@ function isIncognitoAllowed(): Promise<boolean> {
     return new Promise((resolve) => chrome.extension.isAllowedIncognitoAccess(resolve));
 }
 
-/**
- * Setup custom skip sound functionality
- */
-const MAX_CUSTOM_SKIP_SOUND_SIZE = 2 * 1024 * 1024; // 2MB，base64 后约 2.7MB，低于 chrome.storage.local 默认 10MB 配额
-const MAX_CUSTOM_SKIP_SOUND_DURATION = 10; // 秒，过长的音效会在每次自动跳过时持续打扰
+const MAX_CUSTOM_SKIP_SOUND_SIZE = 2 * 1024 * 1024;
+const MAX_CUSTOM_SKIP_SOUND_DURATION = 10;
 
 class SoundTooLongError extends Error {}
 
@@ -1342,7 +732,6 @@ function setupCustomSkipSound(element: HTMLElement) {
         }
 
         const audio = new Audio(Config.local?.customSkipSound?.dataUrl || chrome.runtime.getURL("icons/beep.ogg"));
-        // 试听与实际跳过播放使用同一音量和淡出配置
         const baseVolume = getSkipSoundVolume();
         audio.volume = baseVolume;
         stopPreviewFade = applyFadeOut(audio, baseVolume, getSkipSoundFadeStart());
@@ -1350,11 +739,10 @@ function setupCustomSkipSound(element: HTMLElement) {
             if (previewAudio === audio) stopPreview();
         });
         previewAudio = audio;
-        audio.play();
+        void audio.play();
         playButton.innerText = chrome.i18n.getMessage("customSkipSoundStop");
     };
 
-    // 解码校验并返回时长，超过时长上限或无法解码时拒绝
     const validateAudioDataUrl = (dataUrl: string) =>
         new Promise<number>((resolve, reject) => {
             const test = new Audio();
@@ -1420,7 +808,6 @@ function setupCustomSkipSound(element: HTMLElement) {
             }
         }
 
-        // 允许再次选择同一个文件
         fileInput.value = "";
     };
 
@@ -1444,20 +831,12 @@ function setupCustomSkipSound(element: HTMLElement) {
     updateStatus();
 }
 
-/**
- * Setup cache management functionality
- */
 function setupCacheManagement(element: HTMLElement) {
     const refreshButton = element.querySelector("#refreshCacheStats") as HTMLElement;
     const clearButton = element.querySelector("#clearAllCache") as HTMLElement;
 
-    // Initial cache stats load
     refreshCacheStats();
-
-    // Setup refresh button
     refreshButton?.addEventListener("click", refreshCacheStats);
-
-    // Setup clear button with confirmation
     clearButton?.addEventListener("click", () => {
         const confirmMessage = clearButton.getAttribute("data-confirm-message");
         if (confirmMessage && !confirm(chrome.i18n.getMessage(confirmMessage))) {
@@ -1467,11 +846,7 @@ function setupCacheManagement(element: HTMLElement) {
     });
 }
 
-/**
- * Refresh cache statistics display
- */
 function refreshCacheStats() {
-    // Only refresh if cache is enabled
     if (!Config.config?.enableCache) {
         updateCacheStatsDisplay({
             segments: { entryCount: 0, sizeBytes: 0, dailyStats: { date: "", hits: 0, sizeBytes: 0 } },
@@ -1484,32 +859,20 @@ function refreshCacheStats() {
         if (response?.stats) {
             updateCacheStatsDisplay(response.stats);
         } else {
-            // Show error or default values
             updateCacheStatsDisplay({
-                segments: {
-                    entryCount: 0,
-                    sizeBytes: 0,
-                    dailyStats: { date: "", hits: 0, sizeBytes: 0 },
-                },
-                videoLabels: {
-                    entryCount: 0,
-                    sizeBytes: 0,
-                    dailyStats: { date: "", hits: 0, sizeBytes: 0 },
-                },
+                segments: { entryCount: 0, sizeBytes: 0, dailyStats: { date: "", hits: 0, sizeBytes: 0 } },
+                videoLabels: { entryCount: 0, sizeBytes: 0, dailyStats: { date: "", hits: 0, sizeBytes: 0 } },
             });
         }
     });
 }
 
-/**
- * Clear all cache and refresh display
- */
 function clearAllCache() {
     chrome.runtime.sendMessage({ message: "clearAllCache" }, (response) => {
         const error = chrome.runtime.lastError;
         if (response?.ok) {
             showMessage(chrome.i18n.getMessage("clearAllCacheSuccess"), "success");
-            refreshCacheStats(); // Refresh display after clearing
+            refreshCacheStats();
         } else {
             const detail = error?.message || response?.error;
             showMessage(`${chrome.i18n.getMessage("clearAllCacheFailed")}${detail ? `: ${detail}` : ""}`, "error");
@@ -1517,9 +880,6 @@ function clearAllCache() {
     });
 }
 
-/**
- * Update cache statistics in the UI
- */
 function updateCacheStatsDisplay(stats: { segments: CacheStats; videoLabels: CacheStats }) {
     const segmentSizeElement = document.getElementById("segmentCacheSize");
     const segmentEntriesElement = document.getElementById("segmentCacheEntries");
@@ -1529,71 +889,40 @@ function updateCacheStatsDisplay(stats: { segments: CacheStats; videoLabels: Cac
     const videoLabelSizeElement = document.getElementById("videoLabelCacheSize");
     const videoLabelEntriesElement = document.getElementById("videoLabelCacheEntries");
     const videoLabelHitsElement = document.getElementById("videoLabelCacheHits");
-    const videoLabelDataRetrievedElement = document.getElementById("videoLabelCacheDataRetrieved");
+    const videoLabelDataRetrievedElement = document.getElementById("videoLabelDataRetrieved");
 
     const totalSizeElement = document.getElementById("totalCacheSize");
     const totalEntriesElement = document.getElementById("totalCacheEntries");
     const totalHitsElement = document.getElementById("totalCacheHits");
-    const totalDataRetrievedElement = document.getElementById("totalCacheDataRetrieved");
+    const totalDataRetrievedElement = document.getElementById("totalDataRetrieved");
 
-    if (segmentSizeElement) {
-        const sizeKB = Math.round(stats.segments.sizeBytes / 1024);
-        segmentSizeElement.textContent = sizeKB.toString();
-    }
-
-    if (segmentEntriesElement) {
-        segmentEntriesElement.textContent = stats.segments.entryCount.toString();
-    }
-
-    if (segmentHitsElement) {
-        segmentHitsElement.textContent = stats.segments.dailyStats?.hits.toString();
-    }
-
-    if (segmentDataRetrievedElement) {
+    if (segmentSizeElement) segmentSizeElement.textContent = Math.round(stats.segments.sizeBytes / 1024).toString();
+    if (segmentEntriesElement) segmentEntriesElement.textContent = stats.segments.entryCount.toString();
+    if (segmentHitsElement) segmentHitsElement.textContent = stats.segments.dailyStats?.hits.toString();
+    if (segmentDataRetrievedElement)
         segmentDataRetrievedElement.textContent = Math.round(stats.segments.dailyStats?.sizeBytes / 1024).toString();
-    }
 
-    if (videoLabelEntriesElement) {
-        videoLabelEntriesElement.textContent = stats.videoLabels.entryCount.toString();
-    }
+    if (videoLabelSizeElement)
+        videoLabelSizeElement.textContent = Math.round(stats.videoLabels.sizeBytes / 1024).toString();
+    if (videoLabelEntriesElement) videoLabelEntriesElement.textContent = stats.videoLabels.entryCount.toString();
+    if (videoLabelHitsElement) videoLabelHitsElement.textContent = stats.videoLabels.dailyStats?.hits.toString();
+    const videoLabelDataEl = videoLabelDataRetrievedElement || document.getElementById("videoLabelCacheDataRetrieved");
+    if (videoLabelDataEl)
+        videoLabelDataEl.textContent = Math.round(stats.videoLabels.dailyStats?.sizeBytes / 1024).toString();
 
-    if (videoLabelSizeElement) {
-        const sizeKB = Math.round(stats.videoLabels.sizeBytes / 1024);
-        videoLabelSizeElement.textContent = sizeKB.toString();
-    }
-
-    if (videoLabelHitsElement) {
-        videoLabelHitsElement.textContent = stats.videoLabels.dailyStats?.hits.toString();
-    }
-
-    if (videoLabelDataRetrievedElement) {
-        videoLabelDataRetrievedElement.textContent = Math.round(
-            stats.videoLabels.dailyStats?.sizeBytes / 1024,
+    if (totalSizeElement)
+        totalSizeElement.textContent = Math.round(
+            (stats.segments.sizeBytes + stats.videoLabels.sizeBytes) / 1024,
         ).toString();
-    }
-
-    if (videoLabelEntriesElement) {
-        videoLabelEntriesElement.textContent = stats.videoLabels.entryCount.toString();
-    }
-
-    if (totalSizeElement) {
-        const totalKB = Math.round((stats.segments.sizeBytes + stats.videoLabels.sizeBytes) / 1024);
-        totalSizeElement.textContent = totalKB.toString();
-    }
-
-    if (totalEntriesElement) {
+    if (totalEntriesElement)
         totalEntriesElement.textContent = (stats.segments.entryCount + stats.videoLabels.entryCount).toString();
-    }
-
-    if (totalHitsElement) {
+    if (totalHitsElement)
         totalHitsElement.textContent = (
             stats.segments.dailyStats?.hits + stats.videoLabels.dailyStats?.hits
         ).toString();
-    }
-
-    if (totalDataRetrievedElement) {
-        totalDataRetrievedElement.textContent = Math.round(
+    const totalDataEl = totalDataRetrievedElement || document.getElementById("totalCacheDataRetrieved");
+    if (totalDataEl)
+        totalDataEl.textContent = Math.round(
             (stats.segments.dailyStats?.sizeBytes + stats.videoLabels.dailyStats?.sizeBytes) / 1024,
         ).toString();
-    }
 }

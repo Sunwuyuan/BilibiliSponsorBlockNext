@@ -5,7 +5,13 @@ import { FetchResponse } from "./type/requestType";
 
 export async function currentPublicUserID(): Promise<string> {
     await Config.ready;
-    return Config.local?.signingAccount?.user || getHash(Config.config.userID);
+    if (Config.local?.signingAccount?.user) {
+        return Config.local.signingAccount.user;
+    }
+    if (Config.config.userID) {
+        return getHash(Config.config.userID);
+    }
+    return "";
 }
 
 export async function setUsername(inputUserName: string): Promise<FetchResponse> {

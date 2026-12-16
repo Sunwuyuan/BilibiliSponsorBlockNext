@@ -70,4 +70,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum --check SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" --verify-tag --repo "$GITHUB_REPOSITORY" --title "BilibiliSponsorBlockNext ${GITHUB_REF_NAME#client-v}" --notes 'Chrome / Edge 解压 chrome.zip 后加载已解压的扩展程序。Firefox 为未签名临时安装包，解压 firefox.zip 后通过 about:debugging 加载 manifest.json。默认服务地址 https://bsb.wuyuan.dev。' chrome.zip firefox.zip SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag --repo "$GITHUB_REPOSITORY" --title "BilibiliSponsorBlockNext ${GITHUB_REF_NAME#client-v}" --notes 'Chrome / Edge 解压 chrome.zip 后加载已解压的扩展程序。Firefox 正式签名版可从 https://addons.mozilla.org/zh-CN/firefox/addon/bsbn/ 安装；离线 firefox.zip 为未签名临时安装包，解压后通过 about:debugging 加载 manifest.json。默认服务地址 https://bsb.wuyuan.dev。' chrome.zip firefox.zip SHA256SUMS

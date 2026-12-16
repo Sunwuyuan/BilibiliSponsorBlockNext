@@ -10,6 +10,11 @@ import { clearAllCacheBackground, segmentsCache, videoLabelCache } from "./reque
 import { getSegmentsBackground } from "./requests/background/segmentRequest";
 import { getVideoLabelBackground } from "./requests/background/videoLabelRequest";
 import { submitVote } from "./requests/background/voteRequest";
+import {
+    handleWebappGetAuthState,
+    handleWebappSignRequest,
+    syncDynamicWebappBridgeScripts,
+} from "./requests/background/webappBridgeHandler";
 import { CacheStats, NewVideoID, Registration } from "./types";
 import { chromeP } from "./utils/browserApi";
 import { getHash } from "./utils/hash";
@@ -25,14 +30,27 @@ setupBackgroundRequestProxy();
 setupTabUpdates(Config);
 
 function checkAccount() {
-    void verifyCurrentAccount().catch(() => console.warn("[BSB] Account verification pending"));
+    void serverRouter
+        .getStatus()
+        .then((status) => verifyCurrentAccount(false, status.activeAddress))
+        .catch(() => console.warn("[BSB] Account verification pending"));
 }
 checkAccount();
+void syncDynamicWebappBridgeScripts();
 Config.configSyncListeners.push((changes) => {
-    if (changes.userID || changes.serverPreferences || changes.testingServer) checkAccount();
+    if (changes.userID || changes.serverPreferences || changes.testingServer) {
+        checkAccount();
+        void syncDynamicWebappBridgeScripts();
+    }
 });
 Config.configLocalListeners.push((changes) => {
-    if (changes.officialServers) checkAccount();
+    if (changes.officialServers) {
+        checkAccount();
+        void syncDynamicWebappBridgeScripts();
+    }
+});
+chrome.permissions?.onAdded?.addListener(() => {
+    void syncDynamicWebappBridgeScripts();
 });
 
 // 后台唤醒不保证持续运行，检查间隔由持久化的时间戳控制。
@@ -257,7 +275,13 @@ function setupBackgroundRequestProxy() {
                           }
                       },
                   })
-                : callAPI(request.type, request.endpoint, request.data, false, request.headers);
+                : request.passive === true
+                  ? callAPI(request.type, request.endpoint, request.data, false, request.headers, {
+                        retry: true,
+                        recordFailure: false,
+                        switchOnRetrySuccess: false,
+                    })
+                  : callAPI(request.type, request.endpoint, request.data, false, request.headers);
             apiRequest.then(callback).catch(() => {
                 callback({ responseText: "", status: -1, ok: false });
             });
@@ -284,6 +308,33 @@ function setupBackgroundRequestProxy() {
         if (request.message === "probeServerNode") {
             serverRouter
                 .probe(request.address)
+                .then(callback)
+                .catch(() => callback({ activeAddress: "", nodes: [] }));
+            return true;
+        }
+
+        if (request.message === "probeAllServers") {
+            serverRouter
+                .probeAll()
+                .then(callback)
+                .catch(() => callback({ activeAddress: "", nodes: [] }));
+            return true;
+        }
+
+        if (request.message === "selectServerNode") {
+            serverRouter
+                .selectNode(request.address)
+                .then((status) => {
+                    checkAccount();
+                    callback(status);
+                })
+                .catch(() => callback({ activeAddress: "", nodes: [] }));
+            return true;
+        }
+
+        if (request.message === "resetServerCircuit") {
+            serverRouter
+                .resetCircuit(request.address)
                 .then(callback)
                 .catch(() => callback({ activeAddress: "", nodes: [] }));
             return true;
@@ -328,6 +379,20 @@ function setupBackgroundRequestProxy() {
         if (request.message === "clearAllCache") {
             clearAllCacheBackground()
                 .then(() => callback({ ok: true }))
+                .catch((error: Error) => callback({ ok: false, error: error.message }));
+            return true;
+        }
+
+        if (request.message === "webappGetAuthState") {
+            handleWebappGetAuthState(sender?.url, Boolean(request.connect))
+                .then(callback)
+                .catch((error: Error) => callback({ ok: false, error: error.message }));
+            return true;
+        }
+
+        if (request.message === "webappSignRequest") {
+            handleWebappSignRequest(sender?.url, request)
+                .then(callback)
                 .catch((error: Error) => callback({ ok: false, error: error.message }));
             return true;
         }

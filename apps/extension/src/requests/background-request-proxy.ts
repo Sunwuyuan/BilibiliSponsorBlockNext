@@ -1,6 +1,7 @@
 import * as CompileConfig from "../../config.json";
 import Config from "../config";
-import { signedPost, storedSigner } from "./accountKey";
+import { accountServer, resolveSigningKeyForRequest, verifyCurrentAccount } from "./accountCredentials";
+import { buildSignedAuthHeader, storedSigner } from "./accountKey";
 import { getEffectiveServers } from "../config/serverPreferences";
 import { SERVER_ROUTER_STORAGE_KEY } from "../config/serverConfig";
 import { readResponseText } from "./readResponseText";
@@ -9,6 +10,18 @@ import { ServerRouter } from "./serverRouter";
 import type { ServerRouterState } from "./serverRouter";
 import type { RequestClientOptions } from "./type/requestType";
 import { FetchResponse } from "./type/requestType";
+
+const SIGNED_WRITE_PATTERN = /^\/api\/(skipSegments|voteOnSponsorTime|setUsername|portVideo|votePort)(?:\?|$)/i;
+
+function stripLegacyUserIdFromEndpoint(endpoint: string): string {
+    const queryIndex = endpoint.indexOf("?");
+    if (queryIndex < 0) return endpoint;
+    const pathname = endpoint.slice(0, queryIndex);
+    const params = new URLSearchParams(endpoint.slice(queryIndex + 1));
+    params.delete("userID");
+    const search = params.toString();
+    return search ? `${pathname}?${search}` : pathname;
+}
 
 /** 后台 HTTP 传输：GET 数据编码为查询参数，其他方法使用 JSON 请求体。 */
 export async function sendRealRequestToCustomServer(
@@ -28,18 +41,37 @@ export async function sendRealRequestToCustomServer(
     const requestHeaders: Record<string, string> = {
         ...headers,
     };
+    let serializedBody: string | null = null;
     if (data) {
         requestHeaders["Content-Type"] = "application/json";
+        serializedBody = JSON.stringify(data);
     }
-    if (Object.keys(headers).length > 0) {
+    if (clientOptions.signAccountKey) {
+        const targetUrl = new URL(url);
+        const signer = await storedSigner(clientOptions.signAccountKey);
+        const parsedBody = serializedBody ? JSON.parse(serializedBody) : {};
+        requestHeaders["Content-Type"] = "application/json";
+        requestHeaders["X-BSB-Auth"] = await buildSignedAuthHeader(
+            targetUrl,
+            type,
+            parsedBody,
+            clientOptions.signAccountKey,
+            signer,
+        );
+        if (!serializedBody) {
+            serializedBody = "{}";
+        }
+    }
+    if (Object.keys(headers).length > 0 || clientOptions.signAccountKey) {
         requestHeaders["X-EXT-VERSION"] = chrome.runtime.getManifest().version;
     }
 
     const response = await fetch(url, {
         method: type,
         headers: requestHeaders,
-        redirect: "follow",
-        body: data ? JSON.stringify(data) : null,
+        redirect: clientOptions.signAccountKey ? "error" : "follow",
+        cache: clientOptions.signAccountKey ? "no-store" : undefined,
+        body: serializedBody,
         signal,
     });
 
@@ -99,24 +131,37 @@ export async function callAPI(
     }
 
     await Config.ready;
-    const account = Config.local?.signingAccount;
-    if (
-        account &&
-        type === "POST" &&
-        /^\/api\/(skipSegments|voteOnSponsorTime|setUsername|portVideo|votePort)(?:\?|$)/i.test(endpoint)
-    ) {
-        const [server] = await getServerAddresses();
-        if (server !== account.server)
-            return { ok: false, status: 409, responseText: chrome.i18n.getMessage("accountVerifyServer") };
-        const url = new URL(server + endpoint);
-        url.searchParams.delete("userID");
-        const body = { ...extraRequestData };
-        delete body.userID;
-        const response = await signedPost(url, body, account.key, await storedSigner(account.key), headers);
-        return { ok: response.ok, status: response.status, responseText: await response.text() };
+    const normalizedType = type.toUpperCase();
+    const signingKey = await resolveSigningKeyForRequest();
+    if (signingKey && normalizedType === "POST" && SIGNED_WRITE_PATTERN.test(endpoint)) {
+        const cleanEndpoint = stripLegacyUserIdFromEndpoint(endpoint);
+        const cleanBody = { ...extraRequestData };
+        delete cleanBody.userID;
+        const result = await serverRouter.request("POST", cleanEndpoint, cleanBody, headers, {
+            ...clientOptions,
+            secureOriginOnly: true,
+            signAccountKey: signingKey,
+            retry: clientOptions.retry ?? "all",
+        });
+        const status = await serverRouter.getStatus();
+        if (result.ok && Config.local?.signingAccount?.server !== status.activeAddress) {
+            void verifyCurrentAccount(false, status.activeAddress).catch(() => undefined);
+        }
+        return result;
     }
-    if (account && (extraRequestData?.userID || headers.Authorization || /[?&]userID=/i.test(endpoint))) {
+    const carriesLegacySecret = Boolean(
+        extraRequestData?.userID || headers.Authorization || /[?&]userID=/i.test(endpoint),
+    );
+    if (signingKey && carriesLegacySecret) {
         return { ok: false, status: 403, responseText: chrome.i18n.getMessage("accountLegacyOnly") };
+    }
+    if (carriesLegacySecret) {
+        // Legacy secret mode: pin strictly to the configured primary server so raw userID never leaks to mirrors.
+        return serverRouter.request(type, endpoint, extraRequestData, headers, {
+            ...clientOptions,
+            allowedAddresses: [accountServer()],
+            retry: false,
+        });
     }
     return serverRouter.request(type, endpoint, extraRequestData, headers, clientOptions);
 }

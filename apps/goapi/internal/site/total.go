@@ -54,7 +54,7 @@ func (s server) audience(r *http.Request) (float64, float64) {
 		source string
 		n      float64
 	}
-	sources := map[string][2]string{"chrome": {"https://img.shields.io/chrome-web-store/users/kafcjihdjkahachlchkgnmpiompjnoid", ""}, "firefox": {"https://addons.mozilla.org/api/v5/addons/addon/bilisponsorblock/", "average_daily_users"}, "edge": {"https://microsoftedge.microsoft.com/addons/getproductdetailsbycrxid/khkeolgobhdoloioehjgfpobjnmagfha", "activeInstallCount"}}
+	sources := map[string][2]string{"chrome": {"https://img.shields.io/chrome-web-store/users/kafcjihdjkahachlchkgnmpiompjnoid", ""}, "firefox": {"https://addons.mozilla.org/api/v5/addons/addon/bsbn/", "average_daily_users"}, "edge": {"https://microsoftedge.microsoft.com/addons/getproductdetailsbycrxid/khkeolgobhdoloioehjgfpobjnmagfha", "activeInstallCount"}}
 	if base := os.Getenv("STATS_USER_COUNTER_URL"); base != "" {
 		sources["counter"] = [2]string{strings.TrimRight(base, "/") + "/api/v1/userCount", "userCount"}
 	}

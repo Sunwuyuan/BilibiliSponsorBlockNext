@@ -3,9 +3,9 @@ import Config from "../src/config";
 import { migrateLegacyAccount, restoreCredentials, verifyCurrentAccount } from "../src/requests/accountCredentials";
 import { importSeed, legacySeed, storedSigner } from "../src/requests/accountKey";
 
-jest.mock("../src/config", () => ({ __esModule: true, default: { config: {}, local: {} } }));
+jest.mock("../src/config", () => ({ __esModule: true, default: { config: {}, local: {}, ready: Promise.resolve() } }));
 jest.mock("../src/config/serverPreferences", () => ({
-    getEffectiveServers: () => ({ primary: mockPrimary }),
+    getEffectiveServers: () => ({ primary: mockPrimary, mirrors: mockMirrors }),
 }));
 jest.mock("../src/requests/accountKey", () => ({
     ...jest.requireActual("../src/requests/accountKey"),
@@ -14,6 +14,7 @@ jest.mock("../src/requests/accountKey", () => ({
 }));
 
 let mockPrimary: string;
+let mockMirrors: string[] = [];
 const server = "https://new.example";
 const id = "legacy-test-id".repeat(4);
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -39,8 +40,10 @@ beforeAll(async () => {
 
 beforeEach(() => {
     mockPrimary = server;
+    mockMirrors = [];
     request.mockReset().mockImplementation(async () => reply(unbound));
     Config.config.userID = id;
+    Config.local.legacyAccountSelected = false;
     Config.local.signingAccount = { key, user, server: "https://old.example" };
 });
 
@@ -107,4 +110,28 @@ test("main site skips migration when a binding already exists", async () => {
     request.mockResolvedValueOnce(reply(user));
     await restoreCredentials(seed, id);
     expect(request.mock.calls.map(([, options]) => options.body)).toEqual(["{}"]);
+});
+
+test("fails over account verification to a healthy HTTPS mirror without sending legacy ID", async () => {
+    mockPrimary = "https://bsb.wuyuan.dev";
+    mockMirrors = ["http://insecure.example:9876", "https://mirror-a.example", "https://mirror-b.example"];
+    Config.local.signingAccount = null;
+    request
+        .mockResolvedValueOnce(new Response("Unavailable", { status: 503 }))
+        .mockResolvedValueOnce(new Response("Not Found", { status: 404 }))
+        .mockResolvedValueOnce(reply(unbound));
+
+    await verifyCurrentAccount();
+
+    expect(request.mock.calls.map(([url, options]) => [url, options.body])).toEqual([
+        ["https://bsb.wuyuan.dev/api/federation/auth", "{}"],
+        ["https://mirror-a.example/api/federation/auth", "{}"],
+        ["https://mirror-b.example/api/federation/auth", "{}"],
+    ]);
+    expect(Config.local.signingAccount).toMatchObject({
+        key,
+        user: unbound,
+        server: "https://mirror-b.example",
+        migrationMissing: true,
+    });
 });

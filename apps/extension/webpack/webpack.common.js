@@ -86,6 +86,7 @@ module.exports = (env) => {
             options: path.join(__dirname, srcDir + "options.ts"),
             help: path.join(__dirname, srcDir + "help.ts"),
             permissions: path.join(__dirname, srcDir + "permissions.ts"),
+            webappBridge: path.join(__dirname, srcDir + "webappBridge.ts"),
         },
         output: {
             path: path.join(__dirname, "../dist/js"),

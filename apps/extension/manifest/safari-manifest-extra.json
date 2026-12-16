@@ -27,6 +27,16 @@
         "content.css",
         "shared.css"
       ]
+    },
+    {
+      "run_at": "document_start",
+      "matches": [
+        "https://bsb.wuyuan.dev/*"
+      ],
+      "all_frames": false,
+      "js": [
+        "./js/webappBridge.js"
+      ]
     }
   ],
   "background": {

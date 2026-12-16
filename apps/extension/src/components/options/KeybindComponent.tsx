@@ -1,8 +1,10 @@
+import { Button, Space } from "antd";
 import * as React from "react";
 import { createRoot, Root } from "react-dom/client";
 import Config from "../../config";
-import KeybindDialogComponent from "./KeybindDialogComponent";
 import { formatKey, Keybind, keybindEquals, keybindToString } from "../../config/config";
+import KeybindDialogComponent from "./KeybindDialogComponent";
+import OptionsThemeProvider from "./OptionsThemeProvider";
 
 export interface KeybindProps {
     option: string;
@@ -12,7 +14,7 @@ export interface KeybindState {
     keybind: Keybind;
 }
 
-let dialog;
+let dialog: HTMLDivElement;
 let root: Root;
 
 class KeybindComponent extends React.Component<KeybindProps, KeybindState> {
@@ -23,30 +25,34 @@ class KeybindComponent extends React.Component<KeybindProps, KeybindState> {
 
     render(): React.ReactElement {
         return (
-            <>
-                <div
-                    className="keybind-buttons inline"
-                    title={chrome.i18n.getMessage("change")}
-                    onClick={() => this.openEditDialog()}
-                >
-                    {this.state.keybind?.ctrl && <div className="key keyControl">Ctrl</div>}
-                    {this.state.keybind?.ctrl && <span className="keyControl">+</span>}
-                    {this.state.keybind?.alt && <div className="key keyAlt">Alt</div>}
-                    {this.state.keybind?.alt && <span className="keyAlt">+</span>}
-                    {this.state.keybind?.shift && <div className="key keyShift">Shift</div>}
-                    {this.state.keybind?.shift && <span className="keyShift">+</span>}
-                    {this.state.keybind?.key != null && (
-                        <div className="key keyBase">{formatKey(this.state.keybind.key)}</div>
-                    )}
-                    {this.state.keybind == null && <span className="unbound">{chrome.i18n.getMessage("notSet")}</span>}
-                </div>
-
-                {this.state.keybind != null && (
-                    <div className="option-button trigger-button inline" onClick={() => this.unbind()}>
-                        {chrome.i18n.getMessage("unbind")}
+            <OptionsThemeProvider>
+                <Space size={8} align="center" wrap>
+                    <div
+                        className="keybind-buttons inline"
+                        title={chrome.i18n.getMessage("change")}
+                        onClick={() => this.openEditDialog()}
+                    >
+                        {this.state.keybind?.ctrl && <div className="key keyControl">Ctrl</div>}
+                        {this.state.keybind?.ctrl && <span className="keyControl">+</span>}
+                        {this.state.keybind?.alt && <div className="key keyAlt">Alt</div>}
+                        {this.state.keybind?.alt && <span className="keyAlt">+</span>}
+                        {this.state.keybind?.shift && <div className="key keyShift">Shift</div>}
+                        {this.state.keybind?.shift && <span className="keyShift">+</span>}
+                        {this.state.keybind?.key != null && (
+                            <div className="key keyBase">{formatKey(this.state.keybind.key)}</div>
+                        )}
+                        {this.state.keybind == null && (
+                            <span className="unbound">{chrome.i18n.getMessage("notSet")}</span>
+                        )}
                     </div>
-                )}
-            </>
+
+                    {this.state.keybind != null && (
+                        <Button size="small" className="option-button trigger-button" onClick={() => this.unbind()}>
+                            {chrome.i18n.getMessage("unbind")}
+                        </Button>
+                    )}
+                </Space>
+            </OptionsThemeProvider>
         );
     }
 

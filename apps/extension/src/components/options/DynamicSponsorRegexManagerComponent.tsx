@@ -1,5 +1,7 @@
+import { Button, Space, Typography } from "antd";
 import * as React from "react";
 import Config from "../../config";
+import OptionsThemeProvider from "./OptionsThemeProvider";
 import {
     DynamicSponsorRegexRule,
     SPONSOR_REGEX_FLAGS,
@@ -91,158 +93,180 @@ class DynamicSponsorRegexManagerComponent extends React.Component<
         const enabledCount = rules.filter((rule) => rule.enabled && rule.pattern.trim()).length;
 
         return (
-            <>
-                <div className="medium-description" style={{ marginBottom: "5px" }}>
-                    <span className="optionLabel">
-                        {chrome.i18n.getMessage("dynamicAndCommentSponsorRegexPattern")}
-                    </span>
-                </div>
-                <div className="small-description" style={{ marginBottom: "15px" }}>
-                    {chrome.i18n.getMessage("dynamicAndCommentSponsorRegexPatternDescription")}
-                </div>
-
-                <label className="input-container">
-                    <span className="optionLabel">{chrome.i18n.getMessage("dynamicAndCommentSponsorRegexFlags")}</span>
-                    <span style={{ display: "inline-flex", gap: "12px", flexWrap: "wrap" }}>
-                        {SPONSOR_REGEX_FLAGS.map((flag) => (
-                            <span key={flag} style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
-                                <input
-                                    id={`sponsorRegexFlag_${flag}`}
-                                    type="checkbox"
-                                    checked={this.state.flags.includes(flag)}
-                                    onChange={(event) => this.toggleFlag(flag, event.target.checked)}
-                                />
-                                <label htmlFor={`sponsorRegexFlag_${flag}`}>
-                                    {chrome.i18n.getMessage(`dynamicSponsorRegexFlag_${flag}`)}
-                                </label>
+            <OptionsThemeProvider>
+                <div className="bsb-setting-item">
+                    <div className="bsb-manager-header" style={{ justifyContent: "space-between", marginBottom: 10 }}>
+                        <Space size={8} wrap>
+                            <Typography.Text strong>
+                                {chrome.i18n
+                                    .getMessage("dynamicAndCommentSponsorRegexPattern")
+                                    .replace(/[:：\s]+$/, "")}
+                            </Typography.Text>
+                            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                                {chrome.i18n.getMessage("dynamicSponsorRegexRuleEnabledCount", [String(enabledCount)])}
+                            </Typography.Text>
+                        </Space>
+                        <Space size={8} wrap>
+                            <Button
+                                id="checkSponsorRegexUpdate"
+                                size="small"
+                                loading={this.state.checkState === "checking"}
+                                onClick={this.checkRemoteConfig.bind(this)}
+                            >
+                                {chrome.i18n.getMessage(
+                                    this.state.checkState === "checking"
+                                        ? "dynamicSponsorRegexConfigChecking"
+                                        : "dynamicSponsorRegexConfigCheck",
+                                )}
+                            </Button>
+                            <span id="sponsorRegexConfigStatus" className="sponsor-regex-rule-status">
+                                {this.renderConfigStatus()}
                             </span>
-                        ))}
-                    </span>
-                </label>
-                <div className="small-description" style={{ marginBottom: "15px" }}>
-                    {chrome.i18n.getMessage("dynamicAndCommentSponsorRegexFlagsDescription")}
-                </div>
-
-                {rules.length === 0 ? (
-                    <div style={{ margin: "15px 0", color: "#888" }}>
-                        {chrome.i18n.getMessage("dynamicSponsorRegexRuleEmpty")}
+                        </Space>
                     </div>
-                ) : (
-                    <table className="categoryChooserTable" style={{ width: "100%" }}>
-                        <thead>
-                            <tr className="categoryTableElement categoryTableHeader">
-                                <th>{chrome.i18n.getMessage("dynamicSponsorRegexRuleEnabled")}</th>
-                                <th>{chrome.i18n.getMessage("dynamicSponsorRegexRuleName")}</th>
-                                <th>{chrome.i18n.getMessage("dynamicSponsorRegexRulePattern")}</th>
-                                <th>{chrome.i18n.getMessage("dynamicSponsorRegexRuleUpdateDate")}</th>
-                                <th>{chrome.i18n.getMessage("dynamicSponsorRegexRuleActions")}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {rules.map((rule) => (
-                                <tr key={rule.id} className="categoryTableElement" data-rule-id={rule.id}>
-                                    <td>
-                                        <input
-                                            type="checkbox"
-                                            checked={rule.enabled}
-                                            onChange={(event) =>
-                                                this.updateRule(rule.id, { enabled: event.target.checked })
-                                            }
-                                        />
-                                    </td>
-                                    <td>{this.renderName(rule)}</td>
-                                    <td>
-                                        <input
-                                            className="option-text-box"
-                                            data-rule-pattern
-                                            style={{
-                                                width: "100%",
-                                                minWidth: "220px",
-                                                ...(this.state.invalidRuleIds.includes(rule.id)
-                                                    ? { borderColor: "#e06c75" }
-                                                    : {}),
-                                            }}
-                                            type="text"
-                                            value={rule.pattern}
-                                            spellCheck={false}
-                                            placeholder={chrome.i18n.getMessage(
-                                                "dynamicSponsorRegexRulePatternPlaceholder",
-                                            )}
-                                            onChange={(event) =>
-                                                this.updateRule(rule.id, { pattern: event.target.value })
-                                            }
-                                        />
-                                        {this.state.invalidRuleIds.includes(rule.id) && (
-                                            <div className="small-description" style={{ color: "#e06c75" }}>
-                                                {chrome.i18n.getMessage("dynamicSponsorRegexRulePatternInvalid")}
-                                            </div>
-                                        )}
-                                    </td>
-                                    <td style={{ whiteSpace: "nowrap" }}>
-                                        {formatSponsorRuleDate(rule.updateAt) ?? "—"}
-                                    </td>
-                                    <td style={{ whiteSpace: "nowrap" }}>
-                                        {isBuiltinRule(rule.id) ? (
-                                            <div
-                                                className="option-button inline"
-                                                style={{ fontSize: "0.9em", padding: "5px 10px" }}
-                                                onClick={() => this.resetRule(rule.id)}
-                                            >
-                                                {chrome.i18n.getMessage("dynamicSponsorRegexRuleReset")}
-                                            </div>
-                                        ) : (
-                                            <div
-                                                className="option-button inline"
-                                                style={{ fontSize: "0.9em", padding: "5px 10px" }}
-                                                onClick={() => this.removeRule(rule.id)}
-                                            >
-                                                {chrome.i18n.getMessage("dynamicSponsorRegexRuleDelete")}
-                                            </div>
-                                        )}
-                                    </td>
-                                </tr>
+                    <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginBottom: 12 }}>
+                        {chrome.i18n.getMessage("dynamicAndCommentSponsorRegexPatternDescription")}
+                    </Typography.Paragraph>
+
+                    <div className="bsb-regex-flags-bar">
+                        <span className="optionLabel">
+                            {chrome.i18n.getMessage("dynamicAndCommentSponsorRegexFlags")}
+                        </span>
+                        <span className="bsb-regex-flags-list">
+                            {SPONSOR_REGEX_FLAGS.map((flag) => (
+                                <span key={flag} className="bsb-regex-flag-chip">
+                                    <input
+                                        id={`sponsorRegexFlag_${flag}`}
+                                        type="checkbox"
+                                        checked={this.state.flags.includes(flag)}
+                                        onChange={(event) => this.toggleFlag(flag, event.target.checked)}
+                                    />
+                                    <label htmlFor={`sponsorRegexFlag_${flag}`}>
+                                        {chrome.i18n.getMessage(`dynamicSponsorRegexFlag_${flag}`)}
+                                    </label>
+                                </span>
                             ))}
-                        </tbody>
-                    </table>
-                )}
+                        </span>
+                    </div>
+                    <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginBottom: 12 }}>
+                        {chrome.i18n.getMessage("dynamicAndCommentSponsorRegexFlagsDescription")}
+                    </Typography.Paragraph>
 
-                <div className="sponsor-regex-rule-actions">
-                    <div
-                        id="addSponsorRegexRule"
-                        className="option-button inline"
-                        onClick={this.addCustomRule.bind(this)}
-                    >
-                        {chrome.i18n.getMessage("dynamicSponsorRegexRuleAdd")}
-                    </div>
-                    <div
-                        id="resetSponsorRegexRules"
-                        className="option-button inline"
-                        onClick={this.resetAllRules.bind(this)}
-                    >
-                        {chrome.i18n.getMessage("dynamicSponsorRegexRuleResetAll")}
-                    </div>
-                    <span className="sponsor-regex-rule-status">
-                        {chrome.i18n.getMessage("dynamicSponsorRegexRuleEnabledCount", [String(enabledCount)])}
-                    </span>
-                </div>
+                    {rules.length === 0 ? (
+                        <div className="bsb-empty-hint">{chrome.i18n.getMessage("dynamicSponsorRegexRuleEmpty")}</div>
+                    ) : (
+                        <div className="bsb-table-scroll">
+                            <table className="categoryChooserTable bsb-clean-table">
+                                <thead>
+                                    <tr className="categoryTableElement categoryTableHeader">
+                                        <th style={{ width: 58 }}>
+                                            {chrome.i18n.getMessage("dynamicSponsorRegexRuleEnabled")}
+                                        </th>
+                                        <th style={{ width: 150 }}>
+                                            {chrome.i18n.getMessage("dynamicSponsorRegexRuleName")}
+                                        </th>
+                                        <th>{chrome.i18n.getMessage("dynamicSponsorRegexRulePattern")}</th>
+                                        <th style={{ width: 108 }}>
+                                            {chrome.i18n.getMessage("dynamicSponsorRegexRuleUpdateDate")}
+                                        </th>
+                                        <th style={{ width: 84 }}>
+                                            {chrome.i18n.getMessage("dynamicSponsorRegexRuleActions")}
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {rules.map((rule) => (
+                                        <tr key={rule.id} className="categoryTableElement" data-rule-id={rule.id}>
+                                            <td>
+                                                <input
+                                                    type="checkbox"
+                                                    checked={rule.enabled}
+                                                    onChange={(event) =>
+                                                        this.updateRule(rule.id, { enabled: event.target.checked })
+                                                    }
+                                                />
+                                            </td>
+                                            <td>{this.renderName(rule)}</td>
+                                            <td>
+                                                <input
+                                                    className="option-text-box"
+                                                    data-rule-pattern
+                                                    style={{
+                                                        width: "100%",
+                                                        minWidth: "180px",
+                                                        ...(this.state.invalidRuleIds.includes(rule.id)
+                                                            ? { borderColor: "#e06c75" }
+                                                            : {}),
+                                                    }}
+                                                    type="text"
+                                                    value={rule.pattern}
+                                                    spellCheck={false}
+                                                    placeholder={chrome.i18n.getMessage(
+                                                        "dynamicSponsorRegexRulePatternPlaceholder",
+                                                    )}
+                                                    onChange={(event) =>
+                                                        this.updateRule(rule.id, { pattern: event.target.value })
+                                                    }
+                                                />
+                                                {this.state.invalidRuleIds.includes(rule.id) && (
+                                                    <div className="small-description" style={{ color: "#e06c75" }}>
+                                                        {chrome.i18n.getMessage(
+                                                            "dynamicSponsorRegexRulePatternInvalid",
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </td>
+                                            <td style={{ whiteSpace: "nowrap" }}>
+                                                {formatSponsorRuleDate(rule.updateAt) ?? "—"}
+                                            </td>
+                                            <td style={{ whiteSpace: "nowrap" }}>
+                                                {isBuiltinRule(rule.id) ? (
+                                                    <Button
+                                                        size="small"
+                                                        className="option-button"
+                                                        onClick={() => this.resetRule(rule.id)}
+                                                    >
+                                                        {chrome.i18n.getMessage("dynamicSponsorRegexRuleReset")}
+                                                    </Button>
+                                                ) : (
+                                                    <Button
+                                                        size="small"
+                                                        danger
+                                                        className="option-button"
+                                                        onClick={() => this.removeRule(rule.id)}
+                                                    >
+                                                        {chrome.i18n.getMessage("dynamicSponsorRegexRuleDelete")}
+                                                    </Button>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
 
-                <div className="sponsor-regex-rule-actions">
-                    <div
-                        id="checkSponsorRegexUpdate"
-                        className="option-button inline"
-                        onClick={this.checkRemoteConfig.bind(this)}
-                    >
-                        {chrome.i18n.getMessage(
-                            this.state.checkState === "checking"
-                                ? "dynamicSponsorRegexConfigChecking"
-                                : "dynamicSponsorRegexConfigCheck",
-                        )}
+                    <div className="sponsor-regex-rule-actions">
+                        <Button
+                            id="addSponsorRegexRule"
+                            size="small"
+                            type="primary"
+                            className="option-button"
+                            onClick={this.addCustomRule.bind(this)}
+                        >
+                            {chrome.i18n.getMessage("dynamicSponsorRegexRuleAdd")}
+                        </Button>
+                        <Button
+                            id="resetSponsorRegexRules"
+                            size="small"
+                            className="option-button"
+                            onClick={this.resetAllRules.bind(this)}
+                        >
+                            {chrome.i18n.getMessage("dynamicSponsorRegexRuleResetAll")}
+                        </Button>
                     </div>
-                    <span id="sponsorRegexConfigStatus" className="sponsor-regex-rule-status">
-                        {this.renderConfigStatus()}
-                    </span>
                 </div>
-            </>
+            </OptionsThemeProvider>
         );
     }
 

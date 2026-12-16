@@ -1,5 +1,7 @@
+import { Button, Space, Typography } from "antd";
 import * as React from "react";
 import Config from "../../config";
+import OptionsThemeProvider from "./OptionsThemeProvider";
 import WhitelistListComponent from "./WhitelistListComponent";
 
 export interface WhitelistManagerProps {}
@@ -16,20 +18,31 @@ class WhitelistManagerComponent extends React.Component<WhitelistManagerProps, W
         const channelCount = (Config.config.whitelistedChannels || []).length;
 
         return (
-            <>
-                <h2>{chrome.i18n.getMessage("whitelistManagement")}</h2>
-                <div style={{ marginBottom: "10px" }}>
-                    {channelCount === 0
-                        ? chrome.i18n.getMessage("whitelistCountZero")
-                        : chrome.i18n.getMessage("whitelistCount").replace("{0}", channelCount.toString())}
+            <OptionsThemeProvider>
+                <div className="bsb-manager-header" style={{ justifyContent: "space-between" }}>
+                    <Space size={8} align="center" wrap>
+                        <Typography.Text strong style={{ fontSize: 15 }}>
+                            {chrome.i18n.getMessage("whitelistManagement")}
+                        </Typography.Text>
+                        <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+                            {channelCount === 0
+                                ? chrome.i18n.getMessage("whitelistCountZero")
+                                : chrome.i18n.getMessage("whitelistCount").replace("{0}", channelCount.toString())}
+                        </Typography.Text>
+                    </Space>
+                    {channelCount > 0 && (
+                        <Button
+                            size="small"
+                            danger
+                            className="option-button bsb-whitelist-clear"
+                            onClick={this.clearWhitelist.bind(this)}
+                        >
+                            {chrome.i18n.getMessage("clearWhitelist")}
+                        </Button>
+                    )}
                 </div>
-                {channelCount > 0 && (
-                    <div className="option-button inline" onClick={this.clearWhitelist.bind(this)}>
-                        {chrome.i18n.getMessage("clearWhitelist")}
-                    </div>
-                )}
                 <WhitelistListComponent />
-            </>
+            </OptionsThemeProvider>
         );
     }
 

@@ -31,6 +31,8 @@ export interface ServerNodeStatus {
     openUntil: number;
     nextRecoveryProbeAt: number;
     recoverySuccesses: number;
+    latencyMs?: number;
+    lastCheckedAt?: number;
 }
 
 export interface ServerRouterStatus {
@@ -89,6 +91,7 @@ export class ServerRouter {
     private readonly random: () => number;
     private readonly inFlightHashRequests = new Map<string, Promise<FetchResponse>>();
     private readonly recoveryProbesInFlight = new Set<string>();
+    private readonly runtimeMetrics = new Map<string, { latencyMs: number; checkedAt: number }>();
     private state = emptyState();
     private loadPromise: Promise<void> | null = null;
 
@@ -111,7 +114,7 @@ export class ServerRouter {
         const retryMode: RetryMode =
             clientOptions.retry === false
                 ? "none"
-                : hashRequest
+                : clientOptions.retry === "all" || hashRequest
                   ? "all"
                   : clientOptions.retry === true || isRetryableReadRequest(normalizedType, endpoint)
                     ? "single"
@@ -145,6 +148,7 @@ export class ServerRouter {
             activeAddress: this.state.activeAddress,
             nodes: addresses.map((address) => {
                 const health = this.state.health[address];
+                const metrics = this.runtimeMetrics.get(address);
                 const active = address === this.state.activeAddress;
                 let healthState: ServerNodeStatus["healthState"] = "available";
 
@@ -162,6 +166,7 @@ export class ServerRouter {
                     openUntil: health?.openUntil ?? 0,
                     nextRecoveryProbeAt: health?.nextRecoveryProbeAt ?? 0,
                     recoverySuccesses: health?.recoverySuccesses ?? 0,
+                    ...(metrics ? { latencyMs: metrics.latencyMs, lastCheckedAt: metrics.checkedAt } : {}),
                 };
             }),
         };
@@ -182,8 +187,45 @@ export class ServerRouter {
         return this.getStatus();
     }
 
+    async probeAll(): Promise<ServerRouterStatus> {
+        const addresses = await this.getAddresses();
+        await Promise.all(addresses.map((address) => this.probe(address)));
+        return this.getStatus();
+    }
+
+    async selectNode(address: string): Promise<ServerRouterStatus> {
+        const addresses = await this.getAddresses();
+        const normalizedAddress = normalizeServerAddress(address);
+        if (!addresses.includes(normalizedAddress)) return this.getStatus();
+
+        const result = await this.checkAddress(normalizedAddress);
+        if (result.healthState === "open") {
+            await this.recordFailure(normalizedAddress, addresses, true);
+        } else {
+            this.state.health[normalizedAddress] = this.createNodeHealth();
+            this.state.activeAddress = normalizedAddress;
+            await this.persistState();
+        }
+
+        return this.getStatus();
+    }
+
+    async resetCircuit(address?: string): Promise<ServerRouterStatus> {
+        const addresses = await this.getAddresses();
+        if (address) {
+            const normalizedAddress = normalizeServerAddress(address);
+            delete this.state.health[normalizedAddress];
+        } else {
+            this.state.health = {};
+            this.state.activeAddress = addresses[0] ?? "";
+        }
+        await this.persistState();
+        return this.getStatus();
+    }
+
     async checkAddress(address: string): Promise<ServerAddressCheckResult> {
         const normalizedAddress = normalizeServerAddress(address);
+        const startedAt = Date.now();
         const response = await this.execute(
             "GET",
             normalizedAddress + SERVER_ROUTER_CONFIG.healthCheckEndpoint,
@@ -191,11 +233,48 @@ export class ServerRouter {
             {},
             true,
         );
+        const failed = this.isProbeFailure(response);
+        if (!failed) {
+            this.runtimeMetrics.set(normalizedAddress, {
+                latencyMs: Math.max(1, Date.now() - startedAt),
+                checkedAt: this.now(),
+            });
+        }
 
         return {
             address: normalizedAddress,
-            healthState: this.isProbeFailure(response) ? "open" : "available",
+            healthState: failed ? "open" : "available",
         };
+    }
+
+    private filterCandidateAddresses(configuredAddresses: string[], clientOptions: RequestClientOptions): string[] {
+        let addresses = configuredAddresses;
+        if (clientOptions.allowedAddresses?.length) {
+            const allowed = new Set(clientOptions.allowedAddresses.map(normalizeServerAddress));
+            addresses = addresses.filter((address) => allowed.has(address));
+        }
+        if (clientOptions.httpsOnly) {
+            addresses = addresses.filter((address) => {
+                try {
+                    return new URL(address).protocol === "https:";
+                } catch {
+                    return false;
+                }
+            });
+        } else if (clientOptions.secureOriginOnly) {
+            addresses = addresses.filter((address) => {
+                try {
+                    const url = new URL(address);
+                    return (
+                        url.protocol === "https:" ||
+                        (url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))
+                    );
+                } catch {
+                    return false;
+                }
+            });
+        }
+        return addresses;
     }
 
     private async routeRequest(
@@ -207,15 +286,7 @@ export class ServerRouter {
         clientOptions: RequestClientOptions = {},
     ): Promise<FetchResponse> {
         const configuredAddresses = await this.getAddresses();
-        const addresses = clientOptions.httpsOnly
-            ? configuredAddresses.filter((address) => {
-                  try {
-                      return new URL(address).protocol === "https:";
-                  } catch {
-                      return false;
-                  }
-              })
-            : configuredAddresses;
+        const addresses = this.filterCandidateAddresses(configuredAddresses, clientOptions);
         if (addresses.length === 0) return failedResponse();
 
         const retryRequest = retryMode !== "none";

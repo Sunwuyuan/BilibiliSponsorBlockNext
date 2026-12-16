@@ -3,9 +3,9 @@ import { computed, onMounted, onBeforeUnmount, ref, watch } from "vue";
 import Browser from "./Browser.vue";
 import Portal from "./Portal.vue";
 import ServerLink from "./ServerLink.vue";
-import { apiUrl } from "./api";
+import { apiOrigin, apiUrl } from "./api";
 const props = defineProps({ p: Object, reportPath: String });
-const emit = defineEmits(["navigate", "notice", "profile"]);
+const emit = defineEmits(["navigate", "notice", "profile", "login"]);
 const local = ref(null),
     peers = ref([]),
     directoryError = ref(false);
@@ -30,8 +30,6 @@ watch(
     },
     { immediate: true },
 );
-// Each reporting endpoint paginates its own records. A smaller source must not
-// repeat its last page when another source still has results.
 const combined = computed(() => {
     const all = sources.value;
     const base = all[0]?.report || props.p;
@@ -45,7 +43,6 @@ const combined = computed(() => {
             for (const [field, value] of Object.entries(n.report.summary || {}))
                 if (typeof value === "number") summary[field] = (summary[field] || 0) + value;
             for (const [index, [name, count, minutes, views, id]] of (n.ranking || n.report.leaders || []).entries()) {
-                // Older peers publish names without IDs. Equal display names do not establish identity.
                 const identity = id || (/^(?:[a-f0-9]{64}|PORT)$/.test(name) ? name : null);
                 const key = identity || `${n.url}/${index}`;
                 const row = totals.get(key) || [name, 0, 0, 0, identity];
@@ -76,6 +73,12 @@ const combined = computed(() => {
         }
     }
     const result = { ...base, pages, number, records, username: accountName.value };
+    if (base.target) {
+        const targetNodes = all.filter((n) => n.report?.target);
+        const servingOrigin = targetNodes[0]?.url || local.value || apiOrigin;
+        result.target_origin = servingOrigin;
+        result.target_origins = [...new Set(targetNodes.map((n) => n.url || local.value || apiOrigin).filter(Boolean))];
+    }
     for (const field of ["submissions", "ignored", "hidden", "user_submissions", "user_ignored", "user_hidden", "views", "ignored_views"]) {
         if (field in base) result[field] = all.reduce((sum, n) => sum + Number(n.report[field] || 0), 0);
     }
@@ -147,8 +150,9 @@ onMounted(async () => {
         if (response.status === 404) return;
         if (!response.ok) throw Error();
         const nodes = await response.json();
-        local.value = nodes.find((n) => n.local)?.url;
-        peers.value = nodes.filter((n) => !n.local);
+        const list = Array.isArray(nodes) ? nodes : nodes.items || [];
+        local.value = list.find((n) => n.local)?.url;
+        peers.value = list.filter((n) => !n.local);
         await Promise.all([
             ...peers.value.filter((n) => n.key).map(load),
             ...(rankedPage ? [readRanking(null).then((rows) => (localRanking.value = rows))] : []),
@@ -161,27 +165,46 @@ onBeforeUnmount(() => controller.abort());
 </script>
 <template>
     <div>
+        <v-progress-linear
+            v-if="peers.some((p) => p.loading)"
+            indeterminate
+            color="primary"
+            class="mb-4 rounded"
+            aria-label="正在汇总联邦节点数据"
+        />
+
         <Browser
             v-if="combined.records"
             :p="combined"
-            :origin="local"
+            :origin="local || apiOrigin"
+            @login="emit('login')"
             @navigate="emit('navigate', $event)"
             @notice="emit('notice', $event)"
         />
         <Portal v-else :p="combined" @navigate="emit('navigate', $event)" />
-        <v-alert v-if="directoryError" type="warning">联邦服务器目录读取失败</v-alert>
-        <v-progress-linear v-if="peers.some((p) => p.loading)" indeterminate aria-label="正在汇总服务器数据" />
-        <v-expansion-panels v-if="unavailable.length" flat class="mt-4"
-            ><v-expansion-panel :title="`${unavailable.length} 个节点的数据暂不可用`"
-                ><v-expansion-panel-text
-                    ><v-list
-                        ><v-list-item v-for="peer in unavailable" :key="peer.url">
-                            <ServerLink :origin="peer.url" /> {{ peer.key ? "读取失败" : "等待验签" }}
-                            <v-btn v-if="peer.key" @click="load(peer)">重试</v-btn>
-                        </v-list-item></v-list
-                    ></v-expansion-panel-text
-                ></v-expansion-panel
-            ></v-expansion-panels
-        >
+
+        <v-alert v-if="directoryError" type="warning" density="compact" class="mt-4"> 联邦节点目录读取失败，当前仅展示本站数据。 </v-alert>
+
+        <v-card v-if="unavailable.length" class="mt-4">
+            <v-expansion-panels flat>
+                <v-expansion-panel :title="`${unavailable.length} 个远端联邦节点暂未返回数据`">
+                    <v-expansion-panel-text>
+                        <v-list density="compact">
+                            <v-list-item v-for="peer in unavailable" :key="peer.url">
+                                <div class="d-flex align-center justify-space-between flex-wrap ga-2">
+                                    <div class="d-flex align-center ga-2">
+                                        <ServerLink :origin="peer.url" chip />
+                                        <v-chip size="x-small" :color="peer.key ? 'warning' : 'secondary'">
+                                            {{ peer.key ? "请求超时或异常" : "等待节点验签" }}
+                                        </v-chip>
+                                    </div>
+                                    <v-btn v-if="peer.key" size="x-small" variant="tonal" @click="load(peer)">重试</v-btn>
+                                </div>
+                            </v-list-item>
+                        </v-list>
+                    </v-expansion-panel-text>
+                </v-expansion-panel>
+            </v-expansion-panels>
+        </v-card>
     </div>
 </template>
