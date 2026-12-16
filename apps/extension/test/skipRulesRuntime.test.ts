@@ -501,3 +501,29 @@ test.each([ActionType.Skip, ActionType.Mute])(
         runtime.reset();
     },
 );
+
+test("schedules a single async re-attach instead of recursing synchronously when video identity is unstable", async () => {
+    jest.useFakeTimers();
+    try {
+        const { video, runtime, contentState } = await setup();
+        contentState.sponsorTimes = [makeSegment("A", 10, 20)];
+        const { getVideoID } = await import("../src/utils/video");
+        runtime.observe();
+
+        let flips = 0;
+        (getVideoID as jest.Mock).mockImplementation(() => `BV_unstable_${++flips}`);
+        const attachSpy = jest.spyOn(runtime, "attach");
+
+        video.dispatchEvent(new Event("timeupdate"));
+        video.dispatchEvent(new Event("timeupdate"));
+        expect(attachSpy).not.toHaveBeenCalled();
+
+        jest.advanceTimersByTime(50);
+        expect(attachSpy).toHaveBeenCalledTimes(1);
+
+        attachSpy.mockRestore();
+        runtime.reset();
+    } finally {
+        jest.useRealTimers();
+    }
+});

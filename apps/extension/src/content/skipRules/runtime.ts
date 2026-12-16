@@ -44,8 +44,22 @@ export class SkipRulesRuntime implements RuleRuntime {
     private previousTrace = "";
     private savings = 0;
     private utils = new Utils();
+    // Switching videos briefly makes getVideoID/getCid unstable. Calling attach()
+    // synchronously inside run() can form an unbounded run() -> attach() -> run()
+    // recursion that hangs the main thread (RESULT_CODE_HUNG). Rebind through a
+    // single de-duplicated 50ms timer instead.
+    private attachScheduled = false;
 
     constructor(private ports: RuntimePorts) {}
+
+    private scheduleAttach(): void {
+        if (this.attachScheduled) return;
+        this.attachScheduled = true;
+        setTimeout(() => {
+            this.attachScheduled = false;
+            this.attach();
+        }, 50);
+    }
 
     attach(): void {
         if (!Config.isReady()) return;
@@ -204,7 +218,7 @@ export class SkipRulesRuntime implements RuleRuntime {
     private run(event: RuleEvent): void {
         if (!this.video || this.mode === "legacy" || this.failed) return;
         if (getVideo() !== this.video || `${getVideoID()}:${getCid()}` !== this.identity) {
-            this.attach();
+            this.scheduleAttach();
             return;
         }
         clearTimeout(this.timer);
