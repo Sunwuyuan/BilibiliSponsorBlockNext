@@ -27,5 +27,10 @@ xcrun safari-web-extension-converter \
     --no-prompt \
     --force
 
+# Some converter versions derive the host ID from APP_NAME even when --bundle-identifier is set.
+node scripts/normalize-safari-project.mjs \
+    "$PROJECT_DIR/$APP_NAME/$APP_NAME.xcodeproj/project.pbxproj" \
+    "$BUNDLE_ID"
+
 echo "Safari macOS 工程已生成：$PROJECT_DIR"
 echo "下一步：用 Xcode 打开该工程，选择 Mac target 后 Build/Run。"
