@@ -22,6 +22,9 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build and publish immutable revision tag
         run: |
+          for img in golang:1.25-bookworm debian:bookworm-slim; do
+            (docker pull "mirror.gcr.io/library/$img" && docker tag "mirror.gcr.io/library/$img" "$img") || docker pull "$img"
+          done
           image="ghcr.io/${GITHUB_REPOSITORY,,}:sha-$GITHUB_SHA"
           docker build --target app --build-arg GIT_COMMIT="$GITHUB_SHA" -t "$image" .
           printf '%s\n' '{"mode":"test","port":9876}' > "$RUNNER_TEMP/bsb-config.json"
@@ -41,7 +44,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Export static site
-        run: docker build -f apps/site/Dockerfile --target static-files --output "type=local,dest=$RUNNER_TEMP/site" .
+        run: |
+          (docker pull mirror.gcr.io/library/node:22-bookworm-slim && docker tag mirror.gcr.io/library/node:22-bookworm-slim node:22-bookworm-slim) || docker pull node:22-bookworm-slim
+          docker build -f apps/site/Dockerfile --target static-files --output "type=local,dest=$RUNNER_TEMP/site" .
       - uses: actions/upload-artifact@v4
         with:
           name: static-site-${{ github.sha }}
