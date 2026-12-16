@@ -16,7 +16,6 @@ import { CONTENT_EVENTS } from "./app/events";
 import { contentState } from "./state";
 
 const utils = new Utils();
-let removeDurationWidthListener: (() => void) | null = null;
 let durationObserver: MutationObserver | null = null;
 let durationHost: Element | null = null;
 let stopObservingTimelines: (() => void) | null = null;
@@ -174,15 +173,16 @@ export function updatePreviewBar(): void {
 }
 
 function updateDurationAfterSkips(): void {
-    removeDurationAfterSkip();
     const bar = getPreviewBar();
     if (
         !bar ||
         !Config.config.showTimeWithSkips ||
         !getLastPreviewBarUpdate() ||
         getLastPreviewBarUpdate() !== getVideoID()
-    )
+    ) {
+        removeDurationAfterSkip();
         return;
+    }
     const ranges = bar.segments
         .filter(({ actionType }) => actionType === ActionType.Skip)
         .map(({ segment }) => segment)
@@ -197,17 +197,32 @@ function observeDurationHost(): void {
     durationHost = host;
     if (!host) return;
     durationObserver = new MutationObserver(() => {
-        // Native label rewrites do not change the ready host or timeline. Restore
-        // only a missing caption; our own rendering leaves it present and stops here.
-        const label = host.querySelector(".bpx-player-ctrl-time-label");
         if (
-            label &&
-            !label.querySelector(`#${durationID}`) &&
-            getLastPreviewBarUpdate() &&
-            getLastPreviewBarUpdate() === getVideoID() &&
-            Config.config.showTimeWithSkips
+            !Config.config.showTimeWithSkips ||
+            !getLastPreviewBarUpdate() ||
+            getLastPreviewBarUpdate() !== getVideoID()
         ) {
-            updateDurationAfterSkips();
+            return;
+        }
+        const label = host.querySelector(".bpx-player-ctrl-time-label");
+        if (!label) return;
+        const caption = label.querySelector<HTMLElement>(`#${durationID}`);
+        const bar = getPreviewBar();
+        if (!bar) return;
+        const ranges = bar.segments
+            .filter(({ actionType }) => actionType === ActionType.Skip)
+            .map(({ segment }) => segment)
+            .filter(([start, end]) => end > start);
+        const skippedDuration = utils.getTimestampsDuration(ranges);
+        const formatted =
+            skippedDuration > 0 ? getFormattedTime(getPlayerTimelineDuration(getVideo()) - skippedDuration) : null;
+        const expected = formatted != null ? ` (${formatted})` : null;
+        if (expected === null) {
+            if (caption) removeDurationAfterSkip();
+            return;
+        }
+        if (!caption || caption.textContent !== expected) {
+            showTimeWithoutSkips(skippedDuration);
         }
     });
     durationObserver.observe(host, { childList: true, subtree: true });
@@ -255,36 +270,38 @@ export function showTimeWithoutSkips(skippedDuration: number): void {
         skippedDuration = 0;
     }
 
-    const display = getPlayerContainer()?.querySelector(".bpx-player-ctrl-time-label") as HTMLDivElement;
+    const display = getPlayerContainer()?.querySelector(".bpx-player-ctrl-time-label") as HTMLDivElement | null;
     if (!display) return;
 
-    let duration = document.getElementById(durationID);
+    const durationAfterSkips =
+        skippedDuration > 0 ? getFormattedTime(getPlayerTimelineDuration(getVideo()) - skippedDuration) : null;
 
+    if (durationAfterSkips == null || skippedDuration <= 0) {
+        display.querySelector(`#${durationID}`)?.remove();
+        return;
+    }
+
+    for (const existing of document.querySelectorAll(`#${durationID}`)) {
+        if (!display.contains(existing)) {
+            existing.remove();
+        }
+    }
+
+    let duration = display.querySelector<HTMLElement>(`#${durationID}`);
     if (duration === null) {
         duration = document.createElement("span");
         duration.id = durationID;
         display.appendChild(duration);
     }
 
-    const durationAfterSkips = getFormattedTime(getPlayerTimelineDuration(getVideo()) - skippedDuration);
-
-    const refreshDurationTextWidth = () => {
-        display.style.width = "auto";
-        display.parentElement.style.minWidth = `${display.clientWidth - 11}px`;
-    };
-
-    if (durationAfterSkips != null && skippedDuration > 0) {
-        duration.innerText = " (" + durationAfterSkips + ")";
-
-        refreshDurationTextWidth();
-        window.addEventListener("fullscreenchange", refreshDurationTextWidth);
-        removeDurationWidthListener = () => window.removeEventListener("fullscreenchange", refreshDurationTextWidth);
+    const text = ` (${durationAfterSkips})`;
+    if (duration.textContent !== text) {
+        duration.textContent = text;
     }
 }
 
 export function removeDurationAfterSkip(): void {
-    removeDurationWidthListener?.();
-    removeDurationWidthListener = null;
-    const duration = document.getElementById(durationID);
-    duration?.remove();
+    for (const duration of document.querySelectorAll(`#${durationID}`)) {
+        duration.remove();
+    }
 }

@@ -40,6 +40,20 @@
 	display: none;
 }
 
+.bpx-player-ctrl-time:has(#sponsorBlockDurationAfterSkips) {
+	width: auto !important;
+	min-width: max-content !important;
+}
+
+.bpx-player-ctrl-time:has(#sponsorBlockDurationAfterSkips) > .bpx-player-ctrl-time-label {
+	position: relative !important;
+	width: auto !important;
+}
+
+#sponsorBlockDurationAfterSkips {
+	white-space: nowrap;
+}
+
 .sbSegmentOverlay {
 	/* Native seeking/preview handlers live under this visual overlay. */
 	pointer-events: none;
@@ -266,6 +280,20 @@
 
 .sponsorSkipNotice .sbhidden {
 	display: none;
+}
+
+.bpx-player-ctrl-time:has(#sponsorBlockDurationAfterSkips) {
+	width: auto !important;
+	min-width: max-content !important;
+}
+
+.bpx-player-ctrl-time:has(#sponsorBlockDurationAfterSkips) > .bpx-player-ctrl-time-label {
+	position: relative !important;
+	width: auto !important;
+}
+
+#sponsorBlockDurationAfterSkips {
+	white-space: nowrap;
 }
 
 /* For Cloudtube */
@@ -1128,7 +1156,8 @@ input::-webkit-inner-spin-button {
 .sponsorSkipStack {
 	position: absolute;
 	right: 12px;
-	width: min(440px, calc(100% - 24px));
+	/* --sb-stack-width is the widest card header, measured by SkipNoticeStack (#16). */
+	width: min(var(--sb-stack-width, 440px), calc(100% - 24px));
 	/* Below Bilibili's control menus (75), above its video overlays. */
 	z-index: 74;
 	overflow: hidden;
@@ -1230,6 +1259,20 @@ input::-webkit-inner-spin-button {
 }
 .sponsorSkipStackCard .sbhidden {
 	display: none;
+}
+
+.bpx-player-ctrl-time:has(#sponsorBlockDurationAfterSkips) {
+	width: auto !important;
+	min-width: max-content !important;
+}
+
+.bpx-player-ctrl-time:has(#sponsorBlockDurationAfterSkips) > .bpx-player-ctrl-time-label {
+	position: relative !important;
+	width: auto !important;
+}
+
+#sponsorBlockDurationAfterSkips {
+	white-space: nowrap;
 }
 .sponsorSkipStackCard .sponsorSkipNoticeCloseButton {
 	display: flex;

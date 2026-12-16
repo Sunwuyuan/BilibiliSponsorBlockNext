@@ -110,7 +110,7 @@ test("restores the duration text after replacing a time control without redrawin
     const next = old.cloneNode(true) as HTMLElement;
     old.replaceWith(next);
     mockApp.bus.emit(CONTENT_EVENTS.PLAYER_UI_READY, { snapshot: {} as never });
-    expect(next.querySelector<HTMLElement>("#sponsorBlockDurationAfterSkips")?.innerText).toBe(" (2:50)");
+    expect(next.querySelector<HTMLElement>("#sponsorBlockDurationAfterSkips")?.textContent).toBe(" (2:50)");
     expect(getPreviewBar()).toBe(bar);
     expect(draw).not.toHaveBeenCalled();
     // A route reset clears the drawing and its video stamp before new data arrives.
@@ -175,7 +175,7 @@ test("restores duration after inner label rewrites without readiness or marker r
         time.innerHTML = '<span class="bpx-player-ctrl-time-label">00:15 / 03:00</span>';
         await Promise.resolve();
         await Promise.resolve();
-        expect(time.querySelector<HTMLElement>("#sponsorBlockDurationAfterSkips")?.innerText).toBe(" (2:50)");
+        expect(time.querySelector<HTMLElement>("#sponsorBlockDurationAfterSkips")?.textContent).toBe(" (2:50)");
         expect(time.querySelectorAll("#sponsorBlockDurationAfterSkips")).toHaveLength(1);
     }
     // A direct removal is recovered too, but a route reset must not revive old data.
@@ -191,6 +191,53 @@ test("restores duration after inner label rewrites without readiness or marker r
     expect(time.querySelector("#sponsorBlockDurationAfterSkips")).toBeNull();
     expect(draw).not.toHaveBeenCalled();
     draw.mockRestore();
+});
+
+test("updates skip duration in place without mutating host inline styles or recreating on time ticks", async () => {
+    const player = document.querySelector(".bpx-player-container");
+    player.insertAdjacentHTML(
+        "beforeend",
+        '<div class="bpx-player-ctrl-time"><span class="bpx-player-ctrl-time-label"><span class="bpx-player-ctrl-time-current">00:00</span> / <span class="bpx-player-ctrl-time-duration">03:00</span></span></div>',
+    );
+    createPreviewBar();
+    registerPreviewBarManager();
+    const bar = getPreviewBar();
+    bar.set(
+        [
+            {
+                segment: [20, 30],
+                actionType: ActionType.Skip,
+                category: "sponsor" as Category,
+                unsubmitted: false,
+                showLarger: false,
+                source: SponsorSourceType.Server,
+            },
+        ],
+        180,
+    );
+    mockState.lastPreviewBarUpdate = "BV1test+123";
+    mockApp.bus.emit(CONTENT_EVENTS.PLAYER_UI_READY, { snapshot: {} as never });
+
+    const time = player.querySelector<HTMLElement>(".bpx-player-ctrl-time");
+    const label = player.querySelector<HTMLElement>(".bpx-player-ctrl-time-label");
+    const current = player.querySelector<HTMLElement>(".bpx-player-ctrl-time-current");
+    const caption = label.querySelector<HTMLElement>("#sponsorBlockDurationAfterSkips");
+    expect(caption?.textContent).toBe(" (2:50)");
+    expect(time.getAttribute("style")).toBeNull();
+    expect(label.getAttribute("style")).toBeNull();
+
+    // Ticking playback time or re-emitting PLAYER_UI_READY must keep the same DOM node intact.
+    current.textContent = "00:01";
+    await Promise.resolve();
+    await Promise.resolve();
+    mockApp.bus.emit(CONTENT_EVENTS.PLAYER_UI_READY, { snapshot: {} as never });
+    expect(label.querySelector("#sponsorBlockDurationAfterSkips")).toBe(caption);
+    expect(time.getAttribute("style")).toBeNull();
+
+    // Removing all skip segments cleanly removes the caption instead of leaving an empty span.
+    bar.set([], 180);
+    mockApp.bus.emit(CONTENT_EVENTS.PLAYER_UI_READY, { snapshot: {} as never });
+    expect(label.querySelector("#sponsorBlockDurationAfterSkips")).toBeNull();
 });
 
 test("keeps colors when floating player layers obscure the video area", async () => {

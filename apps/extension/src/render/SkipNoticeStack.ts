@@ -1,4 +1,4 @@
-import { occupiedViewport, stackOffsets, stackMotion } from "../notices/StackLayout";
+import { fittedStackWidth, occupiedViewport, stackOffsets, stackMotion } from "../notices/StackLayout";
 import { addCleanupListener } from "../utils/cleanup";
 import { getPlayerSurface, observePlayerSurfaces } from "../player/PlayerSurface";
 
@@ -432,6 +432,21 @@ class SkipNoticeStack {
         }, this.duration(stackMotion.exit));
     }
 
+    /**
+     * Size the stack to its widest header (#16). Headers are measured at their
+     * max-content width in one batch, so only a single extra reflow happens and
+     * nothing is painted at the intermediate size. Compact (mini player) stacks
+     * keep their own CSS width.
+     */
+    private fitWidth(compact: boolean): void {
+        const headers = compact ? [] : this.entries.filter((entry) => !entry.closing).map((entry) => entry.header);
+        for (const header of headers) header.style.width = "max-content";
+        const width = fittedStackWidth(headers.map((header) => header.getBoundingClientRect().width));
+        for (const header of headers) header.style.width = "";
+        if (width === undefined) this.host.style.removeProperty("--sb-stack-width");
+        else this.host.style.setProperty("--sb-stack-width", `${width}px`);
+    }
+
     private layout(): void {
         if (this.disposed) return;
         const rect = this.player.getBoundingClientRect();
@@ -464,6 +479,7 @@ class SkipNoticeStack {
         this.available = Math.max(40, rect.height - bottom - 12);
         this.below = Math.max(0, bottom - 12);
         this.host.classList.toggle("sponsorSkipStackCompact", compact);
+        this.fitWidth(compact);
 
         const first = this.entries[0];
         if (!first) return;
