@@ -1,6 +1,6 @@
 import { reactive } from "vue";
 import { apiOrigin, apiUrl } from "./api";
-import { buildRequestAuthHeader, deriveLegacyKey, importSeedHex } from "./federationKey";
+import { buildRequestAuthHeader, deriveAccountId, deriveLegacyKey, importSeedHex } from "./federationKey";
 
 const PAGE_TO_EXT = "bsb-webapp-to-ext";
 const EXT_TO_PAGE = "bsb-ext-to-webapp";
@@ -93,7 +93,7 @@ async function ensureExtensionRegisteredOnApiOrigin(publicKey) {
     return null;
 }
 
-async function applyExtensionPayload(payload) {
+async function applyExtensionPayload(payload, explicitConnect = false) {
     if (!payload?.ok) return null;
     authState.extensionDetected = true;
     authState.extensionState = payload;
@@ -102,6 +102,11 @@ async function applyExtensionPayload(payload) {
         if (authState.verified?.source === "extension") {
             authState.verified = null;
         }
+        return null;
+    }
+
+    const nativeUser = await deriveAccountId(payload.publicKey);
+    if (!explicitConnect && !isAutoConnectEnabled()) {
         return null;
     }
 
@@ -114,7 +119,8 @@ async function applyExtensionPayload(payload) {
     const sameKey = previous?.source === "extension" && previous.pair.key === payload.publicKey;
     const session = {
         source: "extension",
-        user: (sameKey && previous.user) || payload.publicUserID || "",
+        user: (sameKey && previous.user) || payload.publicUserID || nativeUser,
+        nativeUser,
         username: sameKey ? previous.username : "",
         activeServer: payload.activeServer || apiOrigin,
         pair: { key: payload.publicKey },
@@ -124,7 +130,7 @@ async function applyExtensionPayload(payload) {
     // Resolve canonical federation user ID & public username asynchronously
     void (async () => {
         const canonicalUser = await ensureExtensionRegisteredOnApiOrigin(payload.publicKey);
-        const resolvedUser = canonicalUser || payload.publicUserID || "";
+        const resolvedUser = canonicalUser || payload.publicUserID || nativeUser;
         const name = await fetchPublicUsername(resolvedUser);
         if (authState.verified?.source === "extension" && authState.verified.pair.key === payload.publicKey) {
             if (resolvedUser) authState.verified.user = resolvedUser;
@@ -158,7 +164,7 @@ export async function syncExtensionSession(explicitConnect = false) {
         if (explicitConnect && (!payload.connected || !payload.publicKey)) {
             throw Error("浏览器扩展当前无可用签名密钥，请先在扩展设置中初始化或导入账户");
         }
-        return await applyExtensionPayload(payload);
+        return await applyExtensionPayload(payload, explicitConnect);
     } finally {
         authState.connecting = false;
     }
@@ -218,10 +224,11 @@ export async function loginWithSeedHex(seedHex) {
     const data = await response.json();
     if (data.key !== pair.key) throw Error("节点返回的公钥与本地私钥不匹配。");
 
-    const username = await fetchPublicUsername(data.user);
+    const [username, nativeUser] = await Promise.all([fetchPublicUsername(data.user), deriveAccountId(pair.key)]);
     const session = {
         source: "key",
         user: data.user,
+        nativeUser,
         username,
         pair: { key: pair.key, privateKey: pair.privateKey },
     };
@@ -245,10 +252,11 @@ export async function migrateLegacySecret(legacySecret) {
     const data = await response.json();
     if (data.key !== key) throw Error("节点返回的公钥与本地派生结果不一致。");
 
-    const username = await fetchPublicUsername(data.user);
+    const [username, nativeUser] = await Promise.all([fetchPublicUsername(data.user), deriveAccountId(key)]);
     const session = {
         source: "key",
         user: data.user,
+        nativeUser,
         username,
         pair: { key, privateKey },
     };

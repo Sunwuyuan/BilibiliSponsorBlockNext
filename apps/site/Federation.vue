@@ -10,8 +10,9 @@ import { mdiMagnify } from "@mdi/js";
 const props = defineProps({ verified: Object, account: String, username: String, publicKey: String, categories: Object });
 const emit = defineEmits(["navigate", "notice", "login", "migrate", "logout"]);
 const localOrigin = apiOrigin;
+const initialQueryUser = new URLSearchParams(location.search).get("user")?.trim() || "";
 const base = "/api/federation",
-    id = ref(props.publicKey || props.account || new URLSearchParams(location.search).get("user") || ""),
+    id = ref(props.publicKey || props.account || initialQueryUser),
     view = ref(null),
     error = ref(""),
     busy = ref(false);
@@ -23,24 +24,31 @@ const usedServers = computed(() =>
         ...new Set([...(view.value?.activityOrigins || view.value?.contributionOrigins || []), ...(reportProfile.value.origins || [])]),
     ].sort(),
 );
-const displayName = computed(
-    () =>
-        props.username ||
-        contributor.value?.username ||
-        view.value?.username ||
-        reportProfile.value.name ||
-        contributor.value?.userid ||
-        props.account ||
-        props.publicKey,
+const profileUsername = computed(
+    () => props.username || contributor.value?.username || view.value?.username || reportProfile.value.name || "",
 );
+const displayName = computed(() => profileUsername.value || contributor.value?.userid || props.account || props.publicKey);
 const bindingKeys = computed(() => [...new Set(view.value?.bindings.map((b) => b.key) || [])]);
 const categoryLabels = computed(() => props.categories || contributor.value?.categories);
+const isProfilePage = computed(() => Boolean(props.account || props.publicKey || initialQueryUser));
 const isOwnProfile = computed(() => {
-    if (!props.verified) return false;
-    if (props.publicKey && props.verified.pair.key === props.publicKey) return true;
-    if (bindingKeys.value.includes(props.verified.pair.key)) return true;
-    return props.verified.user && (props.verified.user === props.account || props.verified.user === contributor.value?.userid);
+    if (!props.verified || !isProfilePage.value) return false;
+    const myKey = props.verified.pair?.key;
+    if (myKey && (props.publicKey === myKey || initialQueryUser === myKey || bindingKeys.value.includes(myKey))) {
+        return true;
+    }
+    const myUsers = new Set([props.verified.user, props.verified.nativeUser].filter(Boolean));
+    if (!myUsers.size) return false;
+    return [
+        props.account,
+        initialQueryUser,
+        contributor.value?.userid,
+        view.value?.id,
+        view.value?.nativeAccount,
+        ...(view.value?.bindings?.map((b) => b.user) || []),
+    ].some((u) => u && myUsers.has(u));
 });
+const showAccountActions = computed(() => Boolean(props.verified && (!isProfilePage.value || isOwnProfile.value)));
 
 let active = true;
 onBeforeUnmount(() => {
@@ -120,9 +128,9 @@ onMounted(() => {
         </div>
 
         <AccountActions
-            v-if="verified"
+            v-if="showAccountActions"
             :verified="verified"
-            :current-name="isOwnProfile ? displayName : ''"
+            :current-name="isOwnProfile ? profileUsername : ''"
             @notice="emit('notice', $event)"
             @saved="refreshAccount"
             @logout="emit('logout')"

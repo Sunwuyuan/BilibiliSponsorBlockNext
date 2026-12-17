@@ -33,6 +33,12 @@ export async function importSeedHex(seedHex) {
     return { key, privateKey, seedHex: cleaned };
 }
 
+export async function deriveAccountId(publicKey) {
+    if (!/^[0-9a-f]{64}$/.test(publicKey)) return "";
+    const digest = await crypto.subtle.digest("SHA-256", enc.encode("BSB/decentration/account/v1\0" + publicKey));
+    return hex(digest);
+}
+
 export async function deriveLegacyKey(secret) {
     const material = await crypto.subtle.importKey("raw", enc.encode(secret), "PBKDF2", false, ["deriveBits"]);
     const seed = await crypto.subtle.deriveBits(
