@@ -139,6 +139,7 @@ function createMockBilibiliVideoPageHtml(options: MockBilibiliPageOptions): stri
         <div id="bilibili-player">
             <div class="bpx-player-container">
                 <div class="bpx-player-video-area">
+                    <div class="bpx-player-row-dm-wrap"></div>
                     <div class="bpx-player-video-wrap">
                         <video src="${mockVideoUrl}" muted playsinline></video>
                     </div>

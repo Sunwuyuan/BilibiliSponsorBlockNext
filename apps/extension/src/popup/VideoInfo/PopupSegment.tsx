@@ -172,7 +172,7 @@ class PopupSegment extends React.Component<PopupSegmentProps, PopupSegmentState>
                     <div className="sbVoteButtonsContainer">
                         <img
                             className="voteButton"
-                            title={chrome.i18n.getMessage(this.state.voted === 1 ? "undoVote" : "upvote")}
+                            title={chrome.i18n.getMessage(this.state.voted === 1 ? "undoVote" : "upvoteButtonInfo")}
                             data-voted={this.state.voted === 1 ? "true" : undefined}
                             style={this.state.voted === 1 ? { opacity: 0.55 } : undefined}
                             src="/icons/thumbs_up.svg"
@@ -181,7 +181,7 @@ class PopupSegment extends React.Component<PopupSegmentProps, PopupSegmentState>
 
                         <img
                             className="voteButton"
-                            title={chrome.i18n.getMessage(this.state.voted === 0 ? "undoVote" : "downvote")}
+                            title={chrome.i18n.getMessage(this.state.voted === 0 ? "undoVote" : "reportButtonInfo")}
                             data-voted={this.state.voted === 0 ? "true" : undefined}
                             style={this.state.voted === 0 ? { opacity: 0.55 } : undefined}
                             src={

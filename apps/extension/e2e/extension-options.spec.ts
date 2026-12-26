@@ -597,16 +597,22 @@ test("removes individual channels and clears the whitelist", async ({
     const manager = extensionPage.locator("[data-type='react-WhitelistManagerComponent']");
     await expect(manager).toContainText("Mock Channel A");
     await expect(manager).toContainText("Mock Channel B");
+    const search = manager.getByRole("searchbox");
+    await search.fill("1002");
+    await expect(manager).not.toContainText("Mock Channel A");
+    await search.fill("channel a");
+    await expect(manager).not.toContainText("Mock Channel B");
+    await search.clear();
 
     extensionPage.once("dialog", (dialog) => dialog.accept());
-    await manager.getByRole("row").filter({ hasText: "Mock Channel A" }).locator(".option-button").click();
+    await manager.getByRole("listitem").filter({ hasText: "Mock Channel A" }).locator(".option-button").click();
     await expect
         .poll(() => readSyncStorage<Array<{ id: string }>>(extensionServiceWorker, "whitelistedChannels"))
         .toEqual([{ id: "1002", name: "Mock Channel B" }]);
     await expect(manager).not.toContainText("Mock Channel A");
 
     extensionPage.once("dialog", (dialog) => dialog.accept());
-    await manager.locator(":scope > .option-button").click();
+    await manager.locator(".bsb-whitelist-clear").click();
     await expectSyncStorage(extensionServiceWorker, "whitelistedChannels", []);
     await expect(manager).not.toContainText("Mock Channel B");
 });
@@ -628,4 +634,55 @@ test("persists independent rule-engine resume preferences", async ({
     await extensionPage.reload();
     await expect(extensionPage.locator('[data-rule-setting="skipResumeAction"]')).toHaveValue("manual");
     await expect(extensionPage.locator('[data-rule-setting="speedUpResumeAction"]')).toHaveValue("manual");
+});
+
+test("WebDAV uploads settings and previews a historical restore without exporting credentials", async ({
+    extensionPage: page,
+    extensionServiceWorker: worker,
+    extensionId,
+}) => {
+    const files = new Map<string, string>();
+    await page.route(`${permittedTestServerAddress}/dav/**`, async (route) => {
+        const request = route.request();
+        const path = new URL(request.url()).pathname;
+        if (request.method() === "PROPFIND") {
+            const entries = Array.from(files.keys(), (file) => `<d:response><d:href>${file}</d:href></d:response>`);
+            return route.fulfill({
+                status: 207,
+                contentType: "application/xml",
+                body: `<d:multistatus xmlns:d="DAV:">${entries.join("")}</d:multistatus>`,
+            });
+        }
+        if (request.method() === "PUT") {
+            files.set(path, request.postData() || "");
+            return route.fulfill({ status: 201 });
+        }
+        return route.fulfill({ status: files.has(path) ? 200 : 404, body: files.get(path) || "" });
+    });
+    await writeSyncStorage(worker, { whitelistedChannels: [{ id: "1001", name: "Backup" }] });
+    await openOptions(page, extensionId, "#import");
+    await expect(page.locator(".webdav-status")).not.toBeEmpty();
+    await page.locator(".webdav-url").fill(`${permittedTestServerAddress}/dav/`);
+    await page.locator(".webdav-password").fill("fixture-password");
+    await page.locator(".webdav-save").click();
+    await expect(page.locator(".webdav-backup")).toBeEnabled();
+    await page.locator(".webdav-auto-backup").selectOption("daily");
+    await expect
+        .poll(() => worker.evaluate(async () => !!(await chrome.alarms.get("webdavAutoBackupDaily"))))
+        .toBe(true);
+    await page.locator(".webdav-backup").click();
+    await expect.poll(() => files.size).toBe(2);
+    const snapshot = files.get("/dav/BilibiliSponsorBlockNext/latest.json");
+    expect(snapshot).not.toContain("fixture-password");
+    expect(JSON.parse(snapshot).sync).not.toHaveProperty("userID");
+    expect(JSON.parse(snapshot).local).not.toHaveProperty("signingAccount");
+    await writeSyncStorage(worker, { whitelistedChannels: [] });
+    await page.locator(".webdav-restore").click();
+    const versions = page.locator(".webdav-restore-version");
+    await expect(versions.locator("option")).toHaveCount(2);
+    await versions.selectOption({ index: 1 });
+    await expect(versions).toBeEnabled();
+    expect(await readSyncStorage(worker, "whitelistedChannels")).toEqual([]);
+    await page.locator(".webdav-restore-confirm").click();
+    await expectSyncStorage(worker, "whitelistedChannels", [{ id: "1001", name: "Backup" }]);
 });

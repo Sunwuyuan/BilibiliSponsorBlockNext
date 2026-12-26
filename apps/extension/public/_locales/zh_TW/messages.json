@@ -107,7 +107,7 @@
         "message": "片段"
     },
     "upvoteButtonInfo": {
-        "message": "給這個片段按讚"
+        "message": "確認此片段標記準確"
     },
     "reportButtonTitle": {
         "message": "回饋"
@@ -1059,7 +1059,7 @@
         "message": "點擊彈幕跳轉到對應時間"
     },
     "danmakuSkip": {
-        "message": "匹配彈幕時間顯示空降提示"
+        "message": "在進度條標記彈幕中的跳轉時間"
     },
     "autoSkipDanmakuSkip": {
         "message": "匹配成功後自動跳過"
@@ -1315,13 +1315,13 @@
         "message": "全部細節"
     },
     "CopyDownvoteButtonInfo": {
-        "message": "倒讚並建立本機副本供您再次提交"
+        "message": "標記此片段有誤並建立本機副本供您再次提交"
     },
     "OpenCategoryWikiPage": {
         "message": "打開此類別的百科頁面。"
     },
     "CopyAndDownvote": {
-        "message": "複製並倒讚"
+        "message": "複製並標記有誤"
     },
     "ContinueVoting": {
         "message": "繼續投票"
@@ -2804,5 +2804,222 @@
     },
     "dynamicSponsorRegexRuleReset": {
         "message": "重設"
+    },
+    "setNextSegmentKeybind": {
+        "message": "跳轉至下一個標記片段"
+    },
+    "setPreviousSegmentKeybind": {
+        "message": "跳轉至上一個標記片段"
+    },
+    "timelineHoverJumpEnd": {
+        "message": "Shift+點擊跳至片段結尾"
+    },
+    "timelineHoverJumpPoi": {
+        "message": "Shift+點擊空降此處"
+    },
+    "segmentAccurate": {
+        "message": "準確"
+    },
+    "segmentInaccurate": {
+        "message": "有誤"
+    },
+    "webdavBackupTitle": {
+        "message": "WebDAV 雲端備份"
+    },
+    "webdavBackupDescription": {
+        "message": "備份設定、白名單、草稿和提示音。WebDAV 密碼和簽章私鑰只保留在本機。雲端保留最近 10 份。"
+    },
+    "webdavAutoBackup": {
+        "message": "自動備份"
+    },
+    "webdavAutoBackupOff": {
+        "message": "關閉"
+    },
+    "webdavAutoBackupOnChange": {
+        "message": "設定變更後"
+    },
+    "webdavAutoBackupDaily": {
+        "message": "每日一次"
+    },
+    "webdavAutoBackupDescription": {
+        "message": "使用已儲存的連線在背景上傳備份。「設定變更後」會在最後一次修改 5 分鐘後進行；僅跳過統計變化不會觸發。預設關閉。"
+    },
+    "webdavAutoBackupFailed": {
+        "message": "上次自動備份失敗（$TIME$）：$ERROR$",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            },
+            "error": {
+                "content": "$2"
+            }
+        }
+    },
+    "webdavRestoreVersion": {
+        "message": "備份版本"
+    },
+    "webdavVersionLatest": {
+        "message": "最新備份"
+    },
+    "webdavServerUrl": {
+        "message": "伺服器網址"
+    },
+    "webdavDirectory": {
+        "message": "備份資料夾"
+    },
+    "webdavUsername": {
+        "message": "使用者名稱"
+    },
+    "webdavPassword": {
+        "message": "密碼 / 應用程式密碼"
+    },
+    "webdavInsecureWarning": {
+        "message": "警告：目前使用非本機 HTTP 位址，憑證與設定將以明文傳輸，建議盡量使用 HTTPS。"
+    },
+    "webdavIncludeUserID": {
+        "message": "在備份中包含私人使用者 ID（User ID）"
+    },
+    "webdavIncludeUserIDDescription": {
+        "message": "僅適用於舊帳戶。勾選後，備份檔會以明文儲存私人 ID。"
+    },
+    "webdavSaveAndTest": {
+        "message": "儲存並測試連線"
+    },
+    "webdavBackupNow": {
+        "message": "立即備份"
+    },
+    "webdavRestore": {
+        "message": "讀取/還原備份"
+    },
+    "webdavClear": {
+        "message": "清除設定"
+    },
+    "webdavRestoreIncludesUserID": {
+        "message": "此備份包含私人使用者 ID，確認還原後將覆蓋目前的 User ID。"
+    },
+    "webdavRestoreConfirm": {
+        "message": "確認覆蓋並重載"
+    },
+    "webdavRestoreCancel": {
+        "message": "取消"
+    },
+    "webdavErrorFormat": {
+        "message": "備份檔格式無效，或由較高版本的擴充功能建立。"
+    },
+    "webdavErrorInvalidUrl": {
+        "message": "WebDAV 網址無效（須以 https:// 或 http:// 開頭，且不可在 URL 中內嵌帳號密碼）。"
+    },
+    "webdavErrorAuth": {
+        "message": "WebDAV 驗證失敗（401/403），請檢查使用者名稱與應用程式密碼。"
+    },
+    "webdavErrorNotFound": {
+        "message": "在目前備份資料夾中找不到 latest.json。"
+    },
+    "webdavErrorTimeout": {
+        "message": "WebDAV 請求逾時。"
+    },
+    "webdavErrorNetwork": {
+        "message": "無法連線至 WebDAV 伺服器，請檢查網址、網路或伺服器 CORS 設定。"
+    },
+    "webdavErrorHttp": {
+        "message": "WebDAV 伺服器回傳 HTTP 錯誤：$STATUS$。",
+        "placeholders": {
+            "status": {
+                "content": "$1"
+            }
+        }
+    },
+    "webdavErrorPermission": {
+        "message": "未授予存取該 WebDAV 伺服器網域的瀏覽器權限。"
+    },
+    "webdavStatusNotConfigured": {
+        "message": "尚未設定 WebDAV 雲端備份。"
+    },
+    "webdavStatusConfigured": {
+        "message": "已設定 WebDAV（尚未執行過雲端備份）。"
+    },
+    "webdavStatusUnsaved": {
+        "message": "連線欄位已變更，請先點擊「儲存並測試連線」。"
+    },
+    "webdavStatusLastBackup": {
+        "message": "上次 WebDAV 備份：$TIME$",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            }
+        }
+    },
+    "webdavStatusTesting": {
+        "message": "正在測試 WebDAV 連線..."
+    },
+    "webdavStatusConnected": {
+        "message": "連線成功，已儲存 WebDAV 設定。"
+    },
+    "webdavStatusBackingUp": {
+        "message": "正在上傳備份至 WebDAV..."
+    },
+    "webdavStatusBackedUp": {
+        "message": "備份已上傳（$TIME$）。",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            }
+        }
+    },
+    "webdavStatusRestoring": {
+        "message": "正在從 WebDAV 讀取最新備份..."
+    },
+    "webdavRestoreSummary": {
+        "message": "雲端備份時間：$TIME$（擴充版本 v$VERSION$），包含 $SYNC_COUNT$ 項同步設定與 $LOCAL_COUNT$ 項本機資料。確認套用將覆蓋目前設定。",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            },
+            "version": {
+                "content": "$2"
+            },
+            "sync_count": {
+                "content": "$3"
+            },
+            "local_count": {
+                "content": "$4"
+            }
+        }
+    },
+    "webdavRestored": {
+        "message": "備份已套用，正在重新整理頁面..."
+    },
+    "webdavClearConfirm": {
+        "message": "確定要清除本機儲存的 WebDAV 網址與憑證？（雲端已備份的檔案不會被刪除。）"
+    },
+    "whitelistSearch": {
+        "message": "搜尋 UP 主或 UID"
+    },
+    "whitelistNoResults": {
+        "message": "沒有符合的 UP 主"
+    },
+    "category_danmaku": {
+        "message": "彈幕配對"
+    },
+    "danmakuIncorrect": {
+        "message": "配對錯誤"
+    },
+    "danmakuIgnoreHint": {
+        "message": "移除標記，在這部影片中忽略此彈幕"
+    },
+    "danmakuJump": {
+        "message": "跳過"
+    },
+    "danmakuUndo": {
+        "message": "復原跳過"
+    },
+    "danmakuShowMatch": {
+        "message": "顯示彈幕原文和配對錯誤回報按鈕（自動跳過時一律顯示）"
+    },
+    "danmakuReview": {
+        "message": "核對起訖時間"
+    },
+    "danmakuConfirmEdit": {
+        "message": "確認並編輯草稿"
     }
 }

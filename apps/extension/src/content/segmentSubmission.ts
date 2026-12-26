@@ -904,6 +904,15 @@ export function submitSegments(): void {
 }
 
 export async function sendSubmitMessage(): Promise<boolean> {
+    if (
+        contentState.sponsorTimesSubmitting.some(
+            (s) =>
+                s.source === SponsorSourceType.Danmaku || s.category === "danmaku" || s.category === "chooseACategory",
+        )
+    ) {
+        showMessage(chrome.i18n.getMessage("chooseACategory"), "warning");
+        return false;
+    }
     if (!canOpenSubmission()) return false;
     if (
         !contentState.previewedSegment &&

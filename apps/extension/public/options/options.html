@@ -744,6 +744,16 @@
 								<div class="inline"></div>
 							</div>
 
+							<div class="bsb-keybind-row" data-type="keybind-change" data-sync="previousSegmentKeybind">
+								<label class="optionLabel">__MSG_setPreviousSegmentKeybind__</label>
+								<div class="inline"></div>
+							</div>
+
+							<div class="bsb-keybind-row" data-type="keybind-change" data-sync="nextSegmentKeybind">
+								<label class="optionLabel">__MSG_setNextSegmentKeybind__</label>
+								<div class="inline"></div>
+							</div>
+
 							<div class="bsb-keybind-row" data-type="keybind-change" data-sync="closeSkipNoticeKeybind">
 								<label class="optionLabel">__MSG_setCloseSkipNoticeKeybind__</label>
 								<div class="inline"></div>
@@ -886,6 +896,75 @@
 
 				<!-- 5. 备份与草稿 -->
 				<div id="import" class="option-group hidden">
+					<section class="bsb-settings-card webdav-backup-section" data-type="webdav-backup">
+						<header class="bsb-card-header">
+							<h3>__MSG_webdavBackupTitle__</h3>
+							<p>__MSG_webdavBackupDescription__</p>
+						</header>
+						<div class="bsb-card-body">
+							<div class="webdav-form">
+								<label class="webdav-field">
+									<span>__MSG_webdavServerUrl__</span>
+									<input class="option-text-box webdav-url" type="url" spellcheck="false" autocomplete="url"
+										placeholder="https://dav.jianguoyun.com/dav/" />
+								</label>
+								<label class="webdav-field">
+									<span>__MSG_webdavDirectory__</span>
+									<input class="option-text-box webdav-directory" type="text" spellcheck="false" placeholder="BilibiliSponsorBlockNext" />
+								</label>
+								<label class="webdav-field">
+									<span>__MSG_webdavUsername__</span>
+									<input class="option-text-box webdav-username" type="text" spellcheck="false" autocomplete="username" />
+								</label>
+								<label class="webdav-field">
+									<span>__MSG_webdavPassword__</span>
+									<input class="option-text-box webdav-password" type="password" autocomplete="current-password" />
+								</label>
+							</div>
+							<div class="small-description webdav-insecure-warning hidden">__MSG_webdavInsecureWarning__</div>
+
+							<div class="switch-container webdav-userid-toggle">
+								<label class="switch">
+									<input id="webdavIncludeUserID" class="webdav-include-userid" type="checkbox" />
+									<span class="slider round"></span>
+								</label>
+								<label class="switch-label" for="webdavIncludeUserID"> __MSG_webdavIncludeUserID__ </label>
+							</div>
+							<div class="small-description">__MSG_webdavIncludeUserIDDescription__</div>
+
+							<label class="webdav-field webdav-auto-backup-field">
+								<span>__MSG_webdavAutoBackup__</span>
+								<select class="option-text-box webdav-auto-backup">
+									<option value="off">__MSG_webdavAutoBackupOff__</option>
+									<option value="onChange">__MSG_webdavAutoBackupOnChange__</option>
+									<option value="daily">__MSG_webdavAutoBackupDaily__</option>
+								</select>
+							</label>
+							<div class="small-description">__MSG_webdavAutoBackupDescription__</div>
+
+							<div class="webdav-actions">
+								<button type="button" class="option-button webdav-save">__MSG_webdavSaveAndTest__</button>
+								<button type="button" class="option-button webdav-backup">__MSG_webdavBackupNow__</button>
+								<button type="button" class="option-button webdav-restore">__MSG_webdavRestore__</button>
+								<button type="button" class="option-button danger-button webdav-clear">__MSG_webdavClear__</button>
+							</div>
+							<div class="webdav-status" role="status" aria-live="polite"></div>
+
+							<div class="webdav-restore-preview hidden">
+								<label class="webdav-field webdav-restore-version-field">
+									<span>__MSG_webdavRestoreVersion__</span>
+									<select class="option-text-box webdav-restore-version"></select>
+								</label>
+								<div class="webdav-restore-summary"></div>
+								<div class="webdav-restore-userid hidden">__MSG_webdavRestoreIncludesUserID__</div>
+								<div class="webdav-actions">
+									<button type="button" class="option-button webdav-restore-confirm">__MSG_webdavRestoreConfirm__</button>
+									<button type="button" class="option-button webdav-restore-cancel">__MSG_webdavRestoreCancel__</button>
+								</div>
+							</div>
+						</div>
+					</section>
+
 					<section class="bsb-settings-card">
 						<header class="bsb-card-header">
 							<h3>账户凭据备份与恢复</h3>
@@ -1050,7 +1129,7 @@
 										<input id="enableMenuDanmakuSkip" type="checkbox" checked />
 										<span class="slider round"></span>
 									</label>
-									<label class="switch-label" for="enableMenuDanmakuSkip"> __MSG_menuDanmakuSkip__ </label>
+									<label class="switch-label" for="enableMenuDanmakuSkip"> __MSG_danmakuShowMatch__ </label>
 								</div>
 							</div>
 

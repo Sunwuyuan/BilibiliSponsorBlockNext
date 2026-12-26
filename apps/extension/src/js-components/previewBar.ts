@@ -1,7 +1,8 @@
 import Config from "../config";
 import { ChapterVote } from "../render/ChapterVote";
-import { SponsorHideType, SponsorSourceType, SponsorTime } from "../types";
+import { ActionType, SponsorHideType, SponsorSourceType, SponsorTime } from "../types";
 import { DEFAULT_CATEGORY, shortCategoryName } from "../utils/categoryUtils";
+import { getFormattedTime } from "../utils/formating";
 
 import {
     clipTimelineSegments,
@@ -25,7 +26,10 @@ class PreviewBar {
     existingChapters: PreviewBarSegment[] = [];
     videoDuration = 0;
 
-    constructor(public chapterVote: ChapterVote = null) {}
+    constructor(
+        public chapterVote: ChapterVote = null,
+        private onQuickJump?: (segment: PreviewBarSegment) => void,
+    ) {}
 
     syncTargets(targets: TimelineTarget[]): void {
         this.renderer.sync(targets);
@@ -50,40 +54,148 @@ class PreviewBar {
 
         const tooltip = target.container.ownerDocument.createElement("div");
         tooltip.id = "sponsorTooltip";
+        tooltip.style.display = "none";
         tooltip.className = `${target.className} sponsorCategoryTooltip`;
         target.anchor.after(tooltip);
         this.categoryTooltip = tooltip;
         this.categoryTooltipContainer = target.container;
         let mouseOnSeekBar = false;
+        let suppressNextShiftClick = false;
+        const resolveHoveredSegment = (event: MouseEvent): PreviewBarSegment | null => {
+            const bounds = target.seekBar.getBoundingClientRect();
+            if (bounds.width <= 0) return null;
+            const time = this.decimalToTime((event.clientX - bounds.x) / bounds.width);
+            return this.getSmallestSegment(time, this.segments);
+        };
         const enter = () => {
             mouseOnSeekBar = true;
         };
         const leave = () => {
             mouseOnSeekBar = false;
+            this.setTooltipTitle(null, tooltip);
+            suppressNextShiftClick = false;
         };
         const move = (event: MouseEvent) => {
             if (!mouseOnSeekBar || !chrome.runtime?.id) return;
-            const bounds = target.seekBar.getBoundingClientRect();
-            if (bounds.width <= 0) return;
-            const time = this.decimalToTime((event.clientX - bounds.x) / bounds.width);
-            this.setTooltipTitle(this.getSmallestSegment(time, this.segments, "normal"), tooltip);
+            this.setTooltipTitle(resolveHoveredSegment(event), tooltip);
+        };
+        const onMouseDownCapture = (event: MouseEvent) => {
+            if (!event.shiftKey || event.button !== 0 || !this.onQuickJump || !chrome.runtime?.id) return;
+            const segment = resolveHoveredSegment(event);
+            if (!segment) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            suppressNextShiftClick = true;
+            this.onQuickJump(segment);
+        };
+        const onClickCapture = (event: MouseEvent) => {
+            if (!event.shiftKey || event.button !== 0 || !this.onQuickJump || !chrome.runtime?.id) {
+                suppressNextShiftClick = false;
+                return;
+            }
+            if (suppressNextShiftClick) {
+                suppressNextShiftClick = false;
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                return;
+            }
+            const segment = resolveHoveredSegment(event);
+            if (!segment) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            this.onQuickJump(segment);
         };
         target.seekBar.addEventListener("mouseenter", enter);
         target.seekBar.addEventListener("mouseleave", leave);
         target.seekBar.addEventListener("mousemove", move);
+        target.seekBar.addEventListener("mousedown", onMouseDownCapture, true);
+        target.seekBar.addEventListener("click", onClickCapture, true);
         this.disposeTooltip = () => {
             target.seekBar.removeEventListener("mouseenter", enter);
             target.seekBar.removeEventListener("mouseleave", leave);
             target.seekBar.removeEventListener("mousemove", move);
+            target.seekBar.removeEventListener("mousedown", onMouseDownCapture, true);
+            target.seekBar.removeEventListener("click", onClickCapture, true);
         };
     }
 
-    private setTooltipTitle(segment: PreviewBarSegment, tooltip: HTMLElement): void {
-        if (segment) {
-            const name = shortCategoryName(segment.category);
-            tooltip.textContent = segment.unsubmitted ? chrome.i18n.getMessage("unsubmitted") + " " + name : name;
-            tooltip.style.removeProperty("display");
-        } else tooltip.style.display = "none";
+    private getMessage(key: string): string {
+        return typeof chrome !== "undefined" && typeof chrome.i18n?.getMessage === "function"
+            ? chrome.i18n.getMessage(key) || ""
+            : "";
+    }
+
+    private formatDuration(seconds: number): string {
+        const clamped = Math.max(0, seconds);
+        if (clamped < 60) {
+            return `${Math.round(clamped)}s`;
+        }
+        return getFormattedTime(clamped) ?? `${Math.round(clamped)}s`;
+    }
+
+    private setTooltipTitle(segment: PreviewBarSegment | null, tooltip: HTMLElement): void {
+        if (!segment) {
+            tooltip.style.display = "none";
+            tooltip.replaceChildren();
+            return;
+        }
+
+        const doc = tooltip.ownerDocument;
+        tooltip.replaceChildren();
+        tooltip.style.removeProperty("display");
+
+        const header = doc.createElement("div");
+        header.className = "sponsorTooltipHeader";
+
+        const categoryKey = (segment.unsubmitted ? "preview-" : "") + segment.category;
+        const barColor = Config.config?.barTypes?.[categoryKey]?.color;
+        const dot = doc.createElement("span");
+        dot.className = "sponsorTooltipDot";
+        if (barColor) dot.style.backgroundColor = barColor;
+        header.append(dot);
+
+        const name = shortCategoryName(segment.category);
+        const unsubmittedPrefix = segment.unsubmitted ? this.getMessage("unsubmitted") : "";
+        const categoryEl = doc.createElement("span");
+        categoryEl.className = "sponsorTooltipCategory";
+        categoryEl.textContent = unsubmittedPrefix ? `${unsubmittedPrefix} ${name}` : name;
+        header.append(categoryEl);
+
+        const [start, end] = segment.segment;
+        const isPoint = segment.actionType === ActionType.Poi || end === undefined || end <= start;
+        const startText = getFormattedTime(start);
+        if (startText !== null) {
+            const timeEl = doc.createElement("span");
+            timeEl.className = "sponsorTooltipTime";
+            if (isPoint) {
+                timeEl.textContent = startText;
+            } else {
+                const endText = getFormattedTime(end);
+                timeEl.textContent =
+                    endText !== null ? `${startText} - ${endText} (${this.formatDuration(end - start)})` : startText;
+            }
+            header.append(timeEl);
+        }
+
+        tooltip.append(header);
+
+        const trimmedDescription = typeof segment.description === "string" ? segment.description.trim() : "";
+        if (trimmedDescription) {
+            const descEl = doc.createElement("div");
+            descEl.className = "sponsorTooltipDescription";
+            descEl.textContent = trimmedDescription;
+            tooltip.append(descEl);
+        }
+
+        if (this.onQuickJump) {
+            const hintText = this.getMessage(isPoint ? "timelineHoverJumpPoi" : "timelineHoverJumpEnd");
+            if (hintText) {
+                const hintEl = doc.createElement("div");
+                hintEl.className = "sponsorTooltipHint";
+                hintEl.textContent = hintText;
+                tooltip.append(hintEl);
+            }
+        }
     }
 
     clear(): void {
@@ -253,50 +365,26 @@ class PreviewBar {
         return this.videoDuration * (showLarger ? 0.006 : 0.003);
     }
 
-    // Name parameter used for cache
-    private getSmallestSegment(
-        timeInSeconds: number,
-        segments: PreviewBarSegment[],
-        name?: string,
-    ): PreviewBarSegment | null {
-        const proposedIndex = name ? this.lastSmallestSegment[name]?.index : null;
-        const startSearchIndex =
-            proposedIndex && segments[proposedIndex] === this.lastSmallestSegment[name].segment ? proposedIndex : 0;
-        const direction =
-            startSearchIndex > 0 && timeInSeconds < this.lastSmallestSegment[name].segment.segment[0] ? -1 : 1;
+    private getSmallestSegment(timeInSeconds: number, segments: PreviewBarSegment[]): PreviewBarSegment | null {
+        let bestSegment: PreviewBarSegment | null = null;
+        let smallestLength = Infinity;
 
-        let segment: PreviewBarSegment | null = null;
-        let index = -1;
-        let currentSegmentLength = Infinity;
-
-        for (let i = startSearchIndex; i < segments.length && i >= 0; i += direction) {
+        for (let i = 0; i < segments.length; i++) {
             const seg = segments[i];
-            const segmentLength = seg.segment[1] - seg.segment[0];
+            const [rawStart, rawEnd] = seg.segment;
+            const endVal = rawEnd ?? rawStart;
+            const segmentLength = Math.max(0, endVal - rawStart);
             const minSize = this.getMinimumSize(seg.showLarger);
 
-            const startTime = segmentLength !== 0 ? seg.segment[0] : Math.floor(seg.segment[0]);
-            const endTime = segmentLength > minSize ? seg.segment[1] : Math.ceil(seg.segment[0] + minSize);
-            if (startTime <= timeInSeconds && endTime >= timeInSeconds) {
-                if (segmentLength < currentSegmentLength) {
-                    currentSegmentLength = segmentLength;
-                    segment = seg;
-                    index = i;
-                }
-            }
-
-            if (direction === 1 && seg.segment[0] > timeInSeconds) {
-                break;
+            const startTime = segmentLength !== 0 ? rawStart : Math.floor(rawStart);
+            const endTime = segmentLength > minSize ? endVal : Math.ceil(rawStart + minSize);
+            if (startTime <= timeInSeconds && endTime >= timeInSeconds && segmentLength < smallestLength) {
+                smallestLength = segmentLength;
+                bestSegment = seg;
             }
         }
 
-        if (segment) {
-            this.lastSmallestSegment[name] = {
-                index: index,
-                segment: segment,
-            };
-        }
-
-        return segment;
+        return bestSegment;
     }
 
     private getChapterChevron(): HTMLElement {

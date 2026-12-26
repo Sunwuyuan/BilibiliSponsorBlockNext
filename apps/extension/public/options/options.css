@@ -1397,3 +1397,33 @@ input[type="number"] {
 		align-items: stretch;
 	}
 }
+
+.bsb-whitelist-grid, .webdav-form {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+	gap: 12px;
+}
+.bsb-whitelist-grid {
+	margin: 12px 0 0;
+	padding: 0;
+	max-height: 340px;
+	overflow-y: auto;
+}
+.bsb-whitelist-grid li {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 10px 12px;
+	border: 1px solid var(--border-color);
+	border-radius: 6px;
+}
+.bsb-whitelist-grid a { overflow-wrap: anywhere; }
+.bsb-whitelist-grid small { display: block; color: var(--description); }
+.webdav-field { display: grid; gap: 6px; min-width: 0; }
+.webdav-field .option-text-box { width: 100%; min-width: 0; box-sizing: border-box; }
+.webdav-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.webdav-backup-section .bsb-card-body > :not(:first-child) { margin-top: 12px; }
+.webdav-restore-preview { border-top: 1px solid var(--border-color); padding-top: 14px; }
+.webdav-restore-summary { margin: 12px 0; white-space: pre-line; }
+.webdav-status[data-state="error"], .webdav-insecure-warning, .webdav-restore-userid { color: var(--danger); }

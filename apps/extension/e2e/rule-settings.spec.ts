@@ -420,7 +420,7 @@ test("whitelist remains editable and shortcuts stay on the original keyboard pag
     const manager = panel.locator('[data-type="react-WhitelistManagerComponent"]');
     await expect(manager).toContainText("Migration Channel");
     page.once("dialog", (dialog) => dialog.accept());
-    await manager.getByRole("row").filter({ hasText: "Migration Channel" }).locator(".option-button").click();
+    await manager.getByRole("listitem").filter({ hasText: "Migration Channel" }).locator(".option-button").click();
     await expect.poll(() => readSyncStorage(extensionServiceWorker, "whitelistedChannels")).toEqual([]);
     for (const key of ["skipKeybind", "skipToHighlightKeybind", "closeSkipNoticeKeybind"]) {
         await expect(page.locator(`${rules} [data-sync="${key}"]`)).toHaveCount(0);

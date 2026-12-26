@@ -1,3 +1,5 @@
+import { setupWebDavBackup } from "./options/webdavBackup";
+import { omitCloudBackupSecrets, WEBDAV_SETTINGS_STORAGE_KEY } from "./backup/webdav";
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 
@@ -155,6 +157,9 @@ async function init() {
         const option = optionsElements[i].getAttribute("data-sync");
 
         switch (optionsElements[i].getAttribute("data-type")) {
+            case "webdav-backup":
+                setupWebDavBackup(optionsElements[i] as HTMLElement);
+                break;
             case "toggle": {
                 const optionResult = Config.config[option];
 
@@ -525,7 +530,7 @@ function activatePrivateTextChange(element: HTMLElement) {
     if (option === "*") {
         result =
             optionType === "local"
-                ? JSON.stringify(Config.cachedLocalStorage, null, 2)
+                ? JSON.stringify(omitCloudBackupSecrets({ ...Config.cachedLocalStorage }), null, 2)
                 : JSON.stringify(Config.cachedSyncConfig, null, 2);
     }
 
@@ -549,6 +554,7 @@ async function setTextOption(option: string, element: HTMLElement, value: string
                 try {
                     const newConfig = JSON.parse(value);
                     for (const key in newConfig) {
+                        if (key === WEBDAV_SETTINGS_STORAGE_KEY) continue;
                         if (optionType === "local") {
                             Config.local[key] = newConfig[key];
                         } else {
@@ -575,7 +581,9 @@ function downloadConfig(element: Element) {
 
     const file = document.createElement("a");
     const jsonData = JSON.parse(
-        JSON.stringify(optionType === "local" ? Config.cachedLocalStorage : Config.cachedSyncConfig),
+        JSON.stringify(
+            optionType === "local" ? omitCloudBackupSecrets({ ...Config.cachedLocalStorage }) : Config.cachedSyncConfig,
+        ),
     );
     const dateTimeString = new Date().toJSON().replace("T", "_").replace(/:/g, ".").replace(/.\d+Z/g, "");
     file.setAttribute("href", `data:text/json;charset=utf-8,${encodeURIComponent(JSON.stringify(jsonData, null, 2))}`);

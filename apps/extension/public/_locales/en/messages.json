@@ -107,13 +107,13 @@
         "message": "片段"
     },
     "upvoteButtonInfo": {
-        "message": "给这个片段点赞"
+        "message": "Confirm this segment is accurate"
     },
     "reportButtonTitle": {
         "message": "反馈"
     },
     "reportButtonInfo": {
-        "message": "反馈此片段错误。"
+        "message": "Report this segment as incorrect."
     },
     "Dismiss": {
         "message": "忽略"
@@ -1059,7 +1059,7 @@
         "message": "点击弹幕跳转到对应时间"
     },
     "danmakuSkip": {
-        "message": "匹配弹幕时间显示空降提示"
+        "message": "Mark danmaku jump times on the timeline"
     },
     "autoSkipDanmakuSkip": {
         "message": "匹配成功后自动跳过"
@@ -1316,13 +1316,13 @@
         "message": "全部细节"
     },
     "CopyDownvoteButtonInfo": {
-        "message": "差评并创建本地副本供您再次提交"
+        "message": "Mark this segment as inaccurate and create a local copy for resubmission"
     },
     "OpenCategoryWikiPage": {
         "message": "打开此类别的百科页面。"
     },
     "CopyAndDownvote": {
-        "message": "复制并差评"
+        "message": "Copy and Report"
     },
     "ContinueVoting": {
         "message": "继续投票"
@@ -2814,5 +2814,222 @@
     },
     "dynamicSponsorRegexRuleReset": {
         "message": "重置"
+    },
+    "setNextSegmentKeybind": {
+        "message": "Jump to Next Marked Segment"
+    },
+    "setPreviousSegmentKeybind": {
+        "message": "Jump to Previous Marked Segment"
+    },
+    "timelineHoverJumpEnd": {
+        "message": "Shift+Click to skip to end"
+    },
+    "timelineHoverJumpPoi": {
+        "message": "Shift+Click to jump here"
+    },
+    "segmentAccurate": {
+        "message": "Accurate"
+    },
+    "segmentInaccurate": {
+        "message": "Inaccurate"
+    },
+    "webdavBackupTitle": {
+        "message": "WebDAV Cloud Backup"
+    },
+    "webdavBackupDescription": {
+        "message": "Back up settings, allowlist, drafts and sounds. WebDAV passwords and signing keys stay on this device. Keeps the last 10 copies."
+    },
+    "webdavAutoBackup": {
+        "message": "Automatic backup"
+    },
+    "webdavAutoBackupOff": {
+        "message": "Off"
+    },
+    "webdavAutoBackupOnChange": {
+        "message": "After settings change"
+    },
+    "webdavAutoBackupDaily": {
+        "message": "Once a day"
+    },
+    "webdavAutoBackupDescription": {
+        "message": "Uploads a backup in the background with the saved connection. \"After settings change\" waits until 5 minutes after the last edit; skip statistics alone never trigger it. Off by default."
+    },
+    "webdavAutoBackupFailed": {
+        "message": "Last automatic backup failed ($TIME$): $ERROR$",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            },
+            "error": {
+                "content": "$2"
+            }
+        }
+    },
+    "webdavRestoreVersion": {
+        "message": "Backup version"
+    },
+    "webdavVersionLatest": {
+        "message": "Latest backup"
+    },
+    "webdavServerUrl": {
+        "message": "Server URL"
+    },
+    "webdavDirectory": {
+        "message": "Backup Folder"
+    },
+    "webdavUsername": {
+        "message": "Username"
+    },
+    "webdavPassword": {
+        "message": "Password / App Password"
+    },
+    "webdavInsecureWarning": {
+        "message": "Warning: Non-localhost HTTP sends your WebDAV credentials and settings in plaintext. Use HTTPS whenever possible."
+    },
+    "webdavIncludeUserID": {
+        "message": "Include private User ID in backup"
+    },
+    "webdavIncludeUserIDDescription": {
+        "message": "Legacy accounts only. This saves the private ID in plain text in the backup."
+    },
+    "webdavSaveAndTest": {
+        "message": "Save & Test"
+    },
+    "webdavBackupNow": {
+        "message": "Back Up Now"
+    },
+    "webdavRestore": {
+        "message": "Check / Restore"
+    },
+    "webdavClear": {
+        "message": "Clear Config"
+    },
+    "webdavRestoreIncludesUserID": {
+        "message": "This backup includes a private User ID and will replace your current User ID when restored."
+    },
+    "webdavRestoreConfirm": {
+        "message": "Apply Backup & Reload"
+    },
+    "webdavRestoreCancel": {
+        "message": "Cancel"
+    },
+    "webdavErrorFormat": {
+        "message": "Backup file format is invalid or created by a newer version."
+    },
+    "webdavErrorInvalidUrl": {
+        "message": "Invalid WebDAV server URL (must start with https:// or http:// without embedded credentials)."
+    },
+    "webdavErrorAuth": {
+        "message": "WebDAV authentication failed (401/403). Check your username and app password."
+    },
+    "webdavErrorNotFound": {
+        "message": "Backup file (latest.json) not found in the configured folder."
+    },
+    "webdavErrorTimeout": {
+        "message": "WebDAV request timed out."
+    },
+    "webdavErrorNetwork": {
+        "message": "Could not reach the WebDAV server. Check the URL, network connection, or server CORS settings."
+    },
+    "webdavErrorHttp": {
+        "message": "WebDAV server returned HTTP $STATUS$.",
+        "placeholders": {
+            "status": {
+                "content": "$1"
+            }
+        }
+    },
+    "webdavErrorPermission": {
+        "message": "Host permission for the WebDAV server was not granted."
+    },
+    "webdavStatusNotConfigured": {
+        "message": "WebDAV not configured yet."
+    },
+    "webdavStatusConfigured": {
+        "message": "WebDAV configured (no cloud backup uploaded yet)."
+    },
+    "webdavStatusUnsaved": {
+        "message": "Connection fields changed — click \"Save & Test\" before backing up or restoring."
+    },
+    "webdavStatusLastBackup": {
+        "message": "Last WebDAV backup: $TIME$",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            }
+        }
+    },
+    "webdavStatusTesting": {
+        "message": "Testing WebDAV connection..."
+    },
+    "webdavStatusConnected": {
+        "message": "Connection succeeded and WebDAV settings saved."
+    },
+    "webdavStatusBackingUp": {
+        "message": "Uploading backup to WebDAV..."
+    },
+    "webdavStatusBackedUp": {
+        "message": "Backup uploaded ($TIME$).",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            }
+        }
+    },
+    "webdavStatusRestoring": {
+        "message": "Fetching latest backup from WebDAV..."
+    },
+    "webdavRestoreSummary": {
+        "message": "Cloud backup from $TIME$ (v$VERSION$): $SYNC_COUNT$ synced settings, $LOCAL_COUNT$ local data items. Applying will overwrite your current settings.",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            },
+            "version": {
+                "content": "$2"
+            },
+            "sync_count": {
+                "content": "$3"
+            },
+            "local_count": {
+                "content": "$4"
+            }
+        }
+    },
+    "webdavRestored": {
+        "message": "Backup applied, reloading page..."
+    },
+    "webdavClearConfirm": {
+        "message": "Clear saved WebDAV server URL and credentials on this device? (Cloud files will not be deleted.)"
+    },
+    "whitelistSearch": {
+        "message": "Search by name or UID"
+    },
+    "whitelistNoResults": {
+        "message": "No matching channels"
+    },
+    "category_danmaku": {
+        "message": "Danmaku match"
+    },
+    "danmakuIncorrect": {
+        "message": "Wrong match"
+    },
+    "danmakuIgnoreHint": {
+        "message": "Remove this mark and ignore this comment for this video"
+    },
+    "danmakuJump": {
+        "message": "Skip"
+    },
+    "danmakuUndo": {
+        "message": "Undo skip"
+    },
+    "danmakuShowMatch": {
+        "message": "Show matched comments and feedback controls (always shown for automatic skips)"
+    },
+    "danmakuReview": {
+        "message": "Check start and end times"
+    },
+    "danmakuConfirmEdit": {
+        "message": "Confirm and edit draft"
     }
 }

@@ -160,6 +160,8 @@ interface SBConfig {
 
     skipKeybind: Keybind;
     skipToHighlightKeybind: Keybind;
+    nextSegmentKeybind: Keybind;
+    previousSegmentKeybind: Keybind;
     startSponsorKeybind: Keybind;
     submitKeybind: Keybind;
     actuallySubmitKeybind: Keybind;
@@ -279,6 +281,13 @@ class ConfigClass extends ProtoConfig<SBConfig, SBStorage> {
 function migrateOldSyncFormats(config: SBConfig, initialSyncKeys: ReadonlySet<string>) {
     migrateSkipRulesRollout(config, initialSyncKeys);
     migrateCategorySelections(config, CompileConfig.categoryList as Category[]);
+    for (const key of ["previousSegmentKeybind", "nextSegmentKeybind"]) {
+        if (
+            !initialSyncKeys.has(key) &&
+            [...initialSyncKeys].some((k) => k.endsWith("Keybind") && keybindEquals(config[k], config[key]))
+        )
+            config[key] = null;
+    }
     // Unbind key if it matches a previous one set by the user (should be ordered oldest to newest)
     const keybinds = ["skipKeybind", "startSponsorKeybind", "submitKeybind"];
     for (let i = keybinds.length - 1; i >= 0; i--) {
@@ -447,7 +456,7 @@ const syncDefaults = {
     enableClickableTimeDanmaku: false,
     enableDanmakuSkip: false,
     enableAutoSkipDanmakuSkip: false,
-    enableMenuDanmakuSkip: false,
+    enableMenuDanmakuSkip: true,
     danmakuOffsetMatchingRegexPattern: "(?:^|(右|右滑|按|右下|右向|右方向|→|⇒|⇢|⇨|⮕|🡆|🠺|🠾|🢒|👉))(\\d+)(下|次)?",
     checkTimeDanmakuSkip: true,
 
@@ -537,6 +546,8 @@ const syncDefaults = {
      */
     skipKeybind: { key: "Enter" },
     skipToHighlightKeybind: { key: "Enter", ctrl: true },
+    nextSegmentKeybind: { key: "]", alt: true },
+    previousSegmentKeybind: { key: "[", alt: true },
     startSponsorKeybind: { key: ";" },
     submitKeybind: { key: "'" },
     actuallySubmitKeybind: { key: "'", ctrl: true },
@@ -605,6 +616,7 @@ const syncDefaults = {
             color: "#ffffff",
             opacity: "0.7",
         },
+        danmaku: { color: "#57c4db", opacity: "0.7" },
         sponsor: {
             color: "#00d400",
             opacity: "0.7",

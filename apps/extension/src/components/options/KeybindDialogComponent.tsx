@@ -201,6 +201,9 @@ class KeybindDialogComponent extends React.Component<KeybindDialogProps, Keybind
 
         if (
             (this.props.option !== "skipKeybind" && this.equals(Config.config["skipKeybind"])) ||
+            (this.props.option !== "skipToHighlightKeybind" && this.equals(Config.config["skipToHighlightKeybind"])) ||
+            (this.props.option !== "nextSegmentKeybind" && this.equals(Config.config["nextSegmentKeybind"])) ||
+            (this.props.option !== "previousSegmentKeybind" && this.equals(Config.config["previousSegmentKeybind"])) ||
             (this.props.option !== "submitKeybind" && this.equals(Config.config["submitKeybind"])) ||
             (this.props.option !== "actuallySubmitKeybind" && this.equals(Config.config["actuallySubmitKeybind"])) ||
             (this.props.option !== "previewKeybind" && this.equals(Config.config["previewKeybind"])) ||

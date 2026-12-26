@@ -107,7 +107,7 @@
         "message": "片段"
     },
     "upvoteButtonInfo": {
-        "message": "给这个片段点赞"
+        "message": "确认此片段标记准确"
     },
     "reportButtonTitle": {
         "message": "反馈"
@@ -1059,7 +1059,7 @@
         "message": "点击弹幕跳转到对应时间"
     },
     "danmakuSkip": {
-        "message": "匹配弹幕时间显示空降提示"
+        "message": "在进度条标记弹幕中的跳转时间"
     },
     "autoSkipDanmakuSkip": {
         "message": "匹配成功后自动跳过"
@@ -1316,13 +1316,13 @@
         "message": "全部细节"
     },
     "CopyDownvoteButtonInfo": {
-        "message": "差评并创建本地副本供您再次提交"
+        "message": "标记此片段有误并创建本地副本供您再次提交"
     },
     "OpenCategoryWikiPage": {
         "message": "打开此类别的百科页面。"
     },
     "CopyAndDownvote": {
-        "message": "复制并差评"
+        "message": "复制并标记有误"
     },
     "ContinueVoting": {
         "message": "继续投票"
@@ -2814,5 +2814,222 @@
     },
     "dynamicSponsorRegexRuleReset": {
         "message": "重置"
+    },
+    "setNextSegmentKeybind": {
+        "message": "跳转到下一个标记片段"
+    },
+    "setPreviousSegmentKeybind": {
+        "message": "跳转到上一个标记片段"
+    },
+    "timelineHoverJumpEnd": {
+        "message": "Shift+点击跳至片段结尾"
+    },
+    "timelineHoverJumpPoi": {
+        "message": "Shift+点击空降此处"
+    },
+    "segmentAccurate": {
+        "message": "准确"
+    },
+    "segmentInaccurate": {
+        "message": "有误"
+    },
+    "webdavBackupTitle": {
+        "message": "WebDAV 云端备份"
+    },
+    "webdavBackupDescription": {
+        "message": "备份设置、白名单、草稿和提示音。WebDAV 密码和签名私钥只保存在本机。云端保留最近 10 份。"
+    },
+    "webdavAutoBackup": {
+        "message": "自动备份"
+    },
+    "webdavAutoBackupOff": {
+        "message": "关闭"
+    },
+    "webdavAutoBackupOnChange": {
+        "message": "设置变更后"
+    },
+    "webdavAutoBackupDaily": {
+        "message": "每日一次"
+    },
+    "webdavAutoBackupDescription": {
+        "message": "使用已保存的连接在后台上传备份。“设置变更后”会在最后一次修改 5 分钟后进行；仅跳过统计变化不会触发。默认关闭。"
+    },
+    "webdavAutoBackupFailed": {
+        "message": "上次自动备份失败（$TIME$）：$ERROR$",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            },
+            "error": {
+                "content": "$2"
+            }
+        }
+    },
+    "webdavRestoreVersion": {
+        "message": "备份版本"
+    },
+    "webdavVersionLatest": {
+        "message": "最新备份"
+    },
+    "webdavServerUrl": {
+        "message": "服务器地址"
+    },
+    "webdavDirectory": {
+        "message": "备份目录"
+    },
+    "webdavUsername": {
+        "message": "用户名"
+    },
+    "webdavPassword": {
+        "message": "密码 / 应用专用密码"
+    },
+    "webdavInsecureWarning": {
+        "message": "警告：当前使用非本机 HTTP 地址，凭据和设置将以明文传输，建议尽量使用 HTTPS。"
+    },
+    "webdavIncludeUserID": {
+        "message": "在备份中包含私人用户 ID（User ID）"
+    },
+    "webdavIncludeUserIDDescription": {
+        "message": "仅适用于旧账户。勾选后，备份文件会明文保存私人 ID。"
+    },
+    "webdavSaveAndTest": {
+        "message": "保存并测试连接"
+    },
+    "webdavBackupNow": {
+        "message": "立即备份"
+    },
+    "webdavRestore": {
+        "message": "读取/恢复备份"
+    },
+    "webdavClear": {
+        "message": "清除配置"
+    },
+    "webdavRestoreIncludesUserID": {
+        "message": "该备份包含私人用户 ID，确认恢复后将替换当前的 User ID。"
+    },
+    "webdavRestoreConfirm": {
+        "message": "确认覆盖并重载"
+    },
+    "webdavRestoreCancel": {
+        "message": "取消"
+    },
+    "webdavErrorFormat": {
+        "message": "备份文件格式无效，或由更高版本的扩展创建。"
+    },
+    "webdavErrorInvalidUrl": {
+        "message": "WebDAV 地址无效（须以 https:// 或 http:// 开头，且不能在 URL 中直接内嵌用户名密码）。"
+    },
+    "webdavErrorAuth": {
+        "message": "WebDAV 认证失败（401/403），请检查用户名或应用专用密码。"
+    },
+    "webdavErrorNotFound": {
+        "message": "在当前备份目录中未找到 latest.json。"
+    },
+    "webdavErrorTimeout": {
+        "message": "WebDAV 请求超时。"
+    },
+    "webdavErrorNetwork": {
+        "message": "无法连接 WebDAV 服务器，请检查地址、网络或服务端 CORS 配置。"
+    },
+    "webdavErrorHttp": {
+        "message": "WebDAV 服务器返回 HTTP 错误：$STATUS$。",
+        "placeholders": {
+            "status": {
+                "content": "$1"
+            }
+        }
+    },
+    "webdavErrorPermission": {
+        "message": "未授予访问该 WebDAV 服务器域名的浏览器权限。"
+    },
+    "webdavStatusNotConfigured": {
+        "message": "尚未配置 WebDAV 云端备份。"
+    },
+    "webdavStatusConfigured": {
+        "message": "已配置 WebDAV（尚未执行过云端备份）。"
+    },
+    "webdavStatusUnsaved": {
+        "message": "连接参数已修改，请先点击“保存并测试连接”。"
+    },
+    "webdavStatusLastBackup": {
+        "message": "上次 WebDAV 备份：$TIME$",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            }
+        }
+    },
+    "webdavStatusTesting": {
+        "message": "正在测试 WebDAV 连接..."
+    },
+    "webdavStatusConnected": {
+        "message": "连接成功，已保存 WebDAV 配置。"
+    },
+    "webdavStatusBackingUp": {
+        "message": "正在上传备份到 WebDAV..."
+    },
+    "webdavStatusBackedUp": {
+        "message": "备份已上传（$TIME$）。",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            }
+        }
+    },
+    "webdavStatusRestoring": {
+        "message": "正在从 WebDAV 读取最新备份..."
+    },
+    "webdavRestoreSummary": {
+        "message": "云端备份时间：$TIME$（扩展版本 v$VERSION$），包含 $SYNC_COUNT$ 项同步设置与 $LOCAL_COUNT$ 项本地数据。确认应用将覆盖当前设置。",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            },
+            "version": {
+                "content": "$2"
+            },
+            "sync_count": {
+                "content": "$3"
+            },
+            "local_count": {
+                "content": "$4"
+            }
+        }
+    },
+    "webdavRestored": {
+        "message": "备份已应用，正在刷新页面..."
+    },
+    "webdavClearConfirm": {
+        "message": "确认清除本机保存的 WebDAV 地址与凭据？（云端已备份的文件不会被删除。）"
+    },
+    "whitelistSearch": {
+        "message": "搜索 UP 主或 UID"
+    },
+    "whitelistNoResults": {
+        "message": "没有匹配的 UP 主"
+    },
+    "category_danmaku": {
+        "message": "弹幕匹配"
+    },
+    "danmakuIncorrect": {
+        "message": "误匹配"
+    },
+    "danmakuIgnoreHint": {
+        "message": "移除标记，本视频内忽略这条弹幕"
+    },
+    "danmakuJump": {
+        "message": "跳过"
+    },
+    "danmakuUndo": {
+        "message": "撤销跳过"
+    },
+    "danmakuShowMatch": {
+        "message": "显示弹幕原文和误匹配反馈按钮（自动跳过时始终显示）"
+    },
+    "danmakuReview": {
+        "message": "核对起止时间"
+    },
+    "danmakuConfirmEdit": {
+        "message": "确认并编辑草稿"
     }
 }

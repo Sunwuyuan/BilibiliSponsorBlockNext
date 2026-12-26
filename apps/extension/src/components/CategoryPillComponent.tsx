@@ -69,11 +69,11 @@ class CategoryPillComponent extends React.Component<CategoryPillProps, CategoryP
                                 <span>{chrome.i18n.getMessage("requestVote")}</span>
                                 <div
                                     className="voteButton"
-                                    title={chrome.i18n.getMessage("upvote")}
+                                    title={chrome.i18n.getMessage("upvoteButtonInfo")}
                                     onClick={(e) => this.vote(e, 1)}
                                 >
                                     <ThumbsUpSvg fill={Config.config.colorPalette.white} width="16" height="16" />
-                                    <span>{chrome.i18n.getMessage("upvote")}</span>
+                                    <span>{chrome.i18n.getMessage("segmentAccurate")}</span>
                                 </div>
                                 <div
                                     className="voteButton"
@@ -85,7 +85,7 @@ class CategoryPillComponent extends React.Component<CategoryPillProps, CategoryP
                                         width="16"
                                         height="16"
                                     />
-                                    <span>{chrome.i18n.getMessage("downvote")}</span>
+                                    <span>{chrome.i18n.getMessage("segmentInaccurate")}</span>
                                 </div>
                             </div>
                         </>,

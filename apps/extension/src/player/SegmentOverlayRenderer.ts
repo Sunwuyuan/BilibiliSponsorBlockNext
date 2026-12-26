@@ -1,5 +1,5 @@
 import Config from "../config";
-import { ActionType, Category, SponsorSourceType } from "../types";
+import { ActionType, Category, SegmentUUID, SponsorSourceType } from "../types";
 import type { TimelineTarget } from "./TimelineAdapter";
 
 export interface TimelineSegment {
@@ -10,6 +10,8 @@ export interface TimelineSegment {
     showLarger: boolean;
     source: SponsorSourceType;
     selectedSegment?: boolean;
+    UUID?: SegmentUUID;
+    description?: string;
 }
 
 export function clipTimelineSegments(segments: TimelineSegment[], duration: number): TimelineSegment[] {

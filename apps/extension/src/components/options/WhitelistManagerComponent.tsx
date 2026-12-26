@@ -41,7 +41,7 @@ class WhitelistManagerComponent extends React.Component<WhitelistManagerProps, W
                         </Button>
                     )}
                 </div>
-                <WhitelistListComponent />
+                <WhitelistListComponent onChange={() => this.forceUpdate()} />
             </OptionsThemeProvider>
         );
     }

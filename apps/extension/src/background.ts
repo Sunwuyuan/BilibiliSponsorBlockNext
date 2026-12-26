@@ -1,3 +1,5 @@
+import { backupSettings } from "./backup/snapshot";
+import { setupWebDavAutoBackup } from "./backup/webdavAutoBackup";
 import { isCommunityStats } from "./contributions/communityModel";
 import { contributionValidator } from "./contributions/model";
 import "content-scripts-register-polyfill";
@@ -28,6 +30,12 @@ const contentScriptRegistrations = {};
 
 setupBackgroundRequestProxy();
 setupTabUpdates(Config);
+if (chrome.alarms)
+    setupWebDavAutoBackup({
+        ready: Config.ready,
+        sync: () => backupSettings(Config.syncDefaults, Config.cachedSyncConfig),
+        local: () => ({ ...Config.cachedLocalStorage }),
+    });
 
 function checkAccount() {
     void serverRouter

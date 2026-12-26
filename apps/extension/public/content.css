@@ -103,11 +103,57 @@
 
 #sponsorTooltip.sponsorCategoryTooltip {
 	position: relative;
-	display: block;
-	text-align: center;
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	width: max-content;
+	max-width: 280px;
+	height: auto;
+	min-height: 20px;
+	padding: 5px 9px;
+	border-radius: 6px;
+	background: rgba(20, 20, 24, 0.92);
+	color: #fff;
+	font-size: 12px;
+	line-height: 1.4;
+	text-align: left;
+	pointer-events: none;
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
 
-	height: 20px;
-	border-radius: 0;
+#sponsorTooltip .sponsorTooltipHeader {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	white-space: nowrap;
+}
+
+#sponsorTooltip .sponsorTooltipDot {
+	flex: 0 0 auto;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background-color: #00d400;
+}
+
+#sponsorTooltip .sponsorTooltipCategory {
+	font-weight: 600;
+	color: #fff;
+}
+
+#sponsorTooltip .sponsorTooltipTime {
+	color: rgba(255, 255, 255, 0.78);
+	font-variant-numeric: tabular-nums;
+}
+
+#sponsorTooltip .sponsorTooltipDescription {
+	color: rgba(255, 255, 255, 0.88);
+	word-break: break-word;
+}
+
+#sponsorTooltip .sponsorTooltipHint {
+	font-size: 11px;
+	color: rgba(255, 255, 255, 0.62);
 }
 
 .playerButtonImage {
@@ -1453,3 +1499,24 @@ input::-webkit-inner-spin-button {
 	text-align: center;
 	pointer-events: none;
 }
+
+.bsb-danmaku-match {
+	position: absolute;
+	right: 12px;
+	z-index: 100;
+	max-width: min(340px, 90%);
+	padding: 10px 12px;
+	border-radius: 5px;
+	background: rgba(20, 20, 24, .92);
+	color: white;
+	font: 14px/1.5 sans-serif;
+	overflow-wrap: anywhere;
+}
+.bsb-danmaku-match button {
+	background: none;
+	border: none;
+	padding: 6px 12px 0 0;
+	color: inherit;
+	cursor: pointer;
+}
+.bsb-danmaku-match button:hover { text-decoration: underline; }

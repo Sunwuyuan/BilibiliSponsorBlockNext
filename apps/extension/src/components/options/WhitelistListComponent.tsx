@@ -1,15 +1,19 @@
-import { Button, Empty, Typography } from "antd";
+import { Button, Empty, Input, Typography } from "antd";
 import * as React from "react";
 import Config from "../../config";
 
-export interface WhitelistListProps {}
+export interface WhitelistListProps {
+    onChange: () => void;
+}
 
-export interface WhitelistListState {}
+export interface WhitelistListState {
+    query: string;
+}
 
 class WhitelistListComponent extends React.Component<WhitelistListProps, WhitelistListState> {
     constructor(props: WhitelistListProps) {
         super(props);
-        this.state = {};
+        this.state = { query: "" };
     }
 
     render(): React.ReactElement {
@@ -26,46 +30,49 @@ class WhitelistListComponent extends React.Component<WhitelistListProps, Whiteli
             );
         }
 
+        const query = this.state.query.trim().toLowerCase();
+        const matches = whitelistedChannels.filter(
+            ({ name, id }) => String(id).includes(query) || name?.toLowerCase().includes(query),
+        );
         return (
-            <div className="bsb-table-scroll" style={{ maxHeight: 320, overflowY: "auto", marginTop: 12 }}>
-                <table className="categoryChooserTable bsb-clean-table">
-                    <thead>
-                        <tr className="categoryTableElement categoryTableHeader">
-                            <th>{chrome.i18n.getMessage("whitelistUploaderName")}</th>
-                            <th>{chrome.i18n.getMessage("whitelistUploaderId")}</th>
-                            <th style={{ width: 96 }}>{chrome.i18n.getMessage("whitelistActions")}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {whitelistedChannels.map((channel) => (
-                            <tr key={channel.id} className="categoryTableElement">
-                                <td>
-                                    <Typography.Link
-                                        href={`https://space.bilibili.com/${channel.id}`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                    >
-                                        {channel.name}
-                                    </Typography.Link>
-                                </td>
-                                <td>
-                                    <Typography.Text code>{channel.id}</Typography.Text>
-                                </td>
-                                <td>
-                                    <Button
-                                        size="small"
-                                        danger
-                                        className="option-button"
-                                        onClick={() => this.removeChannel(channel.id)}
-                                    >
-                                        {chrome.i18n.getMessage("whitelistRemove")}
-                                    </Button>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+            <>
+                <Input
+                    type="search"
+                    allowClear
+                    placeholder={chrome.i18n.getMessage("whitelistSearch")}
+                    aria-label={chrome.i18n.getMessage("whitelistSearch")}
+                    value={this.state.query}
+                    onChange={(event) => this.setState({ query: event.target.value })}
+                />
+                {matches.length === 0 && (
+                    <Empty
+                        image={Empty.PRESENTED_IMAGE_SIMPLE}
+                        description={chrome.i18n.getMessage("whitelistNoResults")}
+                    />
+                )}
+                <ul className="bsb-whitelist-grid">
+                    {matches.map(({ id, name }) => (
+                        <li key={id}>
+                            <Typography.Link
+                                href={`https://space.bilibili.com/${id}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                {name || id}
+                                <small>UID {id}</small>
+                            </Typography.Link>
+                            <Button
+                                size="small"
+                                danger
+                                className="option-button"
+                                onClick={() => this.removeChannel(id)}
+                            >
+                                {chrome.i18n.getMessage("whitelistRemove")}
+                            </Button>
+                        </li>
+                    ))}
+                </ul>
+            </>
         );
     }
 
@@ -78,7 +85,7 @@ class WhitelistListComponent extends React.Component<WhitelistListProps, Whiteli
         whitelistedChannels = whitelistedChannels.filter((ch) => ch.id !== channelId);
         Config.config.whitelistedChannels = whitelistedChannels;
 
-        this.forceUpdate();
+        this.props.onChange();
     }
 }
 
