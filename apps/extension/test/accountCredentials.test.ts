@@ -1,6 +1,11 @@
 import { createHash, webcrypto } from "crypto";
 import Config from "../src/config";
-import { migrateLegacyAccount, restoreCredentials, verifyCurrentAccount } from "../src/requests/accountCredentials";
+import {
+    importWebAccount,
+    migrateLegacyAccount,
+    restoreCredentials,
+    verifyCurrentAccount,
+} from "../src/requests/accountCredentials";
 import { importSeed, legacySeed, storedSigner } from "../src/requests/accountKey";
 
 jest.mock("../src/config", () => ({ __esModule: true, default: { config: {}, local: {}, ready: Promise.resolve() } }));
@@ -45,6 +50,26 @@ beforeEach(() => {
     Config.config.userID = id;
     Config.local.legacyAccountSelected = false;
     Config.local.signingAccount = { key, user, server: "https://old.example" };
+});
+
+test("web import checks the confirmed key and refuses a concurrent account switch", async () => {
+    await expect(importWebAccount(seed, unbound, key, user)).rejects.toThrow("公钥");
+    await expect(importWebAccount(seed, key, unbound, user)).rejects.toThrow("切换");
+    expect(request).not.toHaveBeenCalled();
+    request.mockImplementationOnce(async () => {
+        Config.local.signingAccount = null;
+        return reply(user);
+    });
+    await expect(importWebAccount(seed, key, key, user)).rejects.toThrow("切换");
+    expect(Config.local.signingAccount).toBeNull();
+});
+
+test("web import requires the same migrated identity and never sends the legacy ID", async () => {
+    await expect(importWebAccount(seed, key, key, user)).rejects.toThrow("身份");
+    request.mockResolvedValueOnce(reply(user));
+    await importWebAccount(seed, key, key, user);
+    expect(Config.local.signingAccount).toMatchObject({ key, user, server });
+    expect(request.mock.calls.map(([, options]) => options.body)).toEqual(["{}", "{}"]);
 });
 
 test("switching servers reuses a federated binding by signature alone", async () => {

@@ -34,6 +34,59 @@ function queryBackground(message: Record<string, unknown>): Promise<unknown> {
     });
 }
 
+// One-use wrapping key keeps the seed out of window messages, page storage and URLs.
+let pendingImport: { key: CryptoKey; publicKey: string; previousKey: string; expires: number } | null = null;
+async function accountTransfer(action: string, data: Record<string, unknown>) {
+    if (window.top !== window || location.origin !== "https://bsb.wuyuan.dev")
+        return { ok: false, error: "请从官网导入账户" };
+    if (action === "prepareImport") {
+        const publicKey = data.publicKey;
+        if (!navigator.userActivation.isActive || typeof publicKey !== "string" || !/^[a-f0-9]{64}$/.test(publicKey))
+            return { ok: false, error: "请点击写入扩展按钮重试" };
+        pendingImport = null;
+        const previousKey = await new Promise<string>((resolve, reject) => {
+            chrome.storage.local.get("signingAccount", (stored) => {
+                if (chrome.runtime.lastError) return reject(Error("storage"));
+                resolve((stored.signingAccount as { key?: string })?.key || "");
+            });
+        });
+        const current = previousKey ? `当前扩展公钥：${previousKey}\n` : "";
+        if (
+            !window.confirm(
+                `将此账户保存到小电视空降助手扩展？\n${current}网页公钥：${publicKey}\n\n这会切换扩展用于提交和投票的账户。请先备份原账户。`,
+            )
+        )
+            return { ok: false, error: "已取消写入" };
+        const pair = await crypto.subtle.generateKey(
+            { name: "RSA-OAEP", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+            false,
+            ["encrypt", "decrypt"],
+        );
+        pendingImport = { key: pair.privateKey, publicKey, previousKey, expires: Date.now() + 15000 };
+        setTimeout(() => {
+            if (pendingImport?.key === pair.privateKey) pendingImport = null;
+        }, 15000);
+        return { ok: true, wrappingKey: await crypto.subtle.exportKey("jwk", pair.publicKey) };
+    }
+    const ticket = pendingImport;
+    pendingImport = null;
+    if (
+        !ticket ||
+        ticket.expires < Date.now() ||
+        !(data.ciphertext instanceof ArrayBuffer) ||
+        data.ciphertext.byteLength !== 256
+    )
+        return { ok: false, error: "请重新确认账户" };
+    const bytes = await crypto.subtle.decrypt({ name: "RSA-OAEP" }, ticket.key, data.ciphertext);
+    return queryBackground({
+        message: "webappImportAccount",
+        seed: new TextDecoder().decode(bytes),
+        publicKey: ticket.publicKey,
+        previousKey: ticket.previousKey,
+        user: data.user,
+    });
+}
+
 window.addEventListener("message", (event: MessageEvent) => {
     if (event.source !== window || event.origin !== window.location.origin) return;
     const data = event.data;
@@ -41,6 +94,13 @@ window.addEventListener("message", (event: MessageEvent) => {
 
     const id = typeof data.id === "string" ? data.id : "";
     const action = data.action;
+
+    if (action === "prepareImport" || action === "finishImport") {
+        void accountTransfer(action, data)
+            .catch(() => ({ ok: false, error: "账户传输失败，请重试" }))
+            .then((payload) => postToWebapp({ id, type: "response", payload }));
+        return;
+    }
 
     if (action === "ping") {
         postToWebapp({ id, type: "pong" });

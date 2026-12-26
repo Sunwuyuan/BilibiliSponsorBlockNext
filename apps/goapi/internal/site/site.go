@@ -27,6 +27,7 @@ type server struct {
 type handler func(http.ResponseWriter, *http.Request) error
 
 func Register(mux *http.ServeMux, db *sql.DB, postgres bool, config map[string]any) {
+	registerActivity(mux, db, postgres)
 	if os.Getenv("POSTGRES_DB") == "" || os.Getenv("POSTGRES_USER") == "" || os.Getenv("STATS_DATA_FILE") == "" {
 		return
 	}

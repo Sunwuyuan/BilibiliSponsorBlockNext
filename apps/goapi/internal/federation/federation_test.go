@@ -76,6 +76,15 @@ func TestAuthAndPermissions(t *testing.T) {
 	if w := request(h, "POST", path, obj{"userID": secret}, auth); w.Code != 401 {
 		t.Fatal("ambiguous principal")
 	}
+	path = "/api/myActivity?kind=votes&page=1"
+	activityAuth := signed(strings.Repeat("z", 22))
+	if w := request(h, "POST", path, obj{}, activityAuth); w.Body.String() != account(s.pub) {
+		t.Fatal(w.Code, w.Body)
+	}
+	if w := request(h, "POST", path, obj{}, activityAuth); w.Code != 401 {
+		t.Fatal("activity replay")
+	}
+	path = "/api/skipSegments/?a=1"
 	rule := obj{"user": account(s.pub), "allow": false, "action": "submit"}
 	if request(s, "POST", prefix+"/admin/permissions", rule, nil).Code != 403 {
 		t.Fatal("missing bearer accepted")

@@ -4,6 +4,7 @@ import { getEffectiveServers, getOfficialServers } from "../../config/serverPref
 import {
     accountServer,
     generateNewAccount,
+    importWebAccount,
     resolveSigningKeyForRequest,
     verifyCurrentAccount,
 } from "../accountCredentials";
@@ -46,9 +47,26 @@ export function isAllowedWebappOrigin(senderUrl?: string): boolean {
     return configured.has(origin);
 }
 
+function isAccountSite(url?: string): boolean {
+    return isAllowedWebappOrigin(url) && new URL(url).origin === STATIC_WEBAPP_ORIGIN;
+}
+
+export async function handleWebappImport(
+    sender: chrome.runtime.MessageSender,
+    request: { seed: string; publicKey: string; previousKey: string; user: string },
+) {
+    if (!sender.tab || sender.frameId !== 0 || !isAccountSite(sender.url) || !/^[a-f0-9]{64}$/.test(request.seed)) {
+        return { ok: false, error: "仅支持从官网导入账户" };
+    }
+    await importWebAccount(request.seed, request.publicKey, request.previousKey, request.user);
+    return { ok: true, publicKey: request.publicKey };
+}
+
 export interface WebappAuthStateResult {
     ok: boolean;
     connected?: boolean;
+    supportsAccountImport?: boolean;
+    supportsActivity?: boolean;
     authMode?: "ed25519" | "legacy";
     publicKey?: string;
     publicUserID?: string;
@@ -88,6 +106,8 @@ export async function handleWebappGetAuthState(
     return {
         ok: true,
         connected: Boolean(signingKey),
+        supportsAccountImport: isAccountSite(senderUrl),
+        supportsActivity: isAccountSite(senderUrl),
         authMode: signingKey ? "ed25519" : "legacy",
         publicKey: signingKey || "",
         publicUserID,
@@ -129,7 +149,14 @@ export async function handleWebappSignRequest(
     }
 
     const path = typeof req?.path === "string" ? req.path.trim() : "";
-    if (!ALLOWED_WEBAPP_SIGN_PATH.test(path)) {
+    const activity = /^\/api\/myActivity\?kind=(submissions|votes|categories|ports|portVotes)&page=[1-9]\d{0,5}$/.test(
+        path,
+    );
+    if (
+        activity
+            ? !isAccountSite(senderUrl) || rawTarget !== STATIC_WEBAPP_ORIGIN
+            : !ALLOWED_WEBAPP_SIGN_PATH.test(path)
+    ) {
         return { ok: false, error: "该接口不在网页端允许的签名操作范围内" };
     }
 

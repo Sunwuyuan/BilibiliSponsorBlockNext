@@ -144,7 +144,7 @@ async function copy(value, label) {
                 <form v-else-if="mode === 'login'" @submit.prevent="submitLogin">
                     <v-card-text class="px-5 py-4">
                         <p class="text-body-2 text-medium-emphasis mb-4">
-                            输入扩展导出的 64 位十六进制 Ed25519 私钥。私钥仅保留在当前页面内存中用于本地签名，不会发送至服务器。
+                            输入扩展导出的 64 位十六进制 Ed25519 私钥。网页仅在本次会话中保留私钥，用于本地签名。登录后可在「我的」中将账户写入扩展。
                         </p>
                         <v-text-field
                             v-model="seedInput"

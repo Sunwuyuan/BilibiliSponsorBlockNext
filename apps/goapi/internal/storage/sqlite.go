@@ -163,10 +163,19 @@ func initSQLite(ctx context.Context, db *sql.DB, s schema, folder string, create
 		_, err = tx.ExecContext(ctx, `
 			CREATE INDEX IF NOT EXISTS sponsorTimes_hash_lookup ON sponsorTimes(service, hashedVideoID COLLATE NOCASE);
 			CREATE INDEX IF NOT EXISTS sponsorTimes_user_lookup ON sponsorTimes(userID);
+			CREATE INDEX IF NOT EXISTS portVideo_user_time ON portVideo(userID, timeSubmitted DESC);
 			CREATE INDEX IF NOT EXISTS sponsorTimes_video_lookup ON sponsorTimes(videoID, category);
 			CREATE INDEX IF NOT EXISTS lockCategories_video_lookup ON lockCategories(videoID, service, category);`)
 		if err != nil {
 			return fmt.Errorf("initialize SQLite lookup indexes: %w", err)
+		}
+	}
+	if s.name == "private" && !readOnly {
+		_, err = tx.ExecContext(ctx, `CREATE INDEX IF NOT EXISTS votes_account ON votes(normalUserID);
+			CREATE INDEX IF NOT EXISTS categoryVotes_user_time ON categoryVotes(userID, timeSubmitted DESC);
+			CREATE INDEX IF NOT EXISTS portVotes_user_time ON portVideoVotes(userID, timeSubmitted DESC);`)
+		if err != nil {
+			return fmt.Errorf("initialize SQLite account indexes: %w", err)
 		}
 	}
 	return tx.Commit()

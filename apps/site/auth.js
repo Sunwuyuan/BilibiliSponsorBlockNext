@@ -15,9 +15,10 @@ export const authState = reactive({
 });
 
 const pendingRequests = new Map();
-let reqCounter = 0;
+// Retain the seed only for the lifetime of a manually authenticated session.
+let manualSeed = "";
 let initialized = false;
-const verifiedKeysOnOrigin = new Set();
+const verifiedKeysOnOrigin = new Map();
 
 function isAutoConnectEnabled() {
     try {
@@ -37,7 +38,7 @@ function setAutoConnectEnabled(enabled) {
 
 export function requestExtension(action, extra = {}, timeoutMs = 1600) {
     return new Promise((resolve) => {
-        const id = `bsb_${Date.now()}_${++reqCounter}`;
+        const id = crypto.randomUUID();
         const timer = setTimeout(() => {
             pendingRequests.delete(id);
             resolve(null);
@@ -65,7 +66,7 @@ async function fetchPublicUsername(publicUserID) {
 
 async function ensureExtensionRegisteredOnApiOrigin(publicKey) {
     const cacheKey = `${apiOrigin}:${publicKey}`;
-    if (verifiedKeysOnOrigin.has(cacheKey)) return null;
+    if (verifiedKeysOnOrigin.has(cacheKey)) return verifiedKeysOnOrigin.get(cacheKey);
     try {
         const signed = await requestExtension("signRequest", {
             targetOrigin: apiOrigin,
@@ -84,7 +85,7 @@ async function ensureExtensionRegisteredOnApiOrigin(publicKey) {
         if (!res.ok) return null;
         const data = await res.json();
         if (data?.key === publicKey) {
-            verifiedKeysOnOrigin.add(cacheKey);
+            verifiedKeysOnOrigin.set(cacheKey, data.user);
             return data.user || null;
         }
     } catch {
@@ -106,12 +107,13 @@ async function applyExtensionPayload(payload, explicitConnect = false) {
     }
 
     const nativeUser = await deriveAccountId(payload.publicKey);
+    if (authState.extensionState?.publicKey !== payload.publicKey) return null;
     if (!explicitConnect && !isAutoConnectEnabled()) {
         return null;
     }
 
     const previous = authState.verified;
-    if (previous?.source === "key") {
+    if (!explicitConnect && previous?.source === "key") {
         // Keep manual private-key session unless user switches to extension
         return previous;
     }
@@ -125,6 +127,7 @@ async function applyExtensionPayload(payload, explicitConnect = false) {
         activeServer: payload.activeServer || apiOrigin,
         pair: { key: payload.publicKey },
     };
+    manualSeed = "";
     authState.verified = session;
 
     // Resolve canonical federation user ID & public username asynchronously
@@ -155,7 +158,11 @@ export async function syncExtensionSession(explicitConnect = false) {
 
     authState.connecting = true;
     try {
-        const payload = await requestExtension("getAuthState", { connect: explicitConnect }, explicitConnect ? 4000 : 1600);
+        const payload = await requestExtension(
+            "getAuthState",
+            { connect: explicitConnect },
+            explicitConnect ? 4000 : 1600,
+        );
         if (!payload) return null;
         if (!payload.ok) {
             if (explicitConnect) throw Error(payload.error || "浏览器扩展连接失败");
@@ -232,6 +239,7 @@ export async function loginWithSeedHex(seedHex) {
         username,
         pair: { key: pair.key, privateKey: pair.privateKey },
     };
+    manualSeed = pair.seedHex;
     authState.verified = session;
     return session;
 }
@@ -260,14 +268,36 @@ export async function migrateLegacySecret(legacySecret) {
         username,
         pair: { key, privateKey },
     };
+    manualSeed = seedHex;
     authState.verified = session;
     return { session, migratedKeys: { key, seedHex } };
 }
 
+export async function saveAccountToExtension() {
+    const session = authState.verified;
+    if (session?.source !== "key" || !manualSeed || !authState.extensionState?.supportsAccountImport)
+        throw Error("请使用最新扩展并在官网登录");
+    const publicKey = session.pair.key;
+    const ready = await requestExtension("prepareImport", { publicKey }, 90000);
+    if (!ready?.ok || !ready.wrappingKey) throw Error(ready?.error || "扩展未响应，请刷新后重试");
+    if (authState.verified !== session) throw Error("登录账户已切换");
+    const key = await crypto.subtle.importKey("jwk", ready.wrappingKey, { name: "RSA-OAEP", hash: "SHA-256" }, false, [
+        "encrypt",
+    ]);
+    const ciphertext = await crypto.subtle.encrypt({ name: "RSA-OAEP" }, key, new TextEncoder().encode(manualSeed));
+    if (authState.verified !== session) throw Error("登录账户已切换");
+    const saved = await requestExtension("finishImport", { ciphertext, user: session.user }, 60000);
+    if (!saved?.ok || saved.publicKey !== publicKey) throw Error(saved?.error || "未收到扩展确认，请检查扩展账户");
+    const state = await requestExtension("getAuthState", { connect: false }, 5000);
+    if (authState.verified !== session || !state?.ok || !state.connected || state.publicKey !== publicKey)
+        throw Error("账户已变更，请刷新核对");
+    setAutoConnectEnabled(true);
+    await applyExtensionPayload(state, true);
+}
+
 export function logoutAuthSession() {
-    if (authState.verified?.source === "extension") {
-        setAutoConnectEnabled(false);
-    }
+    manualSeed = "";
+    setAutoConnectEnabled(false);
     authState.verified = null;
 }
 
@@ -277,8 +307,9 @@ export async function refreshVerifiedUsername(explicitName) {
         authState.verified.username = explicitName.trim();
         return;
     }
-    const fetched = await fetchPublicUsername(authState.verified.user);
-    if (fetched && authState.verified) {
+    const account = authState.verified;
+    const fetched = await fetchPublicUsername(account.user);
+    if (fetched && authState.verified === account) {
         authState.verified.username = fetched;
     }
 }
@@ -302,6 +333,7 @@ async function buildAuthHeaderForOrigin(targetOrigin, path, body) {
         if (!signed.ok || !signed.authHeader) {
             throw Error(signed.error || "扩展签名失败");
         }
+        if (signed.publicKey !== current.pair.key) throw Error("扩展账户已切换，请刷新后重试");
         return signed.authHeader;
     }
 
@@ -311,7 +343,8 @@ async function buildAuthHeaderForOrigin(targetOrigin, path, body) {
     return buildRequestAuthHeader(current.pair, targetOrigin, "POST", path, body);
 }
 
-export async function signedPost(path, body = {}, preferredOrigin = apiOrigin) {
+export async function signedPost(path, body = {}, preferredOrigin = apiOrigin, allowFallback = true) {
+    const session = authState.verified;
     let origin;
     try {
         origin = new URL(preferredOrigin || apiOrigin).origin;
@@ -320,7 +353,9 @@ export async function signedPost(path, body = {}, preferredOrigin = apiOrigin) {
     }
 
     const executeOn = async (targetOrigin) => {
+        if (authState.verified !== session) throw Error("登录账户已切换");
         const authHeader = await buildAuthHeaderForOrigin(targetOrigin, path, body);
+        if (authState.verified !== session) throw Error("登录账户已切换");
         return fetch(new URL(path, targetOrigin).href, {
             method: "POST",
             redirect: "error",
@@ -334,7 +369,7 @@ export async function signedPost(path, body = {}, preferredOrigin = apiOrigin) {
     };
 
     let response = await executeOn(origin);
-    if (response.status === 405) {
+    if (allowFallback && response.status === 405) {
         const fallback = authState.extensionState?.activeServer || FALLBACK_WRITE_ORIGIN;
         let fallbackOrigin = "";
         try {

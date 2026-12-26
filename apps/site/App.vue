@@ -2,6 +2,7 @@
 import { apiUrl } from "./api";
 import { authState, initExtensionAuth, logoutAuthSession } from "./auth";
 import { computed, nextTick, onMounted, ref, watchEffect } from "vue";
+import MyAccount from "./MyAccount.vue";
 import Portal from "./Portal.vue";
 import Reports from "./Reports.vue";
 import Overview from "./Overview.vue";
@@ -31,6 +32,8 @@ const verified = computed(() => authState.verified);
 const page = ref(null);
 const failedUrl = ref("");
 const fixedPages = {
+    "/me/": "me",
+    "/me": "me",
     "/servers/": "servers",
     "/install/": "install",
     "/donate/": "support",
@@ -60,6 +63,7 @@ const navGroups = [
     {
         heading: "网络与身份",
         items: [
+            ["我的", "/me/", mdiAccountCircleOutline, ["me"]],
             ["联邦服务器", "/servers/", mdiServerNetwork, ["servers"]],
             ["贡献者账户", "/federation/", mdiAccountOutline, ["federation", "userid", "pubkey"]],
         ],
@@ -96,6 +100,7 @@ const themeLabel = computed(() =>
 );
 
 const titles = {
+    me: "我的",
     servers: "联邦服务器",
     pubkey: "公钥账户",
     federation: "贡献者账户",
@@ -125,6 +130,7 @@ function notify(text) {
     toast.value = true;
 }
 function onAuthenticated(account, redirectProfile = false) {
+    if (page.value?.kind === "me") return;
     if (redirectProfile || ["federation"].includes(page.value?.kind)) {
         navigate("/pubkey/" + account.pair.key + "/", false, true);
     }
@@ -240,7 +246,8 @@ navigate(location.href, true);
                             </div>
                             <v-divider />
                             <v-list density="compact">
-                                <v-list-item title="我的贡献档案" :href="'/pubkey/' + verified.pair.key + '/'" />
+                                <v-list-item title="我的" href="/me/" @click.prevent="navigate('/me/')" />
+                                <v-list-item title="公开贡献档案" :href="'/pubkey/' + verified.pair.key + '/'" @click.prevent="navigate('/pubkey/' + verified.pair.key + '/')" />
                                 <v-list-item title="切换登录方式" @click="authDialogMode = 'open'" />
                                 <v-list-item
                                     :title="verified.source === 'extension' ? '断开扩展同步' : '退出登录'"
@@ -312,6 +319,7 @@ navigate(location.href, true);
 
                 <v-fade-transition v-if="page" appear mode="out-in">
                     <Servers v-if="page.kind === 'servers'" :key="locationKey" />
+                    <MyAccount v-else-if="page.kind === 'me'" :key="verified?.pair.key || 'guest'" @login="authDialogMode = 'open'" @logout="logoutAccount" @notice="notify" />
                     <FederationAdmin v-else-if="page.kind === 'federationAdmin'" @notice="notify" />
                     <Federation
                         v-else-if="['userid', 'pubkey', 'federation'].includes(page.kind)"

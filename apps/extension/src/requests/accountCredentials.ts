@@ -202,6 +202,31 @@ export async function restoreCredentials(privateKey: string, userID: string, pre
     await navigator.locks.request("bsb-account", () => activate(seed || derived, id, candidates, true));
 }
 
+// A website may only activate the key explicitly confirmed in the isolated bridge.
+export async function importWebAccount(seed: string, publicKey: string, previousKey: string, expectedUser: string) {
+    await Config.ready;
+    const pair = await importSeed(seed);
+    if (pair.key !== publicKey) throw Error("网页账户与确认的公钥不一致");
+    await navigator.locks.request("bsb-account", async () => {
+        const previous = Config.local.signingAccount;
+        const legacy = Config.config.userID;
+        if ((previous?.key || "") !== previousKey) throw Error("扩展账户已切换，请重新确认");
+        const account = await checkBindingAcrossCandidates(candidateAccountServers(), pair.key, pair.privateKey, "");
+        if (account.user !== expectedUser) throw Error("当前节点与网页账户身份不一致");
+        const clearLegacy = legacy && (await legacySeed(legacy)) !== seed;
+        if (
+            Config.local.signingAccount?.key !== previous?.key ||
+            Config.config.userID !== legacy ||
+            !candidateAccountServers().includes(account.server)
+        )
+            throw Error("账户或服务器已切换，请重新确认");
+        await saveSigner(pair.key, pair.privateKey, seed);
+        if (clearLegacy) Config.config.userID = null;
+        Config.local.signingAccount = account;
+        Config.local.legacyAccountSelected = false;
+    });
+}
+
 export async function verifyCurrentAccount(force = false, preferredActiveServer?: string) {
     await Config.ready;
     await navigator.locks.request("bsb-account", async () => {

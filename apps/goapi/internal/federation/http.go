@@ -180,7 +180,7 @@ func Wrap(mux *http.ServeMux, next http.Handler) http.Handler {
 	s := value.(*service)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := strings.ToLower(strings.TrimSuffix(r.URL.Path, "/"))
-		action := map[string]string{"/api/skipsegments": "submit", "/api/portvideo": "submit", "/api/voteonsponsortime": "vote", "/api/voteport": "vote", "/api/setusername": "name"}[path]
+		action := map[string]string{"/api/myactivity": "activity", "/api/skipsegments": "submit", "/api/portvideo": "submit", "/api/voteonsponsortime": "vote", "/api/voteport": "vote", "/api/setusername": "name"}[path]
 		if action == "" || !(r.Method == "POST" || r.Method == "GET" && action == "vote") {
 			next.ServeHTTP(w, r)
 			return
@@ -196,8 +196,8 @@ func Wrap(mux *http.ServeMux, next http.Handler) http.Handler {
 					check(r.Method == "POST" && !q.Has("userID") && len(q["adminUserID"]) <= 1 && q.Get("adminUserID") == "" && !has)
 					id := text(s.signed(r, body)["user"])
 					r = r.WithContext(identity.WithFederationUser(r.Context(), id))
-					denied = s.denied(id, action)
-				} else if first(s.db, "SELECT 1 FROM denied WHERE action=? LIMIT 1", action) != nil {
+					denied = action != "activity" && s.denied(id, action)
+				} else if action != "activity" && first(s.db, "SELECT 1 FROM denied WHERE action=? LIMIT 1", action) != nil {
 					v := q.Get("userID")
 					if v == "" {
 						m, _ := payload(r).(obj)

@@ -110,3 +110,5 @@ CREATE INDEX IF NOT EXISTS "portVideo_bvid"
 
 CREATE INDEX IF NOT EXISTS "portVideo_ytbid"
     ON "portVideo" USING btree ("ytbID" ASC, "hidden" ASC, "votes" ASC);
+
+CREATE INDEX IF NOT EXISTS port_video_user_time ON "portVideo" ("userID", "timeSubmitted" DESC);

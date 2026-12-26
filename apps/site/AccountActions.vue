@@ -1,6 +1,6 @@
 <script setup>
 import { ref, watch } from "vue";
-import { refreshVerifiedUsername, signedPost } from "./auth";
+import { authState, refreshVerifiedUsername, signedPost } from "./auth";
 
 const props = defineProps({ verified: Object, currentName: String });
 const emit = defineEmits(["saved", "notice", "logout"]);
@@ -22,10 +22,12 @@ async function saveUsername() {
     busy.value = true;
     error.value = "";
     try {
+        const session = props.verified;
         const trimmed = username.value.trim();
         const path = "/api/setUsername?" + new URLSearchParams({ username: trimmed });
         const response = await signedPost(path, {});
         if (!response.ok) throw Error((await response.text()).slice(0, 300) || `HTTP ${response.status}`);
+        if (props.verified !== session || authState.verified !== session) return;
         await refreshVerifiedUsername(trimmed);
         editing.value = false;
         emit("notice", "公开用户名已更新");
@@ -48,6 +50,7 @@ async function saveUsername() {
                 <div class="mono-id">{{ verified.pair.key }}</div>
             </div>
             <div class="d-flex align-center flex-wrap ga-2">
+                <slot />
                 <v-btn
                     size="small"
                     variant="tonal"

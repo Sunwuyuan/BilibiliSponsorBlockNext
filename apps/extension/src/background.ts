@@ -14,6 +14,7 @@ import { getVideoLabelBackground } from "./requests/background/videoLabelRequest
 import { submitVote } from "./requests/background/voteRequest";
 import {
     handleWebappGetAuthState,
+    handleWebappImport,
     handleWebappSignRequest,
     syncDynamicWebappBridgeScripts,
 } from "./requests/background/webappBridgeHandler";
@@ -397,6 +398,13 @@ function setupBackgroundRequestProxy() {
             handleWebappGetAuthState(sender?.url, Boolean(request.connect))
                 .then(callback)
                 .catch((error: Error) => callback({ ok: false, error: error.message }));
+            return true;
+        }
+
+        if (request.message === "webappImportAccount") {
+            handleWebappImport(sender, request)
+                .then(callback)
+                .catch(() => callback({ ok: false, error: "扩展未能验证并保存账户，请检查当前节点和账户后重试" }));
             return true;
         }
 

@@ -149,6 +149,7 @@ func WrapWithAuthentication(next http.Handler, db *sql.DB, postgres bool, config
 			window: time.Minute, max: 60, status: 429, pass: true, stats: true,
 		})
 	}
+	add("/api/myactivity", rule{prefix: "rl:activity:", message: "Too many activity requests", window: time.Minute, max: 60, status: 429, pass: true})
 	if os.Getenv("BSB_FEDERATION_ORIGIN") != "" {
 		add("federation", rule{prefix: "rl:federation:", message: "Too many federation requests", window: time.Minute, max: 60, status: 429, pass: true})
 	}

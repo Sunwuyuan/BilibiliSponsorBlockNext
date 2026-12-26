@@ -3,6 +3,7 @@ import Config from "../src/config";
 import { generateRandomSeed, importSeed, storedSigner } from "../src/requests/accountKey";
 import {
     handleWebappGetAuthState,
+    handleWebappImport,
     handleWebappSignRequest,
     isAllowedWebappOrigin,
 } from "../src/requests/background/webappBridgeHandler";
@@ -70,6 +71,23 @@ describe("webappBridgeHandler", () => {
         expect(isAllowedWebappOrigin("http://localhost:8080/")).toBe(true);
         expect(isAllowedWebappOrigin("https://evil.example.com/")).toBe(false);
         expect(isAllowedWebappOrigin(undefined)).toBe(false);
+    });
+
+    test("only the official site can sign activity requests or initiate account imports", async () => {
+        const site = "https://bsb.wuyuan.dev";
+        const mirror = "https://mirror.example.org";
+        const req = { targetOrigin: site, method: "POST", path: "/api/myActivity?kind=votes&page=1", body: {} };
+        expect((await handleWebappSignRequest(site, req)).ok).toBe(true);
+        expect((await handleWebappSignRequest(mirror, req)).ok).toBe(false);
+        expect((await handleWebappSignRequest(site, { ...req, targetOrigin: mirror })).ok).toBe(false);
+        expect((await handleWebappSignRequest(site, { ...req, path: req.path + "&userID=x" })).ok).toBe(false);
+        const credentials = { seed: generateRandomSeed(), publicKey, previousKey: "", user: "a".repeat(64) };
+        for (const sender of [
+            { url: mirror, frameId: 0 },
+            { url: site, frameId: 1 },
+        ]) {
+            expect((await handleWebappImport({ ...sender, tab: {} as chrome.tabs.Tab }, credentials)).ok).toBe(false);
+        }
     });
 
     test("returns public key and publicUserID without exposing private key", async () => {

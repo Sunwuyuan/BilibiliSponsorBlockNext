@@ -22,3 +22,8 @@ CREATE INDEX IF NOT EXISTS "categoryVotes_UUID"
 
 CREATE INDEX IF NOT EXISTS "portVideoVotes_UUID"
     ON "portVideoVotes" USING btree ("UUID", "userID");
+
+-- Signed account activity, ordered within the authenticated account.
+CREATE INDEX IF NOT EXISTS votes_account ON votes ("normalUserID", id DESC) WHERE type <> 20;
+CREATE INDEX IF NOT EXISTS category_votes_user_time ON "categoryVotes" ("userID", "timeSubmitted" DESC);
+CREATE INDEX IF NOT EXISTS port_votes_user_time ON "portVideoVotes" ("userID", "timeSubmitted" DESC) WHERE type <> 20;
