@@ -293,6 +293,10 @@ navigate(location.href, true);
                         <a :href="apiUrl('/api/ready')" target="_blank" rel="noopener">服务状态</a>
                         <a href="/admin" :aria-current="page?.kind === 'federationAdmin' ? 'page' : undefined">节点管理</a>
                     </div>
+                    <div class="mt-2">
+                        创建者 <a href="https://github.com/hanydd" target="_blank" rel="noopener">hanyd</a> 和
+                        <a href="https://wuyuan.dev" target="_blank" rel="noopener">Sunwuyuan</a>
+                    </div>
                 </div>
             </template>
         </v-navigation-drawer>
