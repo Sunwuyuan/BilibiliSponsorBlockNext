@@ -1,7 +1,6 @@
 import { ConfigProvider, message, theme } from "antd";
 import * as React from "react";
 import Config from "../config";
-import { StorageChangesObject } from "../config/config";
 import {
     IsChannelWhitelistedResponse,
     IsInfoFoundMessageResponse,
@@ -65,10 +64,6 @@ function app() {
     }
 
     getSegmentsFromContentScript(false);
-
-    if (!Config.configSyncListeners.includes(contentConfigUpdateListener)) {
-        Config.configSyncListeners.push(contentConfigUpdateListener);
-    }
 
     setupComPort();
 
@@ -228,17 +223,6 @@ function app() {
         return new Promise((resolve) => sendTabMessage(data, (response) => resolve(response)));
     }
 
-    // TODO: the method is never triggered. Because the listener is not listening changes of child properties.
-    function contentConfigUpdateListener(changes: StorageChangesObject) {
-        for (const key in changes) {
-            switch (key) {
-                case "unsubmittedSegments":
-                    updateUnsubmittedSegments();
-                    break;
-            }
-        }
-    }
-
     function setupComPort(): void {
         port = chrome.runtime.connect({ name: "popup" });
         port.onDisconnect.addListener(() => setupComPort());
@@ -328,11 +312,7 @@ function app() {
                 {/* <!-- Submit box --> */}
                 {!Config.config.cleanPopup && (
                     <>
-                        <SubmitBox
-                            ref={submitBoxRef}
-                            sendTabMessage={sendTabMessage}
-                            sendTabMessageAsync={sendTabMessageAsync}
-                        />
+                        <SubmitBox ref={submitBoxRef} sendTabMessage={sendTabMessage} />
 
                         <UserWork messageApi={messageApi} copyToClipboard={copyToClipboard} />
 

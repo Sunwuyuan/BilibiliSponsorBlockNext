@@ -81,6 +81,7 @@ export function getLastKnownVideoTime() {
 }
 export function resetSponsorSkipped() {
     countedSponsorUuids.clear();
+    countedBeforeVote.clear();
     executedSkipRanges = [];
 }
 function isManuallyCancelledFor(segment: SponsorTime): boolean {
@@ -1062,12 +1063,22 @@ export function previewTime(time: number, unpause = true, segmentId?: string): v
 // 同一片段只计一次/上报一次（不能用 index，sponsorTimes 数组可能被整体替换）
 const countedSponsorUuids = new Set<string>();
 
-export function isSponsorCounted(uuid: string): boolean {
-    return countedSponsorUuids.has(uuid);
-}
+const countedBeforeVote = new Map<string, boolean>();
 
-export function unmarkSponsorCounted(uuid: string): void {
-    countedSponsorUuids.delete(uuid);
+export function applyVoteToSkipStats(segment: SponsorTime, type: number): void {
+    if (type !== 0 && type !== 1 && type !== 20) return;
+    const uuid = segment.UUID;
+    const counted = countedSponsorUuids.has(uuid);
+    const original = countedBeforeVote.get(uuid) ?? counted;
+    if (type === 20) countedBeforeVote.delete(uuid);
+    else countedBeforeVote.set(uuid, original);
+    const next = type === 20 ? original : type === 1;
+    if (next === counted) return;
+    if (next) countedSponsorUuids.add(uuid);
+    else countedSponsorUuids.delete(uuid);
+    const factor = next ? 1 : -1;
+    Config.config.minutesSaved += (factor * (segment.segment[1] - segment.segment[0])) / 60;
+    Config.config.skipCount += factor;
 }
 
 function reportViewedSponsorTime(uuid: string): void {

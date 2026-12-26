@@ -130,6 +130,10 @@ select {
 	opacity: 1;
 }
 
+.sbCloseButton:not(.hidden) ~ .sbPopupLogo {
+	padding-inline: 36px;
+}
+
 /*
  * Header logo
  */

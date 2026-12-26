@@ -110,7 +110,7 @@ test("restores the duration text after replacing a time control without redrawin
     const next = old.cloneNode(true) as HTMLElement;
     old.replaceWith(next);
     mockApp.bus.emit(CONTENT_EVENTS.PLAYER_UI_READY, { snapshot: {} as never });
-    expect(next.querySelector<HTMLElement>("#sponsorBlockDurationAfterSkips")?.textContent).toBe(" (2:50)");
+    expect(next.querySelector<HTMLElement>(".bsb-duration-after-skips")?.textContent).toBe(" (2:50)");
     expect(getPreviewBar()).toBe(bar);
     expect(draw).not.toHaveBeenCalled();
     // A route reset clears the drawing and its video stamp before new data arrives.
@@ -119,7 +119,7 @@ test("restores the duration text after replacing a time control without redrawin
     mockState.lastPreviewBarUpdate = null;
     mockVideoID = null;
     mockApp.bus.emit(CONTENT_EVENTS.PLAYER_UI_READY, { snapshot: {} as never });
-    expect(next.querySelector("#sponsorBlockDurationAfterSkips")).toBeNull();
+    expect(next.querySelector(".bsb-duration-after-skips")).toBeNull();
     expect(draw).not.toHaveBeenCalled();
     draw.mockRestore();
 });
@@ -175,20 +175,20 @@ test("restores duration after inner label rewrites without readiness or marker r
         time.innerHTML = '<span class="bpx-player-ctrl-time-label">00:15 / 03:00</span>';
         await Promise.resolve();
         await Promise.resolve();
-        expect(time.querySelector<HTMLElement>("#sponsorBlockDurationAfterSkips")?.textContent).toBe(" (2:50)");
-        expect(time.querySelectorAll("#sponsorBlockDurationAfterSkips")).toHaveLength(1);
+        expect(time.querySelector<HTMLElement>(".bsb-duration-after-skips")?.textContent).toBe(" (2:50)");
+        expect(time.querySelectorAll(".bsb-duration-after-skips")).toHaveLength(1);
     }
     // A direct removal is recovered too, but a route reset must not revive old data.
-    time.querySelector("#sponsorBlockDurationAfterSkips").remove();
+    time.querySelector(".bsb-duration-after-skips").remove();
     await Promise.resolve();
     await Promise.resolve();
-    expect(time.querySelector("#sponsorBlockDurationAfterSkips")).not.toBeNull();
+    expect(time.querySelector(".bsb-duration-after-skips")).not.toBeNull();
     mockState.lastPreviewBarUpdate = null;
     time.replaceChildren();
     time.innerHTML = '<span class="bpx-player-ctrl-time-label"></span>';
     await Promise.resolve();
     await Promise.resolve();
-    expect(time.querySelector("#sponsorBlockDurationAfterSkips")).toBeNull();
+    expect(time.querySelector(".bsb-duration-after-skips")).toBeNull();
     expect(draw).not.toHaveBeenCalled();
     draw.mockRestore();
 });
@@ -221,7 +221,7 @@ test("updates skip duration in place without mutating host inline styles or recr
     const time = player.querySelector<HTMLElement>(".bpx-player-ctrl-time");
     const label = player.querySelector<HTMLElement>(".bpx-player-ctrl-time-label");
     const current = player.querySelector<HTMLElement>(".bpx-player-ctrl-time-current");
-    const caption = label.querySelector<HTMLElement>("#sponsorBlockDurationAfterSkips");
+    const caption = label.querySelector<HTMLElement>(".bsb-duration-after-skips");
     expect(caption?.textContent).toBe(" (2:50)");
     expect(time.getAttribute("style")).toBeNull();
     expect(label.getAttribute("style")).toBeNull();
@@ -231,13 +231,64 @@ test("updates skip duration in place without mutating host inline styles or recr
     await Promise.resolve();
     await Promise.resolve();
     mockApp.bus.emit(CONTENT_EVENTS.PLAYER_UI_READY, { snapshot: {} as never });
-    expect(label.querySelector("#sponsorBlockDurationAfterSkips")).toBe(caption);
+    expect(label.querySelector(".bsb-duration-after-skips")).toBe(caption);
     expect(time.getAttribute("style")).toBeNull();
 
     // Removing all skip segments cleanly removes the caption instead of leaving an empty span.
     bar.set([], 180);
     mockApp.bus.emit(CONTENT_EVENTS.PLAYER_UI_READY, { snapshot: {} as never });
-    expect(label.querySelector("#sponsorBlockDurationAfterSkips")).toBeNull();
+    expect(label.querySelector(".bsb-duration-after-skips")).toBeNull();
+});
+
+test.each(["", " (2:40)"])("leaves a competing extension's duration %j intact", async (text) => {
+    const time = document.createElement("div");
+    time.className = "bpx-player-ctrl-time";
+    const label = document.createElement("span");
+    label.className = "bpx-player-ctrl-time-label";
+    time.append(label);
+    document.querySelector(".bpx-player-container").append(time);
+    createPreviewBar();
+    registerPreviewBarManager();
+
+    const foreign = document.createElement("span");
+    foreign.id = "sponsorBlockDurationAfterSkips";
+    foreign.textContent = text;
+    let repairs = 0;
+    const observer = new MutationObserver(() => {
+        if (foreign.parentNode === label && foreign.textContent === text) return;
+        // Cap retries so a regression fails instead of starving the test runner.
+        if (++repairs >= 5) return observer.disconnect();
+        foreign.textContent = text;
+        label.append(foreign);
+    });
+    observer.observe(time, { childList: true, subtree: true });
+    try {
+        label.append(foreign);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(repairs).toBe(0);
+        getPreviewBar().set(
+            [
+                {
+                    segment: [20, 30],
+                    actionType: ActionType.Skip,
+                    category: "sponsor" as Category,
+                    unsubmitted: false,
+                    showLarger: false,
+                    source: SponsorSourceType.Server,
+                },
+            ],
+            180,
+        );
+        mockApp.bus.emit(CONTENT_EVENTS.PLAYER_UI_READY, { snapshot: {} as never });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(label.textContent).toContain(" (2:50)");
+        resetPreviewBarState();
+        expect(label.firstChild).toBe(foreign);
+        expect(label.textContent).toBe(text);
+        expect(repairs).toBe(0);
+    } finally {
+        observer.disconnect();
+    }
 });
 
 test("keeps colors when floating player layers obscure the video area", async () => {

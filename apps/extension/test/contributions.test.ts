@@ -107,6 +107,16 @@ test("trend starts on the first full collection day without padding unavailable 
     data.collectionStartedAt = "2026-10-28T12:00:00Z";
     expect(contributionTrendPoints(data, 90).map((point) => point.date)).toEqual(["2026-10-29", "2026-10-30"]);
 });
+test("uses available history when the server omits collectionStartedAt", () => {
+    const data = response();
+    delete data.collectionStartedAt;
+    expect(isContributionStats(data, data.publicUserID, data.year)).toBe(true);
+    expect(isContributionStats({ ...data, collectionStartedAt: null }, data.publicUserID, data.year)).toBe(false);
+    for (const point of data.impact.slice(0, -1)) point.status = "unavailable";
+    expect(contributionTrendPoints(data, 90)).toEqual(data.impact.slice(-1));
+    data.impact.at(-1).status = "unavailable";
+    expect(contributionTrendPoints(data, 90)).toEqual([]);
+});
 test("validates optional lifetime and recent-feedback extensions", () => {
     const data = {
         ...response(),

@@ -656,15 +656,22 @@ export class ServerRouter {
 
         if (signature !== this.state.nodeSignature) {
             const previousActiveAddress = this.state.activeAddress;
+            const previousPrimary = this.state.nodeSignature.split("\n", 1)[0];
+            const primary = addresses[0];
+            const primaryChanged = Boolean(previousPrimary && primary && previousPrimary !== primary);
             const health = Object.fromEntries(
                 addresses
-                    .filter((address) => this.state.health[address])
+                    .filter((address) => this.state.health[address] && (!primaryChanged || address !== primary))
                     .map((address) => [address, this.state.health[address]]),
             );
             this.state = {
                 ...emptyState(),
                 nodeSignature: signature,
-                activeAddress: addresses.includes(previousActiveAddress) ? previousActiveAddress : "",
+                activeAddress: primaryChanged
+                    ? primary
+                    : addresses.includes(previousActiveAddress)
+                      ? previousActiveAddress
+                      : "",
                 health,
             };
             if (!this.state.activeAddress) {

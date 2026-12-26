@@ -44,7 +44,7 @@ test("follows a trial-sized or full native axis and clips marks when only the na
         )
         .toBeCloseTo(25, 3);
     // 120 seconds of media; the full source's 200-second mark is outside the native bar.
-    await expect(page.locator("#sponsorBlockDurationAfterSkips")).toHaveText(" (1:50)");
+    await expect(page.locator(".bsb-duration-after-skips")).toHaveText(" (1:50)");
     await page.locator(".bpx-player-ctrl-time").evaluate((time: HTMLElement) => {
         time.innerHTML =
             '<span class="bpx-player-ctrl-time-label"><span class="bpx-player-ctrl-time-current">00:15</span> / <span class="bpx-player-ctrl-time-duration">10:00</span></span>';
@@ -57,7 +57,7 @@ test("follows a trial-sized or full native axis and clips marks when only the na
                 .evaluate((point: HTMLElement) => parseFloat(point.style.left)),
         )
         .toBeCloseTo(5, 3);
-    await expect(page.locator("#sponsorBlockDurationAfterSkips")).toHaveText(" (9:40)");
+    await expect(page.locator(".bsb-duration-after-skips")).toHaveText(" (9:40)");
     await page.locator(".bpx-player-ctrl-time-duration").evaluate((label) => {
         label.textContent = "01:00";
     });
@@ -69,7 +69,7 @@ test("follows a trial-sized or full native axis and clips marks when only the na
                 .evaluate((point: HTMLElement) => parseFloat(point.style.left)),
         )
         .toBeCloseTo(50, 3);
-    await expect(page.locator("#sponsorBlockDurationAfterSkips")).toHaveText(" (0:50)");
+    await expect(page.locator(".bsb-duration-after-skips")).toHaveText(" (0:50)");
     await expect(page.locator("#bsbPlayerButtonContainer")).toHaveCount(1);
     await expect(page.locator("#shadowPreviewbar > li")).toHaveCount(2);
     expect(
@@ -81,10 +81,10 @@ test("follows a trial-sized or full native axis and clips marks when only the na
     const point = await page.locator('#previewbar [sponsorblock-category="poi_highlight"]').elementHandle();
     await page.locator(".bpx-player-ctrl-time").evaluate((time: HTMLElement) => {
         const replacement = time.cloneNode(true) as HTMLElement;
-        replacement.querySelector("#sponsorBlockDurationAfterSkips").remove();
+        replacement.querySelector(".bsb-duration-after-skips").remove();
         time.replaceWith(replacement);
     });
-    await expect(page.locator("#sponsorBlockDurationAfterSkips")).toHaveText(" (0:50)");
+    await expect(page.locator(".bsb-duration-after-skips")).toHaveText(" (0:50)");
     // Restoring time text must preserve the rendered segment nodes.
     expect(await point.evaluate((node) => node.isConnected)).toBe(true);
     // Keep the time-control host and native total unchanged; only replace its label.
@@ -92,10 +92,10 @@ test("follows a trial-sized or full native axis and clips marks when only the na
         label.innerHTML =
             '<span class="bpx-player-ctrl-time-current">00:15</span> / <span class="bpx-player-ctrl-time-duration">01:00</span>';
     });
-    await expect(page.locator("#sponsorBlockDurationAfterSkips")).toHaveText(" (0:50)");
+    await expect(page.locator(".bsb-duration-after-skips")).toHaveText(" (0:50)");
     expect(await point.evaluate((node) => node.isConnected)).toBe(true);
-    await page.locator("#sponsorBlockDurationAfterSkips").evaluate((node) => node.remove());
-    await expect(page.locator("#sponsorBlockDurationAfterSkips")).toHaveText(" (0:50)");
+    await page.locator(".bsb-duration-after-skips").evaluate((node) => node.remove());
+    await expect(page.locator(".bsb-duration-after-skips")).toHaveText(" (0:50)");
     expect(await point.evaluate((node) => node.isConnected)).toBe(true);
 });
 

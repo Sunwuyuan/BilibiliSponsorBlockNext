@@ -1,5 +1,7 @@
 /** @jest-environment jsdom */
 import { ThumbnailObserver } from "../src/thumbnail-utils/thumbnailObserver";
+import { getThumbnailContainerElements } from "../src/thumbnail-utils/thumbnail-selectors";
+import { PageType } from "../src/types";
 import { labelThumbnail } from "../src/thumbnail-utils/thumbnails";
 
 jest.mock("../src/thumbnail-utils/thumbnails", () => ({ labelThumbnail: jest.fn(async () => null) }));
@@ -38,6 +40,21 @@ beforeEach(() => {
 });
 
 afterEach(() => observer.disconnect());
+
+test("header thumbnails follow their entries when the menu order changes", () => {
+    const header = document.createElement("div");
+    header.className = "bili-header";
+    header.innerHTML = `<div class="right-entry"><div class="history-entry"></div><div></div><div class="favorite-entry"></div><div class="dynamic-entry"></div></div>`;
+    const selectors = getThumbnailContainerElements(PageType.Main);
+    for (const [type, name] of [
+        ["dynamicPopup", "dynamic"],
+        ["favPopup", "favorite"],
+        ["historyPopup", "history"],
+    ]) {
+        const { selector } = selectors.find((entry) => entry.containerType === type);
+        expect(header.querySelector(selector)?.className).toBe(`${name}-entry`);
+    }
+});
 
 test("retains the label and does no work on repeated visits or ordinary refreshes", async () => {
     expect(labelThumbnail).not.toHaveBeenCalled();

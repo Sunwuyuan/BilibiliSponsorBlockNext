@@ -34,7 +34,12 @@ test("accepts community rankings and an empty day", () => {
         }),
     ).toBe(true);
 });
+test("accepts rankings without a collection timestamp", () => {
+    expect(isCommunityStats({ ...response(), collectionStartedAt: undefined })).toBe(true);
+});
 test.each([
+    { collectionStartedAt: null },
+    { collectionStartedAt: "invalid" },
     { today: "2026-02-30" },
     { timezone: "UTC" },
     { totals: { skips: -1, savedMs: 0, contributors: 0 } },

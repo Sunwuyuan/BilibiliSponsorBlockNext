@@ -40,6 +40,20 @@ export function parseTime(text: string) {
         const [, hours, hourSpecificSuffix, , minutes, minuteSuffix, seconds, secondSuffix] = match;
 
         if (seconds !== undefined && (secondSuffix !== undefined || minutes !== undefined || hours !== undefined)) {
+            const before = text.slice(0, match.index);
+            const after = text.slice(danmakuTimeMatchingRegex.lastIndex);
+            if (
+                /\d$|(?:评分|得分|比分|价格|售价|版本|豆瓣|[vV￥¥$])\s*[:：]?\s*$/.test(before) ||
+                /^(?:\d|[.\-:]\d|\s*(?:倍|元|块|分(?!钟)|折|%|％))/.test(after)
+            )
+                continue;
+            // A bare decimal or range is ambiguous. Keep mm.ss and explicit navigation cues.
+            if (
+                /[.\-—]/.test(match[0]) &&
+                !/空降|跳过|跳伞|指路|广告结束|空中力量|传送/.test(before) &&
+                !/^\s*\d{1,2}\.\d{2}\s*$/.test(text)
+            )
+                continue;
             let hoursNum = hours ? parseInt(hours) : 0;
             let minutesNum = minutes ? parseInt(minutes) : 0;
             const secondsNum = seconds === "整" ? 0 : parseInt(seconds);
@@ -54,6 +68,8 @@ export function parseTime(text: string) {
                 hoursNum = 0;
             }
 
+            if ((hours || minutes) && secondsNum >= 60) continue;
+            if (hours && minutes && minutesNum >= 60) continue;
             return hoursNum * 3600 + minutesNum * 60 + secondsNum;
         }
     }
@@ -72,10 +88,14 @@ export function parseTime(text: string) {
  * 其中 x 是一个整数，表示偏移的时间单位。偏移时间等价于当前时间加上 5 倍的 x 秒。
  */
 function parseOffsetTime(text: string) {
-    const regex = new RegExp(Config.config.danmakuOffsetMatchingRegexPattern, "g");
-
-    let match: RegExpExecArray | null;
-    while ((match = regex.exec(text)) !== null) {
+    let regex: RegExp;
+    try {
+        regex = new RegExp(Config.config.danmakuOffsetMatchingRegexPattern, "g");
+    } catch {
+        return null;
+    }
+    // matchAll advances even when a custom pattern matches an empty string.
+    for (const match of text.matchAll(regex)) {
         const [, direction, offset, suffix] = match;
 
         if (offset && (direction || suffix)) {

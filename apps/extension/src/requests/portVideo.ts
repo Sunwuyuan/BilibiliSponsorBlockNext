@@ -12,7 +12,7 @@ interface RequestOptions {
 export async function getPortVideoByHash(videoId: NewVideoID, options: RequestOptions = {}): Promise<PortVideo> {
     const { bvId, cid } = parseBvidAndCidFromVideoId(videoId);
     const hashedPrefix = (await getHash(bvId, 1)).slice(0, 4);
-    const response = await asyncRequestToServer("GET", `/api/portVideo/${hashedPrefix}`, options?.bypassCache).catch(
+    const response = await asyncRequestToServer("GET", `/api/portVideo/${hashedPrefix}`, {}, options.bypassCache).catch(
         (e) => e,
     );
     if (response && response?.ok) {
@@ -42,14 +42,15 @@ export async function postPortVideo(videoId: NewVideoID, ytbID: YTID, duration: 
     if (response?.ok) {
         return JSON.parse(response.responseText) as PortVideo;
     } else {
-        throw response.responseText;
+        throw response?.responseText || "视频提交失败！";
     }
 }
 
 export async function postPortVideoVote(UUID: string, bvID: NewVideoID, voteType: number) {
+    const { bvId } = parseBvidAndCidFromVideoId(bvID);
     const response = await asyncRequestToServer("POST", "/api/votePort", {
         UUID: UUID,
-        bvID: bvID,
+        bvID: bvId,
         userID: Config.config.userID,
         type: voteType,
     });

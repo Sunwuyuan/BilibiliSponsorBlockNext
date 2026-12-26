@@ -194,10 +194,10 @@ class CategoryPillComponent extends React.Component<CategoryPillProps, CategoryP
         if (this.state.segment) {
             const stopAnimation = AnimationUtils.applyLoadingAnimation(event.currentTarget as HTMLElement, 0.3);
 
-            const response = await this.props.vote(type, this.state.segment.UUID);
-            await stopAnimation();
+            const response = await this.props.vote(type, this.state.segment.UUID).finally(() => stopAnimation());
+            if (!response) return;
 
-            if (response.successType == 1 || (response.successType == -1 && response.statusCode == 429)) {
+            if (response.successType === 1) {
                 this.setState({
                     open: false,
                     show: type === 1,

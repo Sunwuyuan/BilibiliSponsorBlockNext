@@ -130,9 +130,11 @@ function AccountAndServerInner(): React.ReactElement {
     const [newMirrorInput, setNewMirrorInput] = React.useState("");
     const primaryInputFocused = React.useRef(false);
 
+    const statusRequest = React.useRef(0);
     const refreshRouterStatus = React.useCallback(() => {
+        const request = ++statusRequest.current;
         chrome.runtime.sendMessage({ message: "getServerStatus" }, (status: ServerRouterStatus) => {
-            if (!chrome.runtime.lastError && status) {
+            if (!chrome.runtime.lastError && status && request === statusRequest.current) {
                 setRouterStatus(status);
             }
         });
@@ -441,17 +443,11 @@ function AccountAndServerInner(): React.ReactElement {
     const probeNode = (address: string) => {
         const normalized = normalizeServerAddress(address);
         setAddressChecking(normalized, true);
-        chrome.runtime.sendMessage(
-            { message: "probeServerNode", address: normalized },
-            (status: ServerRouterStatus) => {
-                setAddressChecking(normalized, false);
-                if (!chrome.runtime.lastError && status) {
-                    setRouterStatus(status);
-                } else {
-                    refreshRouterStatus();
-                }
-            },
-        );
+        chrome.runtime.sendMessage({ message: "probeServerNode", address: normalized }, () => {
+            setAddressChecking(normalized, false);
+            void chrome.runtime.lastError;
+            refreshRouterStatus();
+        });
     };
 
     const handleCheckPrimary = async () => {
@@ -524,7 +520,7 @@ function AccountAndServerInner(): React.ReactElement {
             (status: ServerRouterStatus) => {
                 setAddressChecking(normalized, false);
                 if (!chrome.runtime.lastError && status) {
-                    setRouterStatus(status);
+                    refreshRouterStatus();
                     if (status.activeAddress === normalized) {
                         msgApi.success(`已切换活动连接至 ${normalized}`);
                     } else {
@@ -549,7 +545,7 @@ function AccountAndServerInner(): React.ReactElement {
         chrome.runtime.sendMessage({ message: "probeAllServers" }, (status: ServerRouterStatus) => {
             setProbingAll(false);
             if (!chrome.runtime.lastError && status) {
-                setRouterStatus(status);
+                refreshRouterStatus();
                 msgApi.success("已完成全部节点连通性检测");
             }
         });
@@ -558,7 +554,7 @@ function AccountAndServerInner(): React.ReactElement {
     const handleResetCircuit = () => {
         chrome.runtime.sendMessage({ message: "resetServerCircuit" }, (status: ServerRouterStatus) => {
             if (!chrome.runtime.lastError && status) {
-                setRouterStatus(status);
+                refreshRouterStatus();
                 msgApi.success("已重置节点熔断与探活计时");
             }
         });

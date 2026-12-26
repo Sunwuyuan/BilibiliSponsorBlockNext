@@ -78,7 +78,7 @@ export interface ContributionStats {
     today: string;
     timezone: string;
     generatedAt: string;
-    collectionStartedAt: string;
+    collectionStartedAt?: string;
     detailStart: string;
     submissionBasis: string;
     submissions: { date: string; count: number }[];
@@ -126,7 +126,12 @@ export function firstFullCollectionDate(startedAt: string): string {
         : new Date(Date.parse(date) + 86400000).toISOString().slice(0, 10);
 }
 export function contributionTrendPoints(data: ContributionStats, range: number): Impact[] {
-    const start = data.fullCollectionStart ?? firstFullCollectionDate(data.collectionStartedAt);
+    const start =
+        data.fullCollectionStart ??
+        (data.collectionStartedAt !== undefined
+            ? firstFullCollectionDate(data.collectionStartedAt)
+            : data.impact.find((point) => point.status !== "unavailable")?.date);
+    if (!start) return [];
     return data.impact.filter((point) => point.date >= start).slice(-range);
 }
 
@@ -187,8 +192,9 @@ export function isContributionStats(value: unknown, user: string, year: number):
         !date(value.detailStart) ||
         typeof value.generatedAt !== "string" ||
         !Number.isFinite(Date.parse(value.generatedAt)) ||
-        typeof value.collectionStartedAt !== "string" ||
-        !Number.isFinite(Date.parse(value.collectionStartedAt)) ||
+        (value.collectionStartedAt !== undefined &&
+            (typeof value.collectionStartedAt !== "string" ||
+                !Number.isFinite(Date.parse(value.collectionStartedAt)))) ||
         value.submissionBasis !== "existing_segments"
     )
         return false;

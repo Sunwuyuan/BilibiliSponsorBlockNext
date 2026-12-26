@@ -364,7 +364,9 @@ function setupBackgroundRequestProxy() {
         }
 
         if (request.message === "submitVote") {
-            submitVote(request.type, request.UUID, request.category).then(callback);
+            submitVote(request.type, request.UUID, request.category, request.videoID)
+                .then(callback)
+                .catch(() => callback({ successType: -1, statusCode: -1, responseText: "" }));
             return true;
         }
 

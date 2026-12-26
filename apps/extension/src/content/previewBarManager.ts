@@ -49,7 +49,8 @@ export function resetPreviewBarState(): void {
     });
 }
 
-export const durationID = "sponsorBlockDurationAfterSkips";
+// Other extensions watch the same label. Only ever update or remove our own node.
+let durationCaption: HTMLSpanElement | null = null;
 
 function voteAsync(type: number, UUID: SegmentUUID, category?: Category): Promise<VoteResponse | undefined> {
     return Promise.resolve(getContentApp().commands.execute("segment/voteAsync", { type, UUID, category }));
@@ -206,7 +207,7 @@ function observeDurationHost(): void {
         }
         const label = host.querySelector(".bpx-player-ctrl-time-label");
         if (!label) return;
-        const caption = label.querySelector<HTMLElement>(`#${durationID}`);
+        const caption = durationCaption?.parentElement === label ? durationCaption : null;
         const bar = getPreviewBar();
         if (!bar) return;
         const ranges = bar.segments
@@ -277,31 +278,23 @@ export function showTimeWithoutSkips(skippedDuration: number): void {
         skippedDuration > 0 ? getFormattedTime(getPlayerTimelineDuration(getVideo()) - skippedDuration) : null;
 
     if (durationAfterSkips == null || skippedDuration <= 0) {
-        display.querySelector(`#${durationID}`)?.remove();
+        removeDurationAfterSkip();
         return;
     }
 
-    for (const existing of document.querySelectorAll(`#${durationID}`)) {
-        if (!display.contains(existing)) {
-            existing.remove();
-        }
-    }
-
-    let duration = display.querySelector<HTMLElement>(`#${durationID}`);
-    if (duration === null) {
-        duration = document.createElement("span");
-        duration.id = durationID;
-        display.appendChild(duration);
+    if (!durationCaption) {
+        durationCaption = display.ownerDocument.createElement("span");
+        durationCaption.className = "bsb-duration-after-skips";
     }
 
     const text = ` (${durationAfterSkips})`;
-    if (duration.textContent !== text) {
-        duration.textContent = text;
+    if (durationCaption.textContent !== text) {
+        durationCaption.textContent = text;
     }
+    if (durationCaption.parentElement !== display) display.appendChild(durationCaption);
 }
 
 export function removeDurationAfterSkip(): void {
-    for (const duration of document.querySelectorAll(`#${durationID}`)) {
-        duration.remove();
-    }
+    durationCaption?.remove();
+    durationCaption = null;
 }

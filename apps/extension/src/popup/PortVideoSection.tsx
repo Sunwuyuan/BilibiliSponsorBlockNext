@@ -2,7 +2,7 @@ import { LoadingOutlined } from "@ant-design/icons";
 import { Spin } from "antd";
 import { MessageInstance } from "antd/es/message/interface";
 import * as React from "react";
-import { Message } from "../messageTypes";
+import { Message, PortVideoActionResponse } from "../messageTypes";
 import { PortVideo } from "../types";
 import { parseYoutubeID } from "../utils/parseVideoID";
 import { RefreshIcon } from "../components/icon/refresh";
@@ -63,18 +63,28 @@ export class PortVideoSection extends React.Component<PortVideoProps, PortVideoS
             this.props.messageApi.warning("YouTube视频ID有误");
             return;
         }
-        this.setState({ loading: true });
+        await this.runAction({ message: "submitPortVideo", ytbID });
+    }
 
+    private async runAction(data: Extract<Message, { message: "submitPortVideo" | "votePortVideo" }>): Promise<void> {
+        if (this.state.loading) return;
+        this.setState({ loading: true });
         try {
-            await this.props.sendTabMessageAsync({ message: "submitPortVideo", ytbID: ytbID });
-        } catch (e) {
-            this.props.messageApi.error(e.getMessage());
+            const result = (await this.props.sendTabMessageAsync(data)) as PortVideoActionResponse | undefined;
+            if (!result?.ok)
+                this.props.messageApi.error(
+                    result?.error || (data.message === "submitPortVideo" ? "视频提交失败！" : "投票失败！"),
+                );
+            else if (data.message === "votePortVideo") this.props.messageApi.success(chrome.i18n.getMessage("voted"));
+        } catch (error) {
+            this.props.messageApi.error(error instanceof Error ? error.message : String(error));
+        } finally {
+            this.setState({ loading: false });
         }
     }
 
     private async vote(vote: number): Promise<void> {
-        this.setState({ loading: true });
-        await this.props.sendTabMessageAsync({
+        await this.runAction({
             message: "votePortVideo",
             vote: vote,
             bvid: this.state.portVideo.bvID,

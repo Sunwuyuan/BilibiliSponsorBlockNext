@@ -1,11 +1,11 @@
 import * as React from "react";
 import Config from "../config";
+import type { StorageChangesObject } from "../config/config";
 import { Message } from "../messageTypes";
 import { NewVideoID, SponsorTime } from "../types";
 
 interface SubmitBoxProps {
     sendTabMessage: (data: Message, callback?) => void;
-    sendTabMessageAsync: (data: Message) => Promise<unknown>;
 }
 
 interface SubmitBoxState {
@@ -19,7 +19,7 @@ class SubmitBox extends React.Component<SubmitBoxProps, SubmitBoxState> {
     constructor(props: SubmitBoxProps) {
         super(props);
         this.state = {
-            unsubmittedSegments: Config.local.unsubmittedSegments,
+            unsubmittedSegments: Config.local.unsubmittedSegments ?? {},
             currentVideoID: null,
 
             showSubmitBox: false,
@@ -51,36 +51,21 @@ class SubmitBox extends React.Component<SubmitBoxProps, SubmitBoxState> {
 
     /** Updates any UI related to segment editing and submission according to the current state. */
     updateUnsubmittedSegments() {
-        this.setState({ unsubmittedSegments: Config.local.unsubmittedSegments });
+        this.setState({ unsubmittedSegments: Config.local.unsubmittedSegments ?? {} });
     }
 
-    async sendSponsorStartMessage() {
-        //the content script will get the message if a Bilibili page is open
-        await this.props.sendTabMessageAsync({
-            from: "popup",
-            message: "sponsorStart",
-        });
-        this.startSponsorCallback();
+    private onLocalChange = (changes: StorageChangesObject) => {
+        if ("unsubmittedSegments" in changes) this.updateUnsubmittedSegments();
+    };
 
-        // Perform a second update after the config changes take effect as a workaround for a race condition
-        const removeListener = (listener: typeof lateUpdate) => {
-            const index = Config.configSyncListeners.indexOf(listener);
-            if (index !== -1) Config.configSyncListeners.splice(index, 1);
-        };
-
-        const lateUpdate = () => {
-            this.startSponsorCallback();
-            removeListener(lateUpdate);
-        };
-
-        Config.configSyncListeners.push(lateUpdate);
-
-        // Remove the listener after 200ms in case the changes were propagated by the time we got the response
-        setTimeout(() => removeListener(lateUpdate), 200);
-    }
-
-    startSponsorCallback() {
+    componentDidMount() {
+        Config.configLocalListeners.push(this.onLocalChange);
         this.updateUnsubmittedSegments();
+    }
+
+    componentWillUnmount() {
+        const index = Config.configLocalListeners.indexOf(this.onLocalChange);
+        if (index >= 0) Config.configLocalListeners.splice(index, 1);
     }
 
     render() {
@@ -93,7 +78,7 @@ class SubmitBox extends React.Component<SubmitBoxProps, SubmitBoxState> {
                     <button
                         className="sbMediumButton"
                         style={{ marginRight: "8px" }}
-                        onClick={this.sendSponsorStartMessage.bind(this)}
+                        onClick={() => this.props.sendTabMessage({ from: "popup", message: "sponsorStart" })}
                     >
                         {chrome.i18n.getMessage(this.isCreatingSegment() ? "sponsorEnd" : "sponsorStart")}
                     </button>

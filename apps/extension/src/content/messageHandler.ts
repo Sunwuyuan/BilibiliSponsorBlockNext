@@ -236,11 +236,18 @@ export function handleContentMessage(
             );
             break;
         case "submitPortVideo":
-            void app.commands.execute("port/submitVideo", { ytbID: request.ytbID });
-            break;
         case "votePortVideo":
-            void app.commands.execute("port/voteVideo", { UUID: request.UUID, vote: request.vote });
-            break;
+            (async () => {
+                if (request.message === "submitPortVideo") {
+                    await app.commands.execute("port/submitVideo", { ytbID: request.ytbID });
+                } else {
+                    await app.commands.execute("port/voteVideo", { UUID: request.UUID, vote: request.vote });
+                }
+            })().then(
+                () => sendResponse({ ok: true }),
+                (error) => sendResponse({ ok: false, error: error instanceof Error ? error.message : String(error) }),
+            );
+            return true;
         case "updatePortedSegments":
             void app.commands.execute("port/updateSegments", { UUID: request.UUID });
             break;

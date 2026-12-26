@@ -89,7 +89,7 @@ test("restores controls and timeline when native player rewrites hosts without c
             const native = host.cloneNode(true) as HTMLElement;
             native
                 .querySelectorAll(
-                    "#bsbPlayerButtonContainer, .skipButtonControlBarContainer, #previewbar, #shadowPreviewbar, #sponsorBlockDurationAfterSkips",
+                    "#bsbPlayerButtonContainer, .skipButtonControlBarContainer, #previewbar, #shadowPreviewbar, .bsb-duration-after-skips",
                 )
                 .forEach((node) => node.remove());
             host.replaceChildren(...Array.from(native.childNodes));
@@ -116,7 +116,7 @@ test("restores the legacy player's UI after rapid whole-player replacements", as
             const replacement = player.cloneNode(true) as HTMLElement;
             replacement
                 .querySelectorAll(
-                    "#bsbPlayerButtonContainer, .skipButtonControlBarContainer, #previewbar, #shadowPreviewbar, #sponsorBlockDurationAfterSkips",
+                    "#bsbPlayerButtonContainer, .skipButtonControlBarContainer, #previewbar, #shadowPreviewbar, .bsb-duration-after-skips",
                 )
                 .forEach((node) => node.remove());
             replacement.dataset.e2eGeneration = String(generation);

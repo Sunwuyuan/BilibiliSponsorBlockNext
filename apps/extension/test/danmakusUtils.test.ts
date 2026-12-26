@@ -1,4 +1,39 @@
-import { parseChineseNumber, parseTime } from "../src/utils/danmakusUtils";
+import { parseChineseNumber, parseTime, parseTargetTimeFromDanmaku } from "../src/utils/danmakusUtils";
+import Config from "../src/config";
+
+jest.mock("../src/config", () => ({
+    __esModule: true,
+    default: { config: { danmakuOffsetMatchingRegexPattern: "(右)(\\d+)(下)" } },
+}));
+
+test.each([
+    "评分6.3",
+    "豆瓣评分8.9分",
+    "售价19.99元",
+    "比分2-1",
+    "比分2:1",
+    "1.5倍速",
+    "版本1.2.3",
+    "1:60",
+    "1:70:15",
+    "19.99",
+])("不把 %s 当作跳转时间", (text) => {
+    expect(parseTargetTimeFromDanmaku(text, 10)).toBeNull();
+});
+
+test("keeps explicit jump instructions and tolerates invalid or empty offset patterns", () => {
+    expect(parseTargetTimeFromDanmaku("空降2-15", 10)).toBe(135);
+    expect(parseTargetTimeFromDanmaku("右三下", 10)).toBe(25);
+    const original = Config.config.danmakuOffsetMatchingRegexPattern;
+    try {
+        for (const pattern of ["(", "", "^|$"]) {
+            Config.config.danmakuOffsetMatchingRegexPattern = pattern;
+            expect(parseTargetTimeFromDanmaku("普通弹幕", 10)).toBeNull();
+        }
+    } finally {
+        Config.config.danmakuOffsetMatchingRegexPattern = original;
+    }
+});
 
 describe("解析中文数字", () => {
     const chineseNumberTestCases: [string, string][] = [

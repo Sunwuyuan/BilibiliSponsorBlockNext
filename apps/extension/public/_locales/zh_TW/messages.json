@@ -1326,6 +1326,12 @@
     "ContinueVoting": {
         "message": "繼續投票"
     },
+    "undoVote": {
+        "message": "撤銷投票"
+    },
+    "voteUndone": {
+        "message": "已撤銷投票"
+    },
     "ChangeCategoryTooltip": {
         "message": "這會立即應用到您所有的片段"
     },

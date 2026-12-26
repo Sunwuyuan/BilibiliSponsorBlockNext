@@ -14,17 +14,17 @@ interface ThumbnailSelector {
 const thumbnailSelectors: { [key: string]: ThumbnailSelector } = {
     "dynamicPopup": {
         // 动态弹出框
-        containerSelector: ".bili-header .right-entry .v-popover-wrap:nth-of-type(3)",
+        containerSelector: ".bili-header .right-entry .dynamic-entry",
         thumbnailSelector: "a[data-mod=top_right_bar_window_dynamic]",
     },
     "favPopup": {
         // 收藏弹出框
-        containerSelector: ".bili-header .right-entry .v-popover-wrap:nth-of-type(4)",
+        containerSelector: ".bili-header .right-entry .favorite-entry",
         thumbnailSelector: "a[data-mod=top_right_bar_window_default_collection]",
     },
     "historyPopup": {
         // 历史视频弹出框
-        containerSelector: ".bili-header .right-entry .v-popover-wrap:nth-of-type(5)",
+        containerSelector: ".bili-header .right-entry .history-entry",
         thumbnailSelector: "a.header-history-card",
     },
     "mainPageRecommendation": {

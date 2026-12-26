@@ -51,6 +51,17 @@ describe("ServerRouter", () => {
         executeRequest = jest.fn();
     });
 
+    test("promoting a mirror switches requests even when the former primary is still configured", async () => {
+        const addresses = [PRIMARY, MIRROR];
+        const router = createRouter(addresses);
+        expect((await router.getStatus()).activeAddress).toBe(PRIMARY);
+        addresses.reverse();
+        executeRequest.mockResolvedValue(response(200));
+        await router.request("GET", HASH_ENDPOINT, {}, {});
+        expect(executeRequest.mock.calls[0][1]).toBe(MIRROR + HASH_ENDPOINT);
+        expect((await createRouter(addresses).getStatus()).activeAddress).toBe(MIRROR);
+    });
+
     test.each([
         ["valid calendar", {}, 1],
         ["wrong user", { publicUserID: "b".repeat(64) }, 2],

@@ -158,7 +158,7 @@ test.describe("@real playback page and floating player regression", () => {
             }
             await expect(page.locator("#shadowPreviewbar > li")).toHaveCount(3);
             const expectedRemaining = getFormattedTime(state.timelineDuration - 20);
-            await expect(page.locator("#sponsorBlockDurationAfterSkips")).toHaveText(` (${expectedRemaining})`);
+            await expect(page.locator(".bsb-duration-after-skips")).toHaveText(` (${expectedRemaining})`);
             await page
                 .locator("#bilibili-player video")
                 .first()
@@ -240,7 +240,7 @@ test.describe("@real playback page and floating player regression", () => {
                     expect(marker, `ended trial marker starting at ${start}s`).toBeDefined();
                     if (end > start) expect(marker.right).toBeCloseTo((1 - end / endedState.timelineDuration) * 100, 3);
                 }
-                await expect(page.locator("#sponsorBlockDurationAfterSkips")).toHaveText(
+                await expect(page.locator(".bsb-duration-after-skips")).toHaveText(
                     ` (${getFormattedTime(endedState.timelineDuration - 20)})`,
                 );
             }
@@ -329,7 +329,7 @@ test.describe("@real playback page and floating player regression", () => {
             await expect
                 .poll(() => page.locator("#previewbar > li").evaluate((e) => parseFloat((e as HTMLElement).style.left)))
                 .toBeCloseTo((30 / state.timelineDuration) * 100, 3);
-            await expect(page.locator("#sponsorBlockDurationAfterSkips")).toHaveText(
+            await expect(page.locator(".bsb-duration-after-skips")).toHaveText(
                 ` (${getFormattedTime(state.timelineDuration - 10)})`,
             );
         });

@@ -21,7 +21,7 @@ export class DescriptionPortPill {
     hasDescription: boolean;
     getPortVideo: (videoId: BVID, bypassCache?: boolean) => void;
     submitPortVideo: (ytbID: BVID) => Promise<PortVideo>;
-    portVideoVote: (UUID: string, voteType: number) => void;
+    portVideoVote: (UUID: string, voteType: number) => Promise<void>;
     updateSegments: (UUID: string) => Promise<FetchResponse>;
     sponsorsLookup: (keepOldSubmissions: boolean, ignoreServerCache: boolean, forceUpdatePreviewBar: boolean) => void;
 
@@ -37,7 +37,7 @@ export class DescriptionPortPill {
     constructor(
         getPortVideo: (videoId: BVID, bypassCache?: boolean) => void,
         submitPortVideo: (ytbID: BVID) => Promise<PortVideo>,
-        portVideoVote: (UUID: string, voteType: number) => void,
+        portVideoVote: (UUID: string, voteType: number) => Promise<void>,
         updateSegments: (UUID: string) => Promise<FetchResponse>,
         sponsorsLookup: () => void,
     ) {
@@ -200,14 +200,13 @@ export class DescriptionPortPill {
         this.cleanup();
     }
 
-    private vote = async (voteType: number) => {
+    private vote = async (voteType: number): Promise<void> => {
         if (!this.portUUID) {
             console.error("No port video to vote on");
-            showMessage("无法获取绑定的视频信息", "error");
-            return;
+            throw "无法获取绑定的视频信息";
         }
 
-        this.portVideoVote(this.portUUID, voteType);
+        await this.portVideoVote(this.portUUID, voteType);
     };
 
     private updateSegmentHandler = async () => {

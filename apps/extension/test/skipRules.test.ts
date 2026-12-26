@@ -30,6 +30,21 @@ function sequence(overrides: Partial<RuleInput> = {}) {
 }
 
 describe("skip rule contract", () => {
+    test("a rounded seek and rewind cannot replay the same automatic highlight", () => {
+        const point: RuleSegment = { ...segment("P", 25.123, 25.123), action: "poi" };
+        const step = sequence({ segments: [point], skipOnEntry: false });
+        expect(step(0).seek?.time).toBe(point.end);
+        expect(step(25.12, { kind: "applied", ids: [point.id] }).seek).toBeUndefined();
+        expect(step(5, { kind: "seek" }).seek).toBeUndefined();
+    });
+
+    test("draft highlights require an explicit preview", () => {
+        const point: RuleSegment = { ...segment("P", 25, 25), action: "poi", draft: true };
+        const step = sequence({ segments: [point] });
+        expect(step(0).seek).toBeUndefined();
+        expect(step(0, { kind: "data" }, { previewId: point.id }).seek?.time).toBe(25);
+    });
+
     test.each([5, 25])("outside→inside from %s follows policy independent of direction", (from) => {
         const step = sequence();
         step(from);

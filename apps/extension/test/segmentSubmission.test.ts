@@ -284,6 +284,44 @@ describe("segment submission business events", () => {
         }
     });
 
+    test("failed, duplicate and undone votes do not corrupt segment visibility or double count savings", async () => {
+        const { createContentApp } = await import("../src/content/app");
+        const { contentState } = await import("../src/content/state");
+        const { SponsorHideType, SponsorSourceType } = await import("../src/types");
+        const { voteAsync } = await import("../src/content/segmentSubmission");
+        const Config = (await import("../src/config")).default;
+        createContentApp();
+        const UUID = "vote-target" as SegmentUUID;
+        contentState.sponsorTimes = [
+            {
+                UUID,
+                source: SponsorSourceType.Server,
+                segment: [5, 65],
+                hidden: SponsorHideType.Visible,
+            } as SponsorTime,
+        ];
+        for (const statusCode of [405, 429, 500]) {
+            (chrome.runtime.sendMessage as jest.Mock).mockImplementationOnce((_, respond) =>
+                respond({ successType: statusCode === 405 ? 0 : -1, statusCode }),
+            );
+            await voteAsync(1, UUID);
+            expect(Config.config.skipCount).toBe(0);
+        }
+        await voteAsync(1, UUID);
+        await voteAsync(1, UUID);
+        expect(Config.config.skipCount).toBe(1);
+        expect(Config.config.minutesSaved).toBe(1);
+        await voteAsync(20, UUID);
+        expect(Config.config.skipCount).toBe(0);
+        expect(Config.config.minutesSaved).toBe(0);
+        await voteAsync(1, UUID);
+        await voteAsync(0, UUID);
+        expect(contentState.sponsorTimes[0].hidden).toBe(SponsorHideType.Downvoted);
+        expect(Config.config.skipCount).toBe(0);
+        await voteAsync(20, UUID);
+        expect(contentState.sponsorTimes[0].hidden).toBe(SponsorHideType.Visible);
+    });
+
     test("segments/addSubmitting persists state and emits submitting changed", async () => {
         const { createContentApp } = await import("../src/content/app");
         const { CONTENT_EVENTS } = await import("../src/content/app/events");

@@ -97,10 +97,10 @@ class ChapterVoteComponent extends React.Component<ChapterVoteProps, ChapterVote
                 0.3,
             );
 
-            const response = await this.props.vote(type, this.state.segment.UUID);
-            await stopAnimation();
+            const response = await this.props.vote(type, this.state.segment.UUID).finally(() => stopAnimation());
+            if (!response) return;
 
-            if (response.successType == 1 || (response.successType == -1 && response.statusCode == 429)) {
+            if (response.successType === 1) {
                 this.setState({
                     show: type === 1,
                 });

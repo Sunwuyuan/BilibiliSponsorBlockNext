@@ -48,7 +48,7 @@ import { CONTENT_EVENTS } from "./app/events";
 import { seekFrameByKeyPressListener } from "./hotkeyHandler";
 import type { PlayerUIReadySnapshot } from "./playerUi";
 import { getSkipNoticeContentContainer } from "./skipNoticeContentContainer";
-import { isSponsorCounted, unmarkSponsorCounted } from "./skipScheduler";
+import { applyVoteToSkipStats } from "./skipScheduler";
 import { contentState, syncContentStateStore } from "./state";
 
 const utils = new Utils();
@@ -216,7 +216,7 @@ function emitSegmentsLoaded(source: string): void {
 
 function emitSegmentUpdated(
     segment: SponsorTime,
-    reason: "popupHide" | "voteDown" | "voteUp" | "categoryVote",
+    reason: "popupHide" | "voteDown" | "voteUp" | "categoryVote" | "voteUndo",
     source: string,
 ): void {
     syncContentStateStore(source);
@@ -441,14 +441,16 @@ export async function updatePortVideoElements(newPortVideo: PortVideo): Promise<
 
 export async function getPortVideo(videoId: NewVideoID, bypassCache = false): Promise<void> {
     const newPortVideo = await getPortVideoByHash(videoId, { bypassCache });
-    if (newPortVideo?.UUID === contentState.portVideo?.UUID) return;
+    if (videoId !== getVideoID() || newPortVideo?.UUID === contentState.portVideo?.UUID) return;
     contentState.portVideo = newPortVideo;
 
     updatePortVideoElements(contentState.portVideo);
 }
 
 export async function submitPortVideo(ytbID: YTID): Promise<PortVideo> {
-    const newPortVideo = await postPortVideo(getVideoID(), ytbID, getVideo()?.duration);
+    const videoID = getVideoID();
+    const newPortVideo = await postPortVideo(videoID, ytbID, getVideo()?.duration);
+    if (videoID !== getVideoID()) return newPortVideo;
     contentState.portVideo = newPortVideo;
     updatePortVideoElements(contentState.portVideo);
     sponsorsLookup(true, true, true);
@@ -456,8 +458,12 @@ export async function submitPortVideo(ytbID: YTID): Promise<PortVideo> {
 }
 
 export async function portVideoVote(UUID: string, voteType: number): Promise<void> {
-    await postPortVideoVote(UUID, getVideoID(), voteType);
-    await getPortVideo(getVideoID(), true);
+    const videoID = getVideoID();
+    await postPortVideoVote(UUID, videoID, voteType);
+    if (videoID !== getVideoID()) return;
+    const previous = contentState.portVideo?.UUID;
+    await getPortVideo(videoID, true);
+    if (videoID === getVideoID() && previous !== contentState.portVideo?.UUID) void sponsorsLookup(true, true, true);
 }
 
 export async function updateSegments(UUID: string): Promise<FetchResponse> {
@@ -735,28 +741,25 @@ export async function vote(
     }
 
     const response = await voteAsync(type, UUID, category);
-    if (response != undefined) {
-        if (skipNotice != null) {
-            if (response.successType == 1 || (response.successType == -1 && response.statusCode == 429)) {
-                skipNotice.afterVote.bind(skipNotice)(
-                    utils.getSponsorTimeFromUUID(contentState.sponsorTimes, UUID),
-                    type,
-                    category,
+    if (skipNotice) {
+        const segment = utils.getSponsorTimeFromUUID(contentState.sponsorTimes ?? [], UUID);
+        if (!response || !segment) {
+            skipNotice.resetVoteButtonInfo();
+        } else if (response.successType === 1) {
+            skipNotice.afterVote(segment, type, category);
+        } else {
+            if (
+                response.statusCode === 403 &&
+                response.responseText.startsWith("Vote rejected due to a tip from a moderator.")
+            ) {
+                openWarningDialog();
+            } else {
+                skipNotice.setNoticeInfoMessage.bind(skipNotice)(
+                    getErrorMessage(response.statusCode, response.responseText),
                 );
-            } else if (response.successType == -1) {
-                if (
-                    response.statusCode === 403 &&
-                    response.responseText.startsWith("Vote rejected due to a tip from a moderator.")
-                ) {
-                    openWarningDialog();
-                } else {
-                    skipNotice.setNoticeInfoMessage.bind(skipNotice)(
-                        getErrorMessage(response.statusCode, response.responseText),
-                    );
-                }
-
-                skipNotice.resetVoteButtonInfo.bind(skipNotice)();
             }
+
+            skipNotice.resetVoteButtonInfo();
         }
     }
 
@@ -768,29 +771,12 @@ export async function voteAsync(
     UUID: SegmentUUID,
     category?: Category,
 ): Promise<VoteResponse | undefined> {
-    const sponsorIndex = utils.getSponsorIndexFromUUID(contentState.sponsorTimes, UUID);
+    const sponsorIndex = utils.getSponsorIndexFromUUID(contentState.sponsorTimes ?? [], UUID);
 
     if (sponsorIndex == -1 || contentState.sponsorTimes[sponsorIndex].source !== SponsorSourceType.Server)
         return Promise.resolve(undefined);
 
-    const counted = isSponsorCounted(UUID);
-    if ((type === 0 && counted) || (type === 1 && !counted)) {
-        let factor = 1;
-        if (type == 0) {
-            factor = -1;
-
-            unmarkSponsorCounted(UUID);
-        }
-
-        Config.config.minutesSaved =
-            Config.config.minutesSaved +
-            (factor *
-                (contentState.sponsorTimes[sponsorIndex].segment[1] -
-                    contentState.sponsorTimes[sponsorIndex].segment[0])) /
-                60;
-
-        Config.config.skipCount = Config.config.skipCount + factor;
-    }
+    const videoID = getVideoID();
 
     return new Promise((resolve) => {
         chrome.runtime.sendMessage(
@@ -799,12 +785,19 @@ export async function voteAsync(
                 type: type,
                 UUID: UUID,
                 category: category,
+                videoID,
             },
             (response) => {
-                if (response.successType === 1) {
-                    const segment = utils.getSponsorTimeFromUUID(contentState.sponsorTimes, UUID);
+                if (chrome.runtime.lastError || !response) {
+                    resolve({ successType: -1, statusCode: -1, responseText: "" });
+                    return;
+                }
+                if (response.successType === 1 && getVideoID() === videoID) {
+                    const segment = utils.getSponsorTimeFromUUID(contentState.sponsorTimes ?? [], UUID);
                     if (segment) {
-                        let reason: "voteDown" | "voteUp" | "categoryVote" | null = null;
+                        applyVoteToSkipStats(segment, type);
+                        let reason: "voteDown" | "voteUp" | "categoryVote" | "voteUndo" | null = null;
+                        const wasDownvoted = segment.hidden === SponsorHideType.Downvoted;
                         if (type === 0) {
                             segment.hidden = SponsorHideType.Downvoted;
                             reason = "voteDown";
@@ -814,10 +807,13 @@ export async function voteAsync(
                         } else if (type === 1) {
                             segment.hidden = SponsorHideType.Visible;
                             reason = "voteUp";
+                        } else if (type === 20) {
+                            if (wasDownvoted) segment.hidden = SponsorHideType.Visible;
+                            reason = "voteUndo";
                         }
 
-                        if (!category && !Config.config.isVip) {
-                            utils.addHiddenSegment(getVideoID(), segment.UUID, segment.hidden);
+                        if (!category && !Config.config.isVip && (type !== 20 || wasDownvoted)) {
+                            utils.addHiddenSegment(videoID, segment.UUID, segment.hidden);
                         }
 
                         if (reason) {

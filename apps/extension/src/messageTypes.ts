@@ -39,8 +39,10 @@ interface SkipMessage {
 
 interface SubmitVoteMessage {
     message: "submitVote";
-    type: number;
+    type?: number;
     UUID: SegmentUUID;
+    category?: string;
+    videoID?: NewVideoID;
 }
 
 interface HideSegmentMessage {
@@ -159,6 +161,11 @@ export interface PageLogsResponse {
     };
 }
 
+export interface PortVideoActionResponse {
+    ok: boolean;
+    error?: string;
+}
+
 export type MessageResponse =
     | IsInfoFoundMessageResponse
     | GetVideoIdResponse
@@ -168,6 +175,7 @@ export type MessageResponse =
     | IsChannelWhitelistedResponse
     | Record<string, never> // empty object response {}
     | VoteResponse
+    | PortVideoActionResponse
     | ImportSegmentsResponse
     | RefreshSegmentsResponse
     | PageLogsResponse
