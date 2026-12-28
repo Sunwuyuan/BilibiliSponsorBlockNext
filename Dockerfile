@@ -1,8 +1,9 @@
 FROM golang:1.25-bookworm AS build
 WORKDIR /src
-COPY apps/goapi/go.mod apps/goapi/go.sum ./
+COPY apps/api/go.mod apps/api/go.sum ./
 RUN go mod download
-COPY apps/goapi/ ./
+COPY apps/api/*.go ./
+COPY apps/api/internal/ internal/
 RUN CGO_ENABLED=1 go build -trimpath -ldflags="-s -w" -o /out/bsb-api .
 
 FROM debian:bookworm-slim AS app
@@ -16,6 +17,6 @@ ENV BSB_GIT_COMMIT=$GIT_COMMIT
 LABEL org.opencontainers.image.revision=$GIT_COMMIT
 COPY --from=build /out/bsb-api /usr/local/bin/bsb-api
 COPY apps/api/databases/*.sql databases/
-COPY apps/goapi/internal/status/LICENSE.sponsorRegex /usr/share/doc/bsb-api/LICENSE.sponsorRegex
+COPY apps/api/internal/status/LICENSE.sponsorRegex /usr/share/doc/bsb-api/LICENSE.sponsorRegex
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 CMD ["bsb-api", "-healthcheck"]
 ENTRYPOINT ["bsb-api"]

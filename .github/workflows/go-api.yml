@@ -4,14 +4,12 @@ on:
   push:
     branches-ignore: [master]
     paths:
-      - 'apps/goapi/**'
       - 'apps/api/**'
       - '.github/workflows/go-api.yml'
       - 'Dockerfile'
       - 'package*.json'
   pull_request:
     paths:
-      - 'apps/goapi/**'
       - 'apps/api/**'
       - '.github/workflows/go-api.yml'
       - 'Dockerfile'
@@ -25,10 +23,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version-file: apps/goapi/go.mod
-          cache-dependency-path: apps/goapi/go.sum
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: apps/api/go.sum
       - run: sudo apt-get update && sudo apt-get install -y libvips-tools
-      - working-directory: apps/goapi
+      - working-directory: apps/api
         run: |
           go vet ./...
           go test -race ./...
@@ -37,4 +35,4 @@ jobs:
           for img in postgres:14-alpine redis:7-alpine; do
             (docker pull "mirror.gcr.io/library/$img" && docker tag "mirror.gcr.io/library/$img" "$img") || docker pull "$img"
           done
-          python3 apps/goapi/verify/pg/smoke.py --native-bin "$RUNNER_TEMP/bsb-api"
+          python3 apps/api/verify/pg/smoke.py --native-bin "$RUNNER_TEMP/bsb-api"

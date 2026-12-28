@@ -27,31 +27,11 @@ VTS 在 Nginx 共享内存中累计请求数、状态码、缓存结果和 HTTP 
 
 只统计抵达这台 Nginx 的请求，CDN 直接响应的请求不包含在内。主站与镜像的入口数量也不能相加当作独立用户请求数，因为回源请求会经过两个入口。
 
-## 采样
-
-安装后的主机命令：
+可在 Nginx 所在主机查看原始计数。VTS 的共享计数在平滑重载后保留，完整重启会重置。
 
 ```sh
-bsb-nginx-metrics --seconds 5
+curl -fsS http://127.0.0.1:9913/vts/format/json
 ```
-
-也可以直接运行仓库中的脚本，需要 Python 3：
-
-```sh
-python3 scripts/sample-nginx-vts.py --seconds 5
-```
-
-输出包含实际采样时长及各分组的：
-
-- `qps`：累计请求数差值除以实际采样时间。
-- `rxBytesPerSecond`、`txBytesPerSecond`：HTTP 入站和出站字节速率。
-- `responses`：2xx、3xx、4xx、5xx 数量。
-- `cache.outcomes`：HIT、MISS、EXPIRED、STALE、UPDATING、REVALIDATED、SCARCE 数量。
-- `cache.hitRatio`：HIT / 上述缓存结果总数，BYPASS 单列，不参与分母；无缓存样本时为 null。
-
-REVALIDATED 不计入严格 HIT 比例，它表示缓存经过回源验证。HTTP 流量包含请求或响应头及传输的正文，不包含数据库复制、其他服务、TCP 重传和完整 TLS 开销；提前断开的传输也有测量限制，不作为带宽计费数据。
-
-采样区间内发生 Nginx 重载、重启或计数倒退时，返回 `valid: false`。VTS 的共享计数在平滑重载后保留，完整重启会重置；当前配置不做长期持久化。
 
 ## 构建和升级
 
@@ -66,13 +46,7 @@ Docker bridge 网络通过 Unix socket 读取统计，保留统计接口的本�
 3. 执行 `nginx -t` 和平滑重载，确认 socket 文件存在。
 4. 在应用配置中将 `mirrorStatus.reporter.nginxVts.enabled` 设为 `true`，`socketPath` 设为 `/run/bsb-nginx-vts/status.sock`。URL 保留默认值，连接由 socket 承载。
 
-`compose.china.yml` 已只读挂载 `/run/bsb-nginx-vts`，使用原部署流程更新即可：
-
-```sh
-sh scripts/deploy-production.sh china
-```
-
-自定义 Compose 时添加同样的只读目录挂载。首次上报只建立采样基准，下一分钟开始携带 QPS。协议字段见[节点状态上报实现](../../apps/goapi/internal/mirror/report.go)。
+[地区镜像配置](../mirror/compose.china.yaml) 已只读挂载 `/run/bsb-nginx-vts`。自定义 Compose 时添加同样的只读目录挂载。首次上报只建立采样基准，下一分钟开始携带 QPS。协议字段见[节点状态上报实现](../../apps/api/internal/mirror/report.go)。
 
 ### 模块版本
 

@@ -1,13 +1,10 @@
 **
 !package.json
 !package-lock.json
-!apps/
-!apps/goapi/
-!apps/goapi/go.mod
-!apps/goapi/go.sum
-!apps/goapi/*.go
-!apps/goapi/internal/**
-!apps/api/
+!apps/api/go.mod
+!apps/api/go.sum
+!apps/api/*.go
+!apps/api/internal/**
 !apps/api/databases/*.sql
 !apps/site/**
 apps/site/node_modules

@@ -1,1 +1,0 @@
-restic forget --prune --keep-last 48 --keep-daily 7 --keep-weekly 8

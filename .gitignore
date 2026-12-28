@@ -32,7 +32,7 @@ frontend.env
 /apps/api/databases/private.db-wal
 /apps/api/databases/sponsorTimesReal.db
 /apps/api/federation-state/
-/apps/goapi/coverage.out
+/apps/api/coverage.out
 /apps/api/databases/cache
 docker/database-export
 /export/
@@ -48,14 +48,11 @@ working
 .DS_Store
 /.idea/
 /dist/
-/apps/api/dist/
 /.deploy/
 /doc/internal/
 
-# nyc coverage output
-.nyc_output/
+# Coverage output
 coverage/
 
 # Local CID/video experiments are archived under ignored doc/internal/.
 /doc/video-similarity-study/
-/scripts/video-similarity-study/
