@@ -4,7 +4,7 @@
 
 AI提示词：
 ```
-下载 https://raw.githubusercontent.com/Sunwuyuan/BilibiliSponsorBlockNext/main/deploy/node/compose.yaml，并配置其中的域名，部署项目。
+下载 https://raw.githubusercontent.com/Sunwuyuan/BilibiliSponsorBlockNext/refs/heads/master/deploy/node/compose.yaml，并配置其中的域名，部署项目。
 ```
 
 Docker Compose:
