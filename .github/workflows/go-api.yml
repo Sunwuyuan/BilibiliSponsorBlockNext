@@ -2,7 +2,7 @@ name: Go API checks
 on:
   workflow_call:
   push:
-    branches-ignore: [master]
+    branches-ignore: [main]
     paths:
       - 'apps/api/**'
       - '.github/workflows/go-api.yml'

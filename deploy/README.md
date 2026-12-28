@@ -18,4 +18,4 @@
 docker compose --project-directory . -f deploy/mirror/compose.china.yaml config --quiet
 ```
 
-主站和官方镜像上线前须核对 `master` 提交、成功的 [CI 构建](../.github/workflows/image.yml) 和对应的镜像版本。保留旧镜像、配置和数据备份以便回滚。上线后核对 `/api/ready`、`/api/status` 和数据库复制状态。新建只读镜像需要单独配置 PostgreSQL 复制。
+主站和官方镜像上线前须核对 `main` 提交、成功的 [CI 构建](../.github/workflows/image.yml) 和对应的镜像版本。保留旧镜像、配置和数据备份以便回滚。上线后核对 `/api/ready`、`/api/status` 和数据库复制状态。新建只读镜像需要单独配置 PostgreSQL 复制。

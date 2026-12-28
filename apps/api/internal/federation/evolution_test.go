@@ -225,8 +225,10 @@ func TestScanOnlyDeletionIsAnEvent(t *testing.T) {
 
 func TestUpdateSource(t *testing.T) {
 	sha := strings.Repeat("a", 40)
-	data := `{"workflow_runs":[{"head_branch":"master","conclusion":"success","head_sha":"` + sha + `"}]}`
-	if latestBuild(strings.NewReader(data)) != sha || latestBuild(strings.NewReader(strings.ReplaceAll(data, "success", "failure"))) != "" {
+	data := `{"workflow_runs":[{"head_branch":"main","conclusion":"success","head_sha":"` + sha + `"}]}`
+	if latestBuild(strings.NewReader(data)) != sha ||
+		latestBuild(strings.NewReader(strings.ReplaceAll(data, "success", "failure"))) != "" ||
+		latestBuild(strings.NewReader(strings.ReplaceAll(data, "main", "feature"))) != "" {
 		t.Fatal("unexpected build selection")
 	}
 }

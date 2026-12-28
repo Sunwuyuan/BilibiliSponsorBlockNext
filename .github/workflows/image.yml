@@ -1,7 +1,7 @@
 name: Publish server image
 on:
   push:
-    branches: [master]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -55,7 +55,7 @@ jobs:
           if-no-files-found: error
   latest:
     needs: [build, static-site]
-    if: github.ref == 'refs/heads/master'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     concurrency: publish-latest-images
     steps:
@@ -64,11 +64,11 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Promote the current master images
+      - name: Promote the current main images
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha)
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
           [ "$head" = "$GITHUB_SHA" ] || exit 0
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
           docker buildx imagetools create --prefer-index=false -t "$image:latest" "$image:sha-$GITHUB_SHA"

@@ -1,7 +1,7 @@
 name: Release browser extension
 on:
   push:
-    branches: [master]
+    branches: [main]
     tags: ['client-v*']
     paths: ['apps/extension/**', 'package*.json', '.github/workflows/client.yml', 'apps/site/public/privacy/index.html']
   workflow_dispatch:

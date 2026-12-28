@@ -17,6 +17,8 @@ type updateStatus struct {
 	CheckedAt *time.Time `json:"checkedAt"`
 }
 
+const releaseBranch = "main"
+
 var revision = regexp.MustCompile(`^[a-f0-9]{40}$`)
 
 func latestBuild(r io.Reader) string {
@@ -29,7 +31,7 @@ func latestBuild(r io.Reader) string {
 	}
 	if json.NewDecoder(io.LimitReader(r, 1<<20)).Decode(&result) == nil && len(result.Runs) > 0 {
 		run := result.Runs[0]
-		if run.Branch == "master" && run.Conclusion == "success" && revision.MatchString(run.SHA) {
+		if run.Branch == releaseBranch && run.Conclusion == "success" && revision.MatchString(run.SHA) {
 			return run.SHA
 		}
 	}
@@ -44,7 +46,7 @@ func (s *service) startUpdateCheck() {
 	s.update.Checking = true
 	s.update.Current = os.Getenv("BSB_GIT_COMMIT")
 	s.workers.Go(func() {
-		const endpoint = "https://api.github.com/repos/Sunwuyuan/BilibiliSponsorBlockNext/actions/workflows/image.yml/runs?branch=master&status=success&per_page=1"
+		const endpoint = "https://api.github.com/repos/Sunwuyuan/BilibiliSponsorBlockNext/actions/workflows/image.yml/runs?branch=" + releaseBranch + "&status=success&per_page=1"
 		client := http.Client{Timeout: 12 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 		req, _ := http.NewRequestWithContext(s.ctx, http.MethodGet, endpoint, nil)
 		latest := ""
