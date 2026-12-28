@@ -24,6 +24,7 @@ func fixture(t *testing.T, u string) *service {
 	app := must(sql.Open("sqlite3", ":memory:"))
 	app.SetMaxOpenConns(1)
 	exec(app, `CREATE TABLE shadowBannedUsers(userID TEXT);CREATE TABLE userNames(userID TEXT,userName TEXT);CREATE TABLE sponsorTimes(UUID TEXT,userID TEXT,videoID TEXT,cid TEXT,startTime REAL,endTime REAL,category TEXT,actionType TEXT,votes INTEGER,hidden INTEGER,shadowHidden INTEGER);CREATE TABLE portVideo(UUID TEXT,userID TEXT,bvID TEXT,ytbID TEXT,cid TEXT,votes INTEGER,hidden INTEGER);`)
+	exec(app, `ALTER TABLE sponsorTimes ADD COLUMN views INTEGER; ALTER TABLE sponsorTimes ADD COLUMN videoDuration REAL`)
 	s := openService(u, t.TempDir(), app, false, obj{"mode": "development"})
 	t.Cleanup(func() { s.cancel(); s.db.Close(); app.Close() })
 	return s
@@ -193,7 +194,7 @@ func TestSyncAndProfile(t *testing.T) {
 	b := fixture(t, "https://b.example")
 	id := digest("actor")
 	exec(a.app, "INSERT INTO userNames VALUES(?,?)", id, "public")
-	exec(a.app, "INSERT INTO sponsorTimes VALUES(?,?,?,?,?,?,?,?,?,?,?)", "shared", id, "v", "2", 0, 2, "intro", "skip", 1, 0, 0)
+	exec(a.app, "INSERT INTO sponsorTimes VALUES(?,?,?,?,?,?,?,?,?,?,?,NULL,NULL)", "shared", id, "v", "2", 0, 2, "intro", "skip", 1, 0, 0)
 	exec(a.app, "INSERT INTO portVideo VALUES(?,?,?,?,?,?,?)", "shared", id, "BV1Me7wzSEUz", "p4UoJ205kdQ", "2", 0, 0)
 	a.scan()
 	a.scan()
@@ -355,6 +356,7 @@ func TestPostgresCapture(t *testing.T) {
 	db := must(sql.Open("postgres", u.String()))
 	defer db.Close()
 	exec(db, `CREATE TABLE "sponsorTimes"("UUID" text,"userID" text,"videoID" text,cid text,"startTime" real,"endTime" real,category text,"actionType" text,votes numeric,hidden numeric,"shadowHidden" numeric);CREATE TABLE "userNames"("userID" text,"userName" text);CREATE TABLE "portVideo"("UUID" text,"userID" text,"bvID" text,"ytbID" text,cid text,votes numeric,hidden numeric);`)
+	exec(db, `ALTER TABLE "sponsorTimes" ADD COLUMN views numeric DEFAULT 0, ADD COLUMN "videoDuration" real DEFAULT 90`)
 	s := fixture(t, "http://localhost:9000")
 	s.app = db
 	s.pg = true
@@ -366,6 +368,15 @@ func TestPostgresCapture(t *testing.T) {
 	s.scan()
 	if number(last(s.db, s.url)["seq"]) != 3 {
 		t.Fatal("scanning numeric columns must match captured events")
+	}
+	set(s.db, "segmentsCursor", "z")
+	exec(db, `UPDATE "sponsorTimes" SET views=views+4; UPDATE "sponsorTimes" SET views=views+1,"videoDuration"=123.5`)
+	if len(rows(db, `SELECT ticket FROM public.bsb_federation_stats`)) != 1 {
+		t.Fatal("expected one pending UUID")
+	}
+	s.scan()
+	if r := first(s.db, `SELECT * FROM stats_out WHERE uuid='s'`); r["views"] != int64(5) || r["duration"] != 123.5 || number(last(s.db, s.url)["seq"]) != 3 || len(rows(db, `SELECT ticket FROM public.bsb_federation_stats`)) != 0 {
+		t.Fatalf("stats-only update: %v", r)
 	}
 	exec(db, `DELETE FROM "sponsorTimes"; DELETE FROM "portVideo"; UPDATE "userNames" SET "userName"='Second'`)
 	s.scan()

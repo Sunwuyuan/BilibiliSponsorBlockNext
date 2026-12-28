@@ -4,14 +4,17 @@ import (
 	"database/sql"
 	_ "embed"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
+
+	"github.com/lib/pq"
 )
 
 //go:embed capture.sql
 var captureSQL string
 
-func (s *service) capture() {
+func (s *service) capture() bool {
 	if !s.captured {
 		transact(s.ctx, s.app, func(tx *sql.Tx) {
 			must(tx.ExecContext(s.ctx, "SET LOCAL lock_timeout='2s'"))
@@ -21,7 +24,7 @@ func (s *service) capture() {
 	}
 	changes := collect(must(s.app.QueryContext(s.ctx, "SELECT id,actor,kind,payload FROM public.bsb_federation_changes ORDER BY id LIMIT 256")))
 	if len(changes) == 0 {
-		return
+		return true
 	}
 	transaction(s.db, func(tx *sql.Tx) {
 		for _, r := range changes {
@@ -44,6 +47,7 @@ func (s *service) capture() {
 			exec(tx, "DELETE FROM applied_changes WHERE id=?", r["id"])
 		}
 	})
+	return len(changes) < 256
 }
 func (s *service) scanStep() {
 	s.locked(func() {
@@ -65,15 +69,31 @@ func scanInteger(value any) int64 {
 	return number(value)
 }
 
+func (s *service) scanStats(tx *sql.Tx, r obj) {
+	id := text(r["uuid"])
+	state := first(tx, `SELECT seq,digest FROM objects WHERE origin=? AND object=?`, s.url, "segment/"+id)
+	var count any
+	if v, err := strconv.ParseFloat(fmt.Sprint(r["views"]), 64); err == nil && v >= 0 && v <= maxInt && math.Trunc(v) == v {
+		count = int64(v)
+	}
+	duration, _ := strconv.ParseFloat(fmt.Sprint(r["duration"]), 64)
+	saveStats(tx, id, text(r["video"]), fmt.Sprint(r["cid"]), number(state["seq"]), text(state["digest"]), count, duration, 0)
+}
+
+const segmentSelect = `SELECT "UUID" AS uuid,"userID" AS actor,"videoID" AS video,coalesce(cid,'') AS cid,"startTime" AS start,"endTime" AS finish,category,"actionType" AS action,votes,hidden,"shadowHidden" AS shadow,views,"videoDuration" AS duration FROM "sponsorTimes"`
+
 func (s *service) scan() {
-	if s.pg && s.config["readOnly"] != true && s.config["mode"] != "mirror" {
-		s.capture()
+	var tickets []int64
+	if s.pg && s.config["readOnly"] != true && s.config["mode"] != "mirror" && s.capture() {
+		for _, row := range collect(must(s.app.QueryContext(s.ctx, `SELECT ticket FROM public.bsb_federation_stats ORDER BY ticket LIMIT 1024`))) {
+			tickets = append(tickets, number(row["ticket"]))
+		}
 	}
 	for _, source := range []struct {
 		cursor, kind, query, last string
 		size                      int
 	}{
-		{"segmentsCursor", "segment", `SELECT "UUID" AS uuid,"userID" AS actor,"videoID" AS video,coalesce(cid,'') AS cid,"startTime" AS start,"endTime" AS finish,category,"actionType" AS action,votes,hidden,"shadowHidden" AS shadow FROM "sponsorTimes" WHERE "UUID">$1 ORDER BY "UUID" LIMIT 256`, "uuid", 256},
+		{"segmentsCursor", "segment", segmentSelect + ` WHERE "UUID">$1 ORDER BY "UUID" LIMIT 256`, "uuid", 256},
 		{"portsCursor", "port", `SELECT "UUID" AS uuid,"userID" AS actor,"bvID" AS video,"ytbID" AS youtube,coalesce(cid,'') AS cid,votes,hidden FROM "portVideo" WHERE "UUID">$1 ORDER BY "UUID" LIMIT 256`, "uuid", 256},
 		{"namesCursor", "name", `SELECT "userID" AS actor,"userName" AS name FROM "userNames" WHERE "userID">$1 ORDER BY "userID" LIMIT 96`, "actor", 96},
 	} {
@@ -82,6 +102,14 @@ func (s *service) scan() {
 			query = strings.Replace(query, ` FROM "`, ` FROM public."`, 1)
 		}
 		batch := collect(must(s.app.QueryContext(s.ctx, query, text(setting(s.db, source.cursor)))))
+		cursor := ""
+		if len(batch) == source.size {
+			cursor = text(batch[len(batch)-1][source.last])
+		}
+		if source.kind == "segment" && len(tickets) > 0 {
+			dirty := strings.Replace(segmentSelect, ` FROM "`, ` FROM public."`, 1) + ` WHERE "UUID" IN (SELECT uuid FROM public.bsb_federation_stats WHERE ticket=ANY($1))`
+			batch = append(batch, collect(must(s.app.QueryContext(s.ctx, dirty, pq.Array(tickets))))...)
+		}
 		transaction(s.db, func(tx *sql.Tx) {
 			for _, r := range batch {
 				user := text(r["actor"])
@@ -127,13 +155,15 @@ func (s *service) scan() {
 					d["youtube"] = r["youtube"]
 				}
 				s.observe(tx, source.kind, user, d)
-			}
-			cursor := ""
-			if len(batch) == source.size {
-				cursor = text(batch[len(batch)-1][source.last])
+				if source.kind == "segment" {
+					s.scanStats(tx, r)
+				}
 			}
 			set(tx, source.cursor, cursor)
 		})
+		if source.kind == "segment" && len(tickets) > 0 {
+			must(s.app.ExecContext(s.ctx, `DELETE FROM public.bsb_federation_stats WHERE ticket=ANY($1)`, pq.Array(tickets)))
+		}
 		if !s.pg || s.config["readOnly"] == true || s.config["mode"] == "mirror" {
 			s.reconcileMissing(source.kind)
 		}

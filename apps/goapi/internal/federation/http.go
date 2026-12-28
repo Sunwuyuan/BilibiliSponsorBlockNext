@@ -41,7 +41,7 @@ func Register(mux *http.ServeMux, db *sql.DB, postgres bool, config map[string]a
 	var s *service
 	if err := attempt(func() {
 		s = openService(u, dir, db, postgres, config)
-		for _, path := range []string{"/node", "/directory", "/replica", "/servers", "/report", "/feed", "/users/{id}", "/admin"} {
+		for _, path := range []string{"/node", "/directory", "/replica", "/servers", "/report", "/feed", "/segmentStats", "/users/{id}", "/admin"} {
 			mux.Handle("GET "+prefix+path, s)
 		}
 		for _, path := range []string{"/announce", "/auth", "/link", "/admin/sync", "/admin/peers", "/admin/permissions", "/admin/update"} {
@@ -280,6 +280,9 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		switch method + " " + path {
 		case "GET /node":
 			result = s.descriptor()
+		case "GET /segmentStats":
+			head := last(s.db, s.url)
+			result = statsPage(s.db, s.url, s.key, number(head["seq"]), head["id"], q)
 		case "GET /directory":
 			body := s.directory(q.Get("kind"), q.Get("after"))
 			result = obj{"body": body, "sig": sign(s.key, "directory", body)}
@@ -436,6 +439,8 @@ func (s *service) peerView(p obj, admin bool, blocked map[string]bool) obj {
 	u := text(p["url"])
 	remote := setting(s.db, "remoteHeight:"+u)
 	r := obj{"url": u, "key": p["key"], "height": last(s.db, u)["seq"], "remoteHeight": remote, "lastPull": nullable(setting(s.db, "lastPull:"+u)), "pulling": s.pending[u] != nil, "error": p["error"]}
+	r["segmentStats"] = first(s.db, `SELECT revision,active,synced FROM stats_cursor WHERE origin=? ORDER BY active LIMIT 1`, u)
+	r["segmentStatsError"] = setting(s.db, "statsError:"+u)
 	if admin {
 		r["mode"] = p["mode"]
 		r["blocks"] = decode([]byte(text(p["blocks"])))

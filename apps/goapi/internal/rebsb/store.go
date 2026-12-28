@@ -106,6 +106,19 @@ type snapSegment struct {
 	action       string
 	hidden       int64
 	shadowHidden int64
+	views        *int64
+	duration     float64
+}
+
+// PostgreSQL NUMERIC retains a decimal scale in both COPY and to_jsonb.
+// Accept integer values such as 3.000 without rounding fractional counts.
+func parseViews(raw string) (*int64, error) {
+	whole, fraction, _ := strings.Cut(raw, ".")
+	n, err := strconv.ParseInt(whole, 10, 64)
+	if err != nil || n < 0 || strings.Trim(fraction, "0") != "" {
+		return nil, errors.New("invalid views baseline")
+	}
+	return &n, nil
 }
 
 type snapPort struct {
@@ -252,7 +265,16 @@ func ImportSnapshotGzip(ctx context.Context, journal *federation.BridgeJournal, 
 			if err := errors.Join(e1, e2, e3, e4, e5, e6, e7); err != nil {
 				return err
 			}
+			var views *int64
+			if idx, ok := colIdx["views"]; ok && fields[idx] != `\N` {
+				value, err := parseViews(fields[idx])
+				if err != nil {
+					return fmt.Errorf("snapshot %s: %w", id, err)
+				}
+				views = value
+			}
 			segs = append(segs, snapSegment{
+				views: views, duration: getFloat(fields, "videoDuration"),
 				uuid: id, videoID: vid, cid: cid,
 				start: getFloat(fields, "startTime"), end: getFloat(fields, "endTime"),
 				votes: getInt(fields, "votes"), userID: uid, submittedAt: submitted,
@@ -340,6 +362,9 @@ func ImportSnapshotGzip(ctx context.Context, journal *federation.BridgeJournal, 
 	if err := batch.ReplaceShadowBanned(banned); err != nil {
 		return err
 	}
+	if err := batch.ResetSegmentStats(); err != nil {
+		return err
+	}
 
 	slices.SortFunc(segs, func(a, b snapSegment) int {
 		if a.submittedAt != b.submittedAt {
@@ -371,7 +396,7 @@ func ImportSnapshotGzip(ctx context.Context, journal *federation.BridgeJournal, 
 		if act == "" {
 			act = "skip"
 		}
-		if _, err := batch.ObserveSegment(s.userID, at, s.uuid, s.videoID, s.cid, s.start, s.end, s.category, act, s.votes); err != nil {
+		if err := batch.ObserveMeasuredSegment(s.userID, at, s.uuid, s.videoID, s.cid, s.start, s.end, s.category, act, s.votes, s.views, s.duration, 0); err != nil {
 			return err
 		}
 	}
@@ -432,10 +457,11 @@ func ImportSnapshotGzip(ctx context.Context, journal *federation.BridgeJournal, 
 	incRaw, _ := json.Marshal(snap.Included)
 	nowISO := time.Now().UTC().Format(time.RFC3339)
 	for k, v := range map[string]string{
-		"mirror_epoch":        snap.Epoch,
-		"mirror_cursor":       snap.Cursor,
-		"mirror_included_txs": string(incRaw),
-		"mirror_last_sync":    nowISO,
+		"mirror_epoch":         snap.Epoch,
+		"mirror_cursor":        snap.Cursor,
+		"mirror_included_txs":  string(incRaw),
+		"mirror_last_sync":     nowISO,
+		"mirror_stats_version": "1",
 	} {
 		if err := batch.SetSetting(k, v); err != nil {
 			return err
@@ -608,11 +634,32 @@ func ApplyTransaction(ctx context.Context, journal *federation.BridgeJournal, si
 	}
 
 	now := time.Now().UnixMilli()
+	seenDeltas := map[int64]viewDelta{}
 	for _, ch := range changes {
 		if err := ctx.Err(); err != nil {
 			return 0, err
 		}
 		if ch.Action == "VIEWS" {
+			if ch.Table != "public.sponsorTimes" || len(ch.Views) == 0 {
+				return 0, errors.New("invalid views change")
+			}
+			for _, v := range ch.Views {
+				id, e1 := parseSeq(v.ID)
+				delta, e2 := parseSeq(v.Delta)
+				if e1 != nil || e2 != nil || id <= 0 || delta == 0 || v.UUID == "" {
+					return 0, errors.New("invalid views delta")
+				}
+				if prev, ok := seenDeltas[id]; ok {
+					if prev != v {
+						return 0, errors.New("conflicting views delta")
+					}
+					continue
+				}
+				seenDeltas[id] = v
+				if err := batch.ApplyViewDelta(v.UUID, id, delta); err != nil {
+					return 0, err
+				}
+			}
 			continue
 		}
 		if ch.Old == nil || (ch.Action != "UPDATE" && ch.Action != "INSERT" && ch.Action != "DELETE") {
@@ -668,7 +715,18 @@ func ApplyTransaction(ctx context.Context, journal *federation.BridgeJournal, si
 				if at <= 0 {
 					at = now
 				}
-				if _, err := batch.ObserveSegment(uid, at, newID, strField(rowData, "videoID"), strField(rowData, "cid"), floatField(rowData, "startTime"), floatField(rowData, "endTime"), strField(rowData, "category"), act, intField(rowData, "votes")); err != nil {
+				through, err := parseSeq(ch.Through)
+				if err != nil || through < 0 {
+					return 0, errors.New("invalid views fence")
+				}
+				var views *int64
+				if rowData["views"] != nil {
+					views, err = parseViews(strField(rowData, "views"))
+					if err != nil {
+						return 0, err
+					}
+				}
+				if err := batch.ObserveMeasuredSegment(uid, at, newID, strField(rowData, "videoID"), strField(rowData, "cid"), floatField(rowData, "startTime"), floatField(rowData, "endTime"), strField(rowData, "category"), act, intField(rowData, "votes"), views, floatField(rowData, "videoDuration"), through); err != nil {
 					return 0, err
 				}
 			} else if existingOwner != "" {

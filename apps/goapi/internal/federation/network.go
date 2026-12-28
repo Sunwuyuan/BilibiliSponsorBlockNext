@@ -309,6 +309,7 @@ func (s *service) syncPeer(server string, read func(string, string, int64, obj) 
 	})
 	s.pullPages(server, server, key, height, head, read)
 	s.locked(func() { set(s.db, "relay:"+server, "") })
+	s.syncStats(server, key, b, read)
 }
 
 func (s *service) pullPages(server, via, key string, height int64, head any, read peerReader) {

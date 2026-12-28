@@ -25,6 +25,8 @@ import (
 	"bsb/goapi/internal/status"
 )
 
+var errIncrementalGap = errors.New("incremental sequence gap")
+
 type Options struct {
 	PrimaryURL       string
 	Token            string
@@ -299,7 +301,7 @@ func (b *Bridge) buildHandler() http.Handler {
 	mux.HandleFunc("GET /api/site", transientSite)
 	mux.HandleFunc("GET /api/site/{rest...}", transientSite)
 
-	for _, path := range []string{"/node", "/directory", "/feed", "/servers"} {
+	for _, path := range []string{"/node", "/directory", "/feed", "/segmentStats", "/servers"} {
 		mux.Handle("GET /api/federation"+path, b.journal)
 	}
 	mux.Handle("POST /api/federation/announce", b.journal)
@@ -387,7 +389,7 @@ func (b *Bridge) syncInternal(ctx context.Context) error {
 		return nil
 	}
 
-	if st.Epoch != rep.Epoch {
+	if st.Epoch != rep.Epoch || b.journal.GetSetting("mirror_stats_version") != "1" {
 		if err := bootstrap(); err != nil {
 			return err
 		}
@@ -398,7 +400,7 @@ func (b *Bridge) syncInternal(ctx context.Context) error {
 	b.mu.Unlock()
 
 	cursor, err = b.pullIncremental(ctx, rep.Epoch, cursor)
-	if errors.Is(err, UpstreamHTTPStatus(http.StatusConflict)) {
+	if errors.Is(err, UpstreamHTTPStatus(http.StatusConflict)) || errors.Is(err, federation.ErrStatsBaseline) || errors.Is(err, errIncrementalGap) {
 		if bErr := bootstrap(); bErr != nil {
 			return bErr
 		}
@@ -466,8 +468,11 @@ func (b *Bridge) pullIncremental(ctx context.Context, epoch, cursor string) (str
 		if ev := page.Event; ev != nil {
 			curNum, e1 := parseSeq(cursor)
 			evNum, e2 := parseSeq(ev.Sequence)
-			if e1 != nil || e2 != nil || len(page.Events) > 0 || ev.Offset != offset || ev.NextOffset <= offset || len(utf16.Encode([]rune(ev.Chunk)))+offset != ev.NextOffset || evNum != curNum+1 {
+			if e1 != nil || e2 != nil || len(page.Events) > 0 || ev.Offset != offset || ev.NextOffset <= offset || len(utf16.Encode([]rune(ev.Chunk)))+offset != ev.NextOffset {
 				return cursor, errors.New("invalid chunked incremental event")
+			}
+			if evNum != curNum+1 {
+				return cursor, errIncrementalGap
 			}
 			if offset == 0 {
 				chunkFile, err = os.CreateTemp(b.opts.StateDir, ".rebsb-chunk-*")
@@ -505,7 +510,7 @@ func (b *Bridge) pullIncremental(ctx context.Context, epoch, cursor string) (str
 		}
 
 		if offset != 0 || (len(page.Events) == 0 && cursor != high) {
-			return cursor, errors.New("missing incremental change event")
+			return cursor, errIncrementalGap
 		}
 
 		highNum, _ := parseSeq(high)
@@ -513,7 +518,7 @@ func (b *Bridge) pullIncremental(ctx context.Context, epoch, cursor string) (str
 			curNum, e1 := parseSeq(cursor)
 			evNum, e2 := parseSeq(ev.Sequence)
 			if e1 != nil || e2 != nil || evNum > highNum || evNum != curNum+1 {
-				return cursor, errors.New("incremental sequence gap")
+				return cursor, errIncrementalGap
 			}
 			if _, err := ApplyTransaction(ctx, b.journal, b.opts.SinceMs, epoch, ev.Sequence, ev.Transaction, ev.Payload, ev.Digest); err != nil {
 				return cursor, err

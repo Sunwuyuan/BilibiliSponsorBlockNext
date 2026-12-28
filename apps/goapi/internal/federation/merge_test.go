@@ -57,7 +57,7 @@ func TestMaterializedSharingAndDeduplication(t *testing.T) {
 	newTime := time.Date(2026, 12, 15, 10, 0, 0, 0, time.UTC).UnixMilli()
 
 	// Pre-fork segment exists locally on bsb.wuyuan.dev.
-	exec(local.app, "INSERT INTO sponsorTimes VALUES(?,?,?,?,?,?,?,?,?,?,?)", sharedUUID, legacyUser, videoID, "11", 10.0, 20.0, "sponsor", "skip", 5, 0, 0)
+	exec(local.app, "INSERT INTO sponsorTimes VALUES(?,?,?,?,?,?,?,?,?,?,?,NULL,NULL)", sharedUUID, legacyUser, videoID, "11", 10.0, 20.0, "sponsor", "skip", 5, 0, 0)
 	local.scan()
 
 	// Bridge publishes both the shared historical segment (with original timestamp) and a ReBSB-only segment + port + username.

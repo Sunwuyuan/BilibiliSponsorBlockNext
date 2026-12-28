@@ -36,6 +36,8 @@ type SharedSegment struct {
 	Category    string
 	Action      string
 	Votes       int
+	Views       *int64
+	Duration    float64
 	SubmittedAt int64
 	UpdatedAt   int64
 }
@@ -370,8 +372,10 @@ func (s *service) queryRemoteSegments(ctx context.Context, where string, args ..
 		tx := must(db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}))
 		defer tx.Rollback()
 		idx := s.loadIdentityIndex(tx)
-		q := `SELECT origin,uuid,user,video,video_hash,cid,start,finish,category,action,votes,submitted_at,updated_at
-			FROM fed_segments WHERE active=1 AND votes>-2 AND origin!=? AND (` + where + `)`
+		q := `SELECT f.*,st.views,st.duration FROM (SELECT * FROM fed_segments
+			WHERE active=1 AND votes>-2 AND origin!=? AND (` + where + `)) f
+			LEFT JOIN stats_cursor c ON c.origin=f.origin AND c.active=1
+			LEFT JOIN stats_in st ON st.origin=f.origin AND st.epoch=c.epoch AND st.uuid=f.uuid AND st.segment=f.seq`
 		rawRows := collect(must(tx.QueryContext(ctx, q, append([]any{s.url}, args...)...)))
 		byUUID := map[string]SharedSegment{}
 		var candidateUsers []string
@@ -402,6 +406,10 @@ func (s *service) queryRemoteSegments(ctx context.Context, where string, args ..
 				SubmittedAt: number(r["submitted_at"]),
 				UpdatedAt:   number(r["updated_at"]),
 			}
+			if views, ok := r["views"].(int64); ok {
+				seg.Views = &views
+			}
+			seg.Duration, _ = r["duration"].(float64)
 			if cur, exists := byUUID[seg.UUID]; exists {
 				if seg.Votes < cur.Votes || (seg.Votes == cur.Votes && seg.UpdatedAt < cur.UpdatedAt) || (seg.Votes == cur.Votes && seg.UpdatedAt == cur.UpdatedAt && seg.Origin >= cur.Origin) {
 					continue
@@ -882,6 +890,7 @@ func OpenBridgeJournal(originURL, targetPeerURL, dir string, allowLocal bool) (*
 			CREATE TABLE IF NOT EXISTS emitted(object TEXT PRIMARY KEY,user TEXT NOT NULL,digest TEXT NOT NULL);
 			CREATE INDEX IF NOT EXISTS emitted_user ON emitted(user);
 			CREATE TABLE IF NOT EXISTS shadow_banned(user TEXT PRIMARY KEY);`)
+		initStats(db)
 		// Backfill headSeq/headId settings if recovering from an uncommitted setting state.
 		if setting(db, "headSeq") == nil {
 			if r := first(db, "SELECT seq,id FROM events ORDER BY seq DESC LIMIT 1"); r != nil {
@@ -1143,8 +1152,14 @@ func (b *BridgeBatch) observe(kind, user string, at int64, d obj) (bool, error) 
 		exec(b.tx, "INSERT INTO events(seq,id,raw) VALUES(?,?,?)", b.headSeq, id, raw)
 		if removing {
 			exec(b.tx, "DELETE FROM emitted WHERE object=?", oid)
+			if kind == "withdraw" {
+				exec(b.tx, "DELETE FROM stats_out WHERE uuid=?", d["uuid"])
+			}
 		} else {
 			exec(b.tx, "INSERT OR REPLACE INTO emitted(object,user,digest) VALUES(?,?,?)", oid, user, dig)
+			if kind == "segment" {
+				exec(b.tx, "DELETE FROM stats_out WHERE uuid=?", d["uuid"])
+			}
 		}
 		b.headID = id
 		b.appended++
@@ -1153,8 +1168,12 @@ func (b *BridgeBatch) observe(kind, user string, at int64, d obj) (bool, error) 
 	return added, err
 }
 
+func validSegmentFields(id, vid, c, category, action string) bool {
+	return uuid.MatchString(id) && bounded(vid, 128) && bounded(c, 32) && bounded(action, 32) && bounded(category, 64)
+}
+
 func (b *BridgeBatch) ObserveSegment(user string, at int64, id, vid, c string, start, end float64, category, action string, votes int64) (bool, error) {
-	if !uuid.MatchString(id) || !bounded(vid, 128) || !bounded(c, 32) || !bounded(action, 32) || !bounded(category, 64) {
+	if !validSegmentFields(id, vid, c, category, action) {
 		return false, nil
 	}
 	return b.observe("segment", user, at, obj{
@@ -1213,18 +1232,19 @@ func (j *BridgeJournal) peerList(after string) []string {
 func (j *BridgeJournal) descriptorLocked() obj {
 	headSeq, headID := j.headLocked(j.db)
 	b := obj{
-		"v":          protocolVersion,
-		"format":     eventVersion,
-		"url":        j.url,
-		"key":        j.pub,
-		"height":     headSeq,
-		"headId":     headID,
-		"rev":        int64(0),
-		"relay":      false,
-		"blocks":     []string{},
-		"blocksMore": false,
-		"peers":      j.peerList(""),
-		"peersMore":  false,
+		"v":            protocolVersion,
+		"format":       eventVersion,
+		"url":          j.url,
+		"key":          j.pub,
+		"height":       headSeq,
+		"headId":       headID,
+		"rev":          int64(0),
+		"relay":        false,
+		"segmentStats": statsDescriptor(j.db),
+		"blocks":       []string{},
+		"blocksMore":   false,
+		"peers":        j.peerList(""),
+		"peersMore":    false,
 	}
 	return obj{"body": b, "sig": sign(j.key, "node", b)}
 }
@@ -1401,6 +1421,9 @@ func (j *BridgeJournal) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		switch method + " " + path {
 		case "GET /node":
 			reply(w, http.StatusOK, j.descriptorLocked())
+		case "GET /segmentStats":
+			height, head := j.headLocked(j.db)
+			reply(w, http.StatusOK, statsPage(j.db, j.url, j.key, height, head, q))
 		case "GET /directory":
 			kind, after := q.Get("kind"), q.Get("after")
 			check(kind == "peers" || kind == "blocks")

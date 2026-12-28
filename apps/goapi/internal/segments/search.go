@@ -169,7 +169,11 @@ func (a api) search(w http.ResponseWriter, r *http.Request) {
 			found = true
 			seenUUIDs[seg.UUID] = true
 			votes := float64(seg.Votes)
-			if votes < minVotes || votes > maxVotes || 0 < minViews || 0 > maxViews || (q.Get("ignored") == "false" && votes <= -2) {
+			var views int64
+			if seg.Views != nil {
+				views = *seg.Views
+			}
+			if votes < minVotes || votes > maxVotes || float64(views) < minViews || float64(views) > maxViews || (q.Get("ignored") == "false" && votes <= -2) {
 				continue
 			}
 			if !a.cats[seg.Category].Enabled || (len(cats) > 0 && !slices.Contains(cats, seg.Category)) {
@@ -185,7 +189,7 @@ func (a api) search(w http.ResponseWriter, r *http.Request) {
 					"category":      seg.Category,
 					"actionType":    seg.Action,
 					"votes":         seg.Votes,
-					"views":         0,
+					"views":         views,
 					"locked":        0,
 					"hidden":        0,
 					"shadowHidden":  0,

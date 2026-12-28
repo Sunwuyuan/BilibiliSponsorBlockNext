@@ -56,12 +56,19 @@ func (s *service) browserRecords(ctx context.Context, peer, video, user string) 
 	}
 	rows := make([]obj, 0, len(segments))
 	for _, seg := range segments {
+		var views, duration any
+		if seg.Views != nil {
+			views = *seg.Views
+		}
+		if seg.Duration > 0 {
+			duration = seg.Duration
+		}
 		rows = append(rows, obj{
 			"origin": seg.Origin, "uuid": seg.UUID, "videoid": seg.Video, "cid": seg.CID,
 			"userid": seg.User, "username": nullable(names[seg.User]), "timesubmitted": seg.SubmittedAt,
 			"starttime": seg.Start, "endtime": seg.End, "length": seg.End - seg.Start,
 			"category": seg.Category, "actiontype": seg.Action, "votes": seg.Votes,
-			"hidden": 0, "shadowhidden": 0, "views": nil, "duration": nil, "locked": nil,
+			"hidden": 0, "shadowhidden": 0, "views": views, "duration": duration, "locked": nil,
 		})
 	}
 	return rows, nil

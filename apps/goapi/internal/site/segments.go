@@ -372,7 +372,12 @@ func (s server) userInfo(ctx context.Context, data object, id string, warnings b
 		}
 	}
 	data["user_origins"] = origins
-	data["views_partial"] = len(shared) > 0
+	remoteViews, complete := browser.CompleteViews(shared)
+	data["views_partial"] = !complete
+	if complete && len(shared) > 0 {
+		views.Float64 += remoteViews
+		views.Valid = true
+	}
 	submissions += len(shared)
 	if submissions == 0 && id != "PORT" && !publicID.MatchString(id) {
 		return false, nil

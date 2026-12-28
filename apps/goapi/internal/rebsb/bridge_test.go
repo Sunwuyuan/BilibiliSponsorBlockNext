@@ -95,7 +95,7 @@ func TestEndToEndMirrorProtocolV3ToFederationMerge(t *testing.T) {
 		`COPY public."sponsorTimes" ("videoID", "startTime", "endTime", votes, locked, "incorrectVotes", "UUID", "userID", "timeSubmitted", views, category, "actionType", service, "videoDuration", hidden, reputation, "shadowHidden", "hashedVideoID", "userAgent", description, "ytbID", "ytbSegmentUUID", "portUUID", cid) FROM stdin;`,
 		fmt.Sprintf("%s\t1.5\t10.5\t4\t0\t1\t%s\t%s\t1710000000000\t120\tsponsor\tskip\tYouTube\t180\t0\t0\t0\t%s\tBSB/1.0\tshared\\tsegment\t\\N\t\\N\t\\N\t22", videoID, sharedActiveUUID, userPublic, videoHash),
 		fmt.Sprintf("%s\t12\t20\t3\t0\t1\t%s\t%s\t1710000005000\t50\tintro\tskip\tYouTube\t180\t0\t0\t0\t%s\tBSB/1.0\t\t\\N\t\\N\t\\N\t22", videoID, sharedLocallyHiddenUUID, userPublic, videoHash),
-		fmt.Sprintf("%s\t30\t45.25\t6\t0\t1\t%s\t%s\t1730000000000\t88\toutro\tskip\tYouTube\t180\t0\t0\t0\t%s\tReBSB/1.0\tnew on rebsb\t\\N\t\\N\t\\N\t22", videoID, rebsbSnapUUID, userPublic, videoHash),
+		fmt.Sprintf("%s\t30\t45.25\t6\t0\t1\t%s\t%s\t1730000000000\t88.00\toutro\tskip\tYouTube\t180\t0\t0\t0\t%s\tReBSB/1.0\tnew on rebsb\t\\N\t\\N\t\\N\t22", videoID, rebsbSnapUUID, userPublic, videoHash),
 		fmt.Sprintf("%s\t50\t60\t2\t0\t1\t%s\t%s\t1730000009000\t5\tfiller\tskip\tYouTube\t180\t0\t0\t0\t%s\tReBSB/1.0\t\t\\N\t\\N\t\\N\t22", videoID, bannedUUID, bannedUser, videoHash),
 		`\.`,
 		`COPY public."portVideo" ("bvID", "ytbID", "biliDuration", "ytbDuration", "UUID", hidden, votes, locked, "userID", "timeSubmitted", "hashedBvID", "userAgent", cid) FROM stdin;`,
@@ -131,7 +131,7 @@ func TestEndToEndMirrorProtocolV3ToFederationMerge(t *testing.T) {
 	inc11Payload := `[{"table":"public.userNames","action":"UPDATE","old":"{\"userID\":\"` + userPublic + `\"}","row":"{\"userID\":\"` + userPublic + `\",\"userName\":\"SHOULD_SKIP\",\"locked\":0}"}]`
 
 	old12, _ := json.Marshal(fmt.Sprintf(`{"UUID":%q}`, rebsbIncUUID))
-	inc12Row, _ := json.Marshal(fmt.Sprintf(`{"UUID":%q,"videoID":%q,"cid":"22","startTime":70.5,"endTime":85.5,"votes":2,"locked":0,"incorrectVotes":1,"userID":%q,"timeSubmitted":1740000000000,"views":3,"category":"selfpromo","service":"YouTube","actionType":"skip","videoDuration":180,"hidden":0,"reputation":0,"shadowHidden":0,"hashedVideoID":%q,"userAgent":"ReBSB","description":"incremental"}`,
+	inc12Row, _ := json.Marshal(fmt.Sprintf(`{"UUID":%q,"videoID":%q,"cid":"22","startTime":70.5,"endTime":85.5,"votes":2,"locked":0,"incorrectVotes":1,"userID":%q,"timeSubmitted":1740000000000,"views":3.000,"category":"selfpromo","service":"YouTube","actionType":"skip","videoDuration":180,"hidden":0,"reputation":0,"shadowHidden":0,"hashedVideoID":%q,"userAgent":"ReBSB","description":"incremental"}`,
 		rebsbIncUUID, videoID, userPublic, videoHash))
 	inc12Payload := fmt.Sprintf(`[{"table":"public.sponsorTimes","action":"UPDATE","old":%s,"row":%s,"through":"5"},{"table":"public.sponsorTimes","action":"VIEWS","views":[{"uuid":%q,"delta":"10","id":"9"},{"uuid":%q,"delta":"99","id":"4"}]}]`,
 		string(old12), string(inc12Row), rebsbSnapUUID, rebsbIncUUID)
@@ -446,6 +446,13 @@ func TestEndToEndMirrorProtocolV3ToFederationMerge(t *testing.T) {
 	bridgeHandler = bridge.Handler()
 
 	// Execute full mirror sync (report -> challenge -> snapshot -> incremental + chunked -> ack -> announce).
+	// A pre-stats installation already has a cursor in the current epoch.
+	if err := bridge.Journal().SetSetting("mirror_epoch", epoch); err != nil {
+		t.Fatal(err)
+	}
+	if err := bridge.Journal().SetSetting("mirror_cursor", "10"); err != nil {
+		t.Fatal(err)
+	}
 	if err := bridge.SyncOnce(t.Context()); err != nil {
 		t.Fatalf("Bridge.SyncOnce failed: %v", err)
 	}
@@ -493,6 +500,15 @@ func TestEndToEndMirrorProtocolV3ToFederationMerge(t *testing.T) {
 	if err := federation.SyncPeerForTest(nextMux, "https://rebsb-bridge.example.org", routeClient); err != nil {
 		t.Fatalf("SyncPeerForTest failed: %v", err)
 	}
+	checkStats := func(id string, views int64) {
+		t.Helper()
+		seg, err := federation.SegmentByUUID(t.Context(), nextMux, id)
+		if err != nil || seg == nil || seg.Views == nil || *seg.Views != views || seg.Duration != 180 {
+			t.Fatalf("wanted views=%d duration=180: %+v, %v", views, seg, err)
+		}
+	}
+	checkStats(rebsbSnapUUID, 98)
+	checkStats(rebsbIncUUID, 3)
 
 	// Verify transient spool pruning: once Next confirms sync via signed /api/federation/replica,
 	// Bridge deletes all staged event rows immediately (StagedEvents == 0)!
@@ -518,7 +534,7 @@ func TestEndToEndMirrorProtocolV3ToFederationMerge(t *testing.T) {
 	}
 	repBody, _ := io.ReadAll(repRes.Body)
 	repRes.Body.Close()
-	if strings.Contains(string(repBody), "SHOULD_SKIP") || !strings.Contains(string(repBody), rebsbSnapUUID) {
+	if strings.Contains(string(repBody), "SHOULD_SKIP") || !strings.Contains(string(repBody), rebsbSnapUUID) || !strings.Contains(string(repBody), `"views":"98"`) || !strings.Contains(string(repBody), `"duration":"03:00.000"`) {
 		t.Fatalf("Next federation report unexpected body: %s", repBody)
 	}
 
@@ -539,6 +555,29 @@ func TestEndToEndMirrorProtocolV3ToFederationMerge(t *testing.T) {
 	if _, pruned2, err := bridge.PruneOnce(t.Context()); err != nil || pruned2 != 1 || bridge.Journal().Stats().StagedEvents != 0 {
 		t.Fatalf("post-prune second PruneOnce failed: pruned=%d err=%v stats=%+v", pruned2, err, bridge.Journal().Stats())
 	}
+	checkStats(rebsbIncUUID, 12)
+	// A pure counter transaction remains deliverable after the operation feed
+	// has been pruned. A repeated delta and a repeated transaction count once.
+	delta := fmt.Sprintf(`{"uuid":%q,"delta":"3","id":"10"}`, rebsbIncUUID)
+	payload := fmt.Sprintf(`[{"table":"public.sponsorTimes","action":"VIEWS","views":[%s,%s,{"uuid":%q,"delta":"99","id":"5"},{"uuid":%q,"delta":"-1","id":"7"}]}]`, delta, delta, rebsbIncUUID, rebsbSnapUUID)
+	for range 2 {
+		if added, err := rebsb.ApplyTransaction(t.Context(), bridge.Journal(), 0, epoch, "15", "tx15", payload, shaHex([]byte(payload))); err != nil || added != 0 {
+			t.Fatalf("stats transaction: %d, %v", added, err)
+		}
+		if err := federation.SyncPeerForTest(nextMux, bridge.Journal().Origin(), routeClient); err != nil {
+			t.Fatal(err)
+		}
+		checkStats(rebsbIncUUID, 15)
+		checkStats(rebsbSnapUUID, 97)
+	}
+	bad := fmt.Sprintf(`[{"table":"public.sponsorTimes","action":"VIEWS","views":[%s,{"uuid":%q,"delta":"-999","id":"11"}]}]`, delta, rebsbSnapUUID)
+	if _, err := rebsb.ApplyTransaction(t.Context(), bridge.Journal(), 0, epoch, "16", "tx16", bad, shaHex([]byte(bad))); err != federation.ErrStatsBaseline || rebsb.ReadReplicaState(bridge.Journal()).Cursor != "15" {
+		t.Fatalf("counter rollback: %v", err)
+	}
+	if err := federation.SyncPeerForTest(nextMux, bridge.Journal().Origin(), routeClient); err != nil {
+		t.Fatal(err)
+	}
+	checkStats(rebsbIncUUID, 15)
 
 	// 1. /api/skipSegments/<prefix>: local state wins on sharedActiveUUID (votes=99, locked=1),
 	// sharedLocallyHiddenUUID stays hidden, bannedUUID excluded, rebsbSnapUUID (votes=11) & rebsbIncUUID (votes=2) merged!

@@ -37,6 +37,19 @@ var Labels = map[string]string{
 	"aigc_overall":     "AI 生成",
 }
 
+// CompleteViews sums only deduplicated records. Callers keep a local-only
+// total when any remote record is missing its measurement.
+func CompleteViews(rows []Row) (float64, bool) {
+	var sum float64
+	for _, row := range rows {
+		if row["views"] == nil {
+			return 0, false
+		}
+		sum += numeric(row["views"])
+	}
+	return sum, true
+}
+
 func Format(raw Row) Row {
 	r := maps.Clone(raw)
 	for _, k := range []string{"votes", "views", "hidden", "shadowhidden", "locked"} {

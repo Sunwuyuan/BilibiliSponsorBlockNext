@@ -1,6 +1,20 @@
 CREATE TABLE IF NOT EXISTS public.bsb_federation_changes (
   id bigserial PRIMARY KEY, actor text NOT NULL, kind text NOT NULL, payload jsonb NOT NULL
 );
+-- Coalesce hot counters without extending the signed operation log. A new
+-- ticket prevents a concurrent write from being acknowledged by an older read.
+CREATE TABLE IF NOT EXISTS public.bsb_federation_stats (
+  uuid text PRIMARY KEY, ticket bigserial UNIQUE NOT NULL
+);
+CREATE OR REPLACE FUNCTION public.bsb_federation_stats_change() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO public.bsb_federation_stats(uuid) VALUES(NEW."UUID")
+    ON CONFLICT(uuid) DO UPDATE SET ticket=excluded.ticket;
+  RETURN NULL;
+END $$;
+CREATE OR REPLACE TRIGGER bsb_public_stats AFTER INSERT OR UPDATE OF views,"videoDuration",votes,hidden,"shadowHidden",cid,"videoID","UUID","userID","startTime","endTime",category,"actionType"
+  ON public."sponsorTimes" FOR EACH ROW WHEN (NEW.hidden=0 AND NEW."shadowHidden"=0 AND NEW.votes>-2 AND NEW."UUID" IS NOT NULL)
+  EXECUTE FUNCTION public.bsb_federation_stats_change();
 CREATE OR REPLACE FUNCTION public.bsb_federation_segment_change() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE actor text; kind text; payload jsonb;
 BEGIN

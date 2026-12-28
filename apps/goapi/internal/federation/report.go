@@ -490,6 +490,9 @@ func (s *service) fallbackJournalReport(ctx context.Context, server string, u *u
 			out["userid"], out["user_submissions"], out["user_ignored"], out["user_hidden"] = user, len(recs), 0, 0
 			out["views"], out["views_partial"], out["percent_ignored"] = nil, len(recs) > 0, 0
 			if len(recs) > 0 {
+				if total, ok := browser.CompleteViews(recs); ok {
+					out["views"], out["views_partial"] = total, false
+				}
 				out["username"] = recs[0]["username"]
 			}
 		}

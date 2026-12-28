@@ -16,7 +16,7 @@ func (s *service) syncWithFallback(source string, read peerReader) (error, bool)
 			return v, e
 		})
 	})
-	if !offline || s.ctx.Err() != nil {
+	if err == nil || !offline || s.ctx.Err() != nil {
 		return err, false
 	}
 	var relays []obj

@@ -212,7 +212,7 @@ func TestScanOnlyDeletionIsAnEvent(t *testing.T) {
 	s := fixture(t, "http://localhost:9999")
 	id := digest("actor")
 	exec(s.app, "INSERT INTO userNames VALUES(?, 'name')", id)
-	exec(s.app, "INSERT INTO sponsorTimes VALUES('s',?,'v','1',1,2,'sponsor','skip',0,0,0)", id)
+	exec(s.app, "INSERT INTO sponsorTimes VALUES('s',?,'v','1',1,2,'sponsor','skip',0,0,0,NULL,NULL)", id)
 	s.scan()
 	exec(s.app, "DELETE FROM userNames; DELETE FROM sponsorTimes")
 	s.scan()

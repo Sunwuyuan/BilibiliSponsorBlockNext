@@ -291,6 +291,25 @@ INSERT INTO fed_ports VALUES ('https://a.invalid','z','remote','av1','','yt','c'
 	if ids := getJSON(t, mux, "/api/site/browser/?username=Name%25_test", 200)["account_search"].(object)["ids"].([]any); len(ids) != 1 || ids[0] != "remote" {
 		t.Fatal(ids)
 	}
+	if _, err = j.Exec(`INSERT INTO stats_cursor VALUES ('https://a.invalid','epoch',51,1,100),('https://b.invalid','epoch',1,1,100);
+INSERT INTO stats_in SELECT origin,'epoch',uuid,seq,CASE WHEN uuid='r01' THEN 999 ELSE 0 END,95.5 FROM fed_segments WHERE origin='https://a.invalid';`); err != nil {
+		t.Fatal(err)
+	}
+	if target := getJSON(t, mux, "/api/site/uuid/r01/", 200)["target"].(object); target["views"] != nil || target["duration"] != nil {
+		t.Fatal("stats leaked across origins", target)
+	}
+	if target := getJSON(t, mux, "/api/site/uuid/r02/", 200)["target"].(object); target["views"] != "0" || target["duration"] != "01:35.500" || target["duration_local"] != nil {
+		t.Fatal(target)
+	}
+	if _, err = j.Exec(`INSERT INTO stats_in VALUES('https://b.invalid','epoch','r01',4,123,180)`); err != nil {
+		t.Fatal(err)
+	}
+	if rs := getJSON(t, mux, "/api/site/video/av1/?views_min=100&sort=-views", 200)["records"].([]any); len(rs) != 1 || rs[0].(object)["views"] != "123" {
+		t.Fatal(rs)
+	}
+	if u := getJSON(t, mux, "/api/site/userid/remote/", 200); u["views"] != 123.0 || u["views_partial"] != false {
+		t.Fatal(u)
+	}
 }
 
 func TestCommunityRanges(t *testing.T) {

@@ -171,6 +171,8 @@ func openService(url, dir string, app *sql.DB, pg bool, config obj) *service {
  CREATE TABLE IF NOT EXISTS fed_names(origin TEXT NOT NULL,user TEXT NOT NULL,name TEXT NOT NULL,updated_at INTEGER NOT NULL,seq INTEGER NOT NULL,PRIMARY KEY(origin,user));
  CREATE INDEX IF NOT EXISTS fed_names_user ON fed_names(user);
  CREATE INDEX IF NOT EXISTS fed_names_name ON fed_names(name) WHERE name!='';`)
+	initStats(db)
+	exec(db, statsReceiverSchema)
 	if !local && url != official {
 		exec(db, "INSERT OR IGNORE INTO peers(url,mode) VALUES(?,'trusted')", official)
 	}
@@ -246,6 +248,7 @@ func (s *service) policyRevision() int64 {
 func (s *service) descriptor() obj {
 	head := last(s.db, s.url)
 	b := obj{"v": protocolVersion, "format": eventVersion, "url": s.url, "key": s.pub, "height": head["seq"], "headId": head["id"], "rev": s.policyRevision(), "relay": true}
+	b["segmentStats"] = statsDescriptor(s.db)
 	for _, kind := range []string{"blocks", "peers"} {
 		page := s.directory(kind, "")
 		b[kind], b[kind+"More"] = page["items"], page["more"]
@@ -291,6 +294,7 @@ func projectObject(db store, b obj) {
 	}
 	switch k {
 	case "segment":
+		exec(db, `DELETE FROM stats_in WHERE origin=? AND uuid=? AND segment<?`, u, d["uuid"], seq)
 		vid := text(d["video"])
 		start, _ := d["start"].(float64)
 		end, _ := d["end"].(float64)
@@ -303,6 +307,7 @@ func projectObject(db store, b obj) {
 			updated_at=excluded.updated_at,active=1,seq=excluded.seq WHERE excluded.seq>=fed_segments.seq`,
 			u, text(d["uuid"]), user, vid, digest(vid), text(d["cid"]), start, end, text(d["category"]), text(d["action"]), number(d["votes"]), at, at, seq)
 	case "withdraw":
+		exec(db, `DELETE FROM stats_in WHERE origin=? AND uuid=? AND segment<=?`, u, d["uuid"], seq)
 		exec(db, `INSERT INTO fed_segments(origin,uuid,user,video,video_hash,cid,start,finish,category,action,votes,submitted_at,updated_at,active,seq)
 			VALUES(?,?,?,'','','',0,0,'','',0,?,?,0,?)
 			ON CONFLICT(origin,uuid) DO UPDATE SET active=0,updated_at=excluded.updated_at,seq=excluded.seq WHERE excluded.seq>=fed_segments.seq`,
@@ -328,6 +333,9 @@ func projectObject(db store, b obj) {
 	}
 }
 func (s *service) appendAt(db store, k, user string, at int64, d obj) {
+	if k == "withdraw" || k == "segment" {
+		exec(db, `DELETE FROM stats_out WHERE uuid=?`, d["uuid"])
+	}
 	l := last(db, s.url)
 	if at <= 0 {
 		at = time.Now().UnixMilli()

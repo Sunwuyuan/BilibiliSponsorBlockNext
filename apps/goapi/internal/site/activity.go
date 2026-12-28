@@ -92,7 +92,7 @@ func activityPage(r *http.Request, mux *http.ServeMux, db *sql.DB, query, kind, 
 		for _, seg := range segments {
 			shared = append(shared, object{
 				"uuid": seg.UUID, "origin": seg.Origin, "video": seg.Video, "cid": seg.CID, "at": seg.SubmittedAt,
-				"start": seg.Start, "end": seg.End, "category": label(seg.Category), "score": seg.Votes,
+				"start": seg.Start, "end": seg.End, "category": label(seg.Category), "score": seg.Votes, "views": seg.Views,
 			})
 		}
 	case "ports":

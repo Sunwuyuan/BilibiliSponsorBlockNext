@@ -119,6 +119,10 @@ func (a api) segmentByID(r *http.Request, id string) (map[string]any, error) {
 		if err != nil || seg == nil {
 			return nil, err
 		}
+		var views int64
+		if seg.Views != nil {
+			views = *seg.Views
+		}
 		return map[string]any{
 			"videoID":        seg.Video,
 			"cid":            seg.CID,
@@ -130,11 +134,11 @@ func (a api) segmentByID(r *http.Request, id string) (map[string]any, error) {
 			"UUID":           seg.UUID,
 			"userID":         seg.User,
 			"timeSubmitted":  seg.SubmittedAt,
-			"views":          0,
+			"views":          views,
 			"category":       seg.Category,
 			"service":        service,
 			"actionType":     seg.Action,
-			"videoDuration":  0,
+			"videoDuration":  seg.Duration,
 			"hidden":         0,
 			"reputation":     0,
 			"shadowHidden":   0,

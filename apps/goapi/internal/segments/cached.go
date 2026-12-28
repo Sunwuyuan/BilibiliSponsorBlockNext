@@ -147,6 +147,7 @@ func (a api) mergeFederatedRecords(ctx context.Context, local []record, video, p
 			Start:     f.Start,
 			End:       f.End,
 			Votes:     f.Votes,
+			Duration:  f.Duration,
 			UUID:      f.UUID,
 			User:      f.User,
 			Category:  f.Category,
