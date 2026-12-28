@@ -3,7 +3,7 @@ import { ProtoConfig, StorageChangesObject } from "../src/config/config";
 jest.mock("../src/utils/", () => ({ isFirefox: () => false }));
 
 type Settings = { invidiousInstances: string[]; categories: string[]; duration: number };
-async function setup() {
+async function setup(extra: Record<string, unknown> = {}) {
     jest.useFakeTimers();
     const persisted: Settings = { invidiousInstances: [], categories: [], duration: 4 };
     let onChanged: (changes: StorageChangesObject, area: string) => void;
@@ -17,7 +17,7 @@ async function setup() {
                 },
             },
             sync: {
-                get: (_keys, done) => done(JSON.parse(JSON.stringify(persisted))),
+                get: (_keys, done) => done(JSON.parse(JSON.stringify({ ...persisted, ...extra }))),
                 set: (values, done = () => undefined) => {
                     writes.push({ values: JSON.parse(JSON.stringify(values)), done });
                     return Promise.resolve();
@@ -50,7 +50,7 @@ async function setup() {
         writes,
         finish,
         persisted,
-        external: (values: Partial<Settings>) => {
+        external: (values: Partial<Settings> & Record<string, unknown>) => {
             Object.assign(persisted, values);
             onChanged(Object.fromEntries(Object.entries(values).map(([key, newValue]) => [key, { newValue }])), "sync");
         },
@@ -60,6 +60,17 @@ async function setup() {
 afterEach(() => {
     jest.clearAllTimers();
     jest.useRealTimers();
+});
+
+test("initial and incoming account backups stay out of settings exports and debug output", async () => {
+    const name = "bsb.accountBackup." + "b".repeat(64);
+    const { config, external } = await setup({ [name]: { data: { privateKey: "seed" } } });
+    expect(config.cachedSyncConfig).not.toHaveProperty([name]);
+    const observed = jest.fn();
+    config.configSyncListeners.push(observed);
+    external({ [name]: { data: { privateKey: "other" } }, duration: 8 });
+    expect(config.cachedSyncConfig).not.toHaveProperty([name]);
+    expect(observed).toHaveBeenCalledWith({ duration: { newValue: 8 } });
 });
 
 test("an earlier storage echo cannot erase queued category edits or later edits based on them", async () => {

@@ -1,4 +1,5 @@
 import { isFirefox } from "../utils/";
+import { ACCOUNT_BACKUP_PREFIX } from "../backup/browserKeys";
 import { SERVER_ROUTER_STORAGE_KEY } from "./serverConfig";
 import { logLocalStorageError } from "../utils/storage";
 
@@ -71,6 +72,7 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
             if (areaName === "sync") {
                 const currentChanges: StorageChangesObject = {};
                 for (const key in changes) {
+                    if (key.startsWith(ACCOUNT_BACKUP_PREFIX)) continue;
                     const pending = pendingSync.get(key);
                     const newValue = this.normalizeSyncValue(key, changes[key].newValue);
                     // An older write may finish while a newer local edit is queued or in flight.
@@ -221,6 +223,9 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
         await Promise.all([
             new Promise<void>((resolve) => {
                 chrome.storage.sync.get(null, (items) => {
+                    for (const key of Object.keys(items ?? {})) {
+                        if (key.startsWith(ACCOUNT_BACKUP_PREFIX)) delete items[key];
+                    }
                     this.cachedSyncConfig = <T>(<unknown>items);
 
                     if (this.cachedSyncConfig === undefined) {

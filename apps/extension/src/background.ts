@@ -1,4 +1,5 @@
 import { backupSettings } from "./backup/snapshot";
+import { setupBrowserBackup } from "./backup/browserAccount";
 import { setupWebDavAutoBackup } from "./backup/webdavAutoBackup";
 import { isCommunityStats } from "./contributions/communityModel";
 import { contributionValidator } from "./contributions/model";
@@ -31,6 +32,7 @@ const contentScriptRegistrations = {};
 
 setupBackgroundRequestProxy();
 setupTabUpdates(Config);
+setupBrowserBackup();
 if (chrome.alarms)
     setupWebDavAutoBackup({
         ready: Config.ready,

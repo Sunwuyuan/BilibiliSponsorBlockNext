@@ -53,7 +53,7 @@ async function accountTransfer(action: string, data: Record<string, unknown>) {
         const current = previousKey ? `当前扩展公钥：${previousKey}\n` : "";
         if (
             !window.confirm(
-                `将此账户保存到小电视空降助手扩展？\n${current}网页公钥：${publicKey}\n\n这会切换扩展用于提交和投票的账户。请先备份原账户。`,
+                `将此账户保存到小电视空降助手扩展？\n${current}网页公钥：${publicKey}\n\n这会切换扩展用于提交和投票的账户。请先备份原账户。\n\n扩展默认将私钥免密备份到浏览器同步存储。可在「备份与恢复」中设置密码或关闭自动备份。`,
             )
         )
             return { ok: false, error: "已取消写入" };

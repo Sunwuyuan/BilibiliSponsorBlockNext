@@ -1,4 +1,5 @@
 import { chromeP } from "../utils/browserApi";
+import { ACCOUNT_BACKUP_PREFIX } from "./browserKeys";
 import { BACKUP_LOCAL_KEYS, createBackupSnapshot } from "./snapshot";
 import { getWebDavPermissionOrigin, WEBDAV_SETTINGS_STORAGE_KEY, WebDavClient, WebDavSettings } from "./webdav";
 import { describeWebDavError } from "./webdavMessages";
@@ -27,7 +28,7 @@ export function isDailyBackupDue(settings: Pick<WebDavSettings, "lastBackupAt">,
 }
 
 export function shouldBackupAfterSyncChange(changedKeys: readonly string[]): boolean {
-    return changedKeys.some((key) => !IGNORED_SYNC_KEYS.has(key));
+    return changedKeys.some((key) => !key.startsWith(ACCOUNT_BACKUP_PREFIX) && !IGNORED_SYNC_KEYS.has(key));
 }
 
 export interface AutoBackupSource {

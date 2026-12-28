@@ -1,4 +1,6 @@
 import { setupWebDavBackup } from "./options/webdavBackup";
+import { setupBrowserBackupOptions } from "./options/browserBackup";
+import { ACCOUNT_BACKUP_PREFIX, ACCOUNT_BACKUP_DISABLED } from "./backup/browserKeys";
 import { omitCloudBackupSecrets, WEBDAV_SETTINGS_STORAGE_KEY } from "./backup/webdav";
 import * as React from "react";
 import { createRoot } from "react-dom/client";
@@ -157,6 +159,9 @@ async function init() {
         const option = optionsElements[i].getAttribute("data-sync");
 
         switch (optionsElements[i].getAttribute("data-type")) {
+            case "browser-backup":
+                setupBrowserBackupOptions(optionsElements[i] as HTMLElement);
+                break;
             case "webdav-backup":
                 setupWebDavBackup(optionsElements[i] as HTMLElement);
                 break;
@@ -554,7 +559,11 @@ async function setTextOption(option: string, element: HTMLElement, value: string
                 try {
                     const newConfig = JSON.parse(value);
                     for (const key in newConfig) {
-                        if (key === WEBDAV_SETTINGS_STORAGE_KEY) continue;
+                        if (
+                            key === WEBDAV_SETTINGS_STORAGE_KEY ||
+                            key === ACCOUNT_BACKUP_DISABLED ||
+                            key.startsWith(ACCOUNT_BACKUP_PREFIX)
+                        ) continue;
                         if (optionType === "local") {
                             Config.local[key] = newConfig[key];
                         } else {

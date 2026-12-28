@@ -896,6 +896,42 @@
 
 				<!-- 5. 备份与草稿 -->
 				<div id="import" class="option-group hidden">
+					<section class="bsb-settings-card browser-backup-section" data-type="browser-backup">
+						<header class="bsb-card-header">
+							<h3>__MSG_browserBackupTitle__</h3>
+							<p>__MSG_browserBackupHelp__</p>
+						</header>
+						<div class="bsb-card-body">
+							<div class="switch-container">
+								<label class="switch"><input id="browserBackupEnabled" type="checkbox" disabled /><span class="slider round"></span></label>
+								<label class="switch-label" for="browserBackupEnabled">__MSG_browserBackupEnabled__</label>
+							</div>
+							<p class="small-description" id="browserProtection"></p>
+							<label class="webdav-field">__MSG_browserBackupAccount__
+								<select id="browserAccounts" class="option-text-box"></select>
+							</label>
+							<label class="webdav-field hidden" id="browserPasswordField">__MSG_browserBackupPassword__
+								<input type="password" id="browserPassword" class="option-text-box" autocomplete="off" />
+							</label>
+							<div class="webdav-actions">
+								<button type="button" class="option-button" id="browserSave">__MSG_webdavBackupNow__</button>
+								<button type="button" class="option-button" id="browserRestore">__MSG_browserBackupRestore__</button>
+								<button type="button" class="option-button danger-button" id="browserDelete">__MSG_browserBackupDelete__</button>
+							</div>
+							<details>
+								<summary>__MSG_browserBackupManage__</summary>
+								<div class="webdav-form">
+									<label class="webdav-field">__MSG_browserBackupNew__<input type="password" autocomplete="new-password" class="option-text-box" id="browserNew" /></label>
+									<label class="webdav-field">__MSG_browserBackupRepeat__<input type="password" autocomplete="new-password" class="option-text-box" id="browserRepeat" /></label>
+								</div>
+								<div class="webdav-actions">
+									<button type="button" class="option-button" id="browserProtect">__MSG_browserBackupProtect__</button>
+									<button type="button" class="option-button danger-button hidden" id="browserUnprotect">__MSG_browserBackupUnprotect__</button>
+								</div>
+							</details>
+							<div role="status" aria-live="polite" id="browserStatus"></div>
+						</div>
+					</section>
 					<section class="bsb-settings-card webdav-backup-section" data-type="webdav-backup">
 						<header class="bsb-card-header">
 							<h3>__MSG_webdavBackupTitle__</h3>

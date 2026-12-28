@@ -78,6 +78,16 @@ export function storedSeed(key: string): Promise<string | undefined> {
     return keyStore("readonly", (store) => store.get("seed/" + key));
 }
 
+export function browserBackupKey(): Promise<CryptoKey | undefined> {
+    return keyStore("readonly", (store) => store.get("browserBackupKey"));
+}
+
+export async function rememberBrowserBackupKey(key?: CryptoKey): Promise<void> {
+    await keyStore("readwrite", (store) =>
+        key ? store.put(key, "browserBackupKey") : store.delete("browserBackupKey"),
+    );
+}
+
 export async function saveSigner(key: string, signer: CryptoKey, seed: string) {
     await keyStore("readwrite", (store) => {
         store.put(seed, "seed/" + key);

@@ -129,6 +129,9 @@ test("daily backups are due after 24 hours, without a previous backup, or with a
 
 test("skip statistics alone do not count as a settings change", () => {
     expect(shouldBackupAfterSyncChange(["minutesSaved", "skipCount"])).toBe(false);
+    expect(shouldBackupAfterSyncChange(["bsb.accountBackup.protection", "bsb.accountBackup." + "a".repeat(64)])).toBe(
+        false,
+    );
     expect(shouldBackupAfterSyncChange(["skipCount", "whitelistedChannels__0"])).toBe(true);
 });
 

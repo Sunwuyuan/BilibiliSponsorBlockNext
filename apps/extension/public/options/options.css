@@ -1423,7 +1423,12 @@ input[type="number"] {
 .webdav-field { display: grid; gap: 6px; min-width: 0; }
 .webdav-field .option-text-box { width: 100%; min-width: 0; box-sizing: border-box; }
 .webdav-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.browser-backup-section .bsb-card-body > :not(:first-child),
 .webdav-backup-section .bsb-card-body > :not(:first-child) { margin-top: 12px; }
+.browser-backup-section summary { cursor: pointer; }
+.browser-backup-section details > div { margin-top: 12px; }
+#browserStatus[data-state="error"] { color: var(--danger); }
+#browserAccounts { max-width: 100%; min-width: 0; }
 .webdav-restore-preview { border-top: 1px solid var(--border-color); padding-top: 14px; }
 .webdav-restore-summary { margin: 12px 0; white-space: pre-line; }
 .webdav-status[data-state="error"], .webdav-insecure-warning, .webdav-restore-userid { color: var(--danger); }

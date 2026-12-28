@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures/extension";
-import { readLocalStorage } from "./support/extensionStorage";
+import { readLocalStorage, readSyncStorage } from "./support/extensionStorage";
 import { createHash, randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import { existsSync } from "node:fs";
@@ -95,6 +95,15 @@ test("web account import requires approval and keeps votes private across reload
     await save.click();
     await expect(page.locator(".mine")).toContainText("已同步浏览器扩展账户");
     const saved = await readLocalStorage<{ key: string }>(worker, "signingAccount");
+    await expect
+        .poll(async () => {
+            const record = await readSyncStorage<{ data: { privateKey: string } }>(
+                worker,
+                "bsb.accountBackup." + saved.key,
+            );
+            return record?.data.privateKey === seed;
+        })
+        .toBe(true);
     expect(signingKeys.has(saved.key)).toBe(true);
     expect(await page.evaluate(() => sessionStorage.getItem("bridgeLog"))).not.toContain(seed);
     expect(await page.evaluate(() => localStorage.getItem("bsb_ext_autoconnect"))).toBe("1");
