@@ -71,6 +71,7 @@ const filterOpen = ref(fields.some((key) => params.has(key)));
 
 function apply() {
     const next = new URLSearchParams();
+    if (params.has("sort")) next.set("sort", params.get("sort"));
     for (const [key, val] of Object.entries(filters)) for (const item of [].concat(val || [])) if (item !== "") next.append(key, item);
     emit("navigate", location.pathname + "?" + next);
 }
@@ -177,7 +178,7 @@ async function castSegmentVote(record, type) {
     if (votingBusy[record.uuid]) return;
     const prevVote = userSegmentVote[record.uuid];
     const effectiveType = prevVote === type ? 20 : type;
-    const nodeOrigin = record.origin || targetPrimaryOrigin.value;
+    const nodeOrigin = record.origin || origin || apiOrigin;
 
     votingBusy[record.uuid] = true;
     try {
@@ -214,7 +215,7 @@ async function castSegmentVote(record, type) {
 async function castCategoryVote(record, categoryKey) {
     if (!record?.uuid || !categoryKey || !requireLogin()) return;
     if (votingBusy[record.uuid]) return;
-    const nodeOrigin = record.origin || targetPrimaryOrigin.value;
+    const nodeOrigin = record.origin || origin || apiOrigin;
 
     votingBusy[record.uuid] = true;
     try {
@@ -364,11 +365,13 @@ async function castPortVote(binding, type) {
                 </div>
                 <div class="kv-item">
                     <dt>视频总时长</dt>
-                    <dd class="tabular-nums">{{ p.target.duration }}</dd>
+                    <dd class="tabular-nums">{{ p.target.duration ?? "—" }}{{ p.target.duration_local ? "（本站同分 P 记录）" : "" }}</dd>
                 </div>
                 <div class="kv-item">
                     <dt>票数 / 跳过次数</dt>
-                    <dd class="tabular-nums">{{ displayedVotes(p.target) }} 票 · {{ p.target.views }} 次</dd>
+                    <dd class="tabular-nums">
+                        {{ displayedVotes(p.target) }} 票 · {{ p.target.views == null ? "—" : `${p.target.views} 次` }}
+                    </dd>
                 </div>
                 <div class="kv-item">
                     <dt>状态 / 提交客户端</dt>
@@ -518,7 +521,7 @@ async function castPortVote(binding, type) {
                             </td>
                             <td class="cell-nowrap">{{ b.cid || "默认" }}</td>
                             <td class="text-end cell-nowrap">{{ Number(b.votes || 0) + (portVoteDeltas[b.uuid] || 0) }} 票</td>
-                            <td><ServerLink v-if="b.origin" :origin="b.origin" /></td>
+                            <td><ServerLink :origin="b.origin || origin" /></td>
                             <td v-if="p.videoid?.startsWith('BV')" class="text-end cell-nowrap">
                                 <div class="d-inline-flex align-center ga-1">
                                     <v-btn
@@ -569,8 +572,10 @@ async function castPortVote(binding, type) {
                     <div class="stat-value">{{ Number(p.user_submissions).toLocaleString("zh-CN") }}</div>
                 </div>
                 <div>
-                    <div class="metric-label">累计跳过次数</div>
-                    <div class="stat-value">{{ Number(p.views || 0).toLocaleString("zh-CN") }}</div>
+                    <div class="metric-label">累计跳过次数{{ p.views_partial ? "（仅本站）" : "" }}</div>
+                    <div class="stat-value">
+                        {{ p.views_partial && p.views == null ? "—" : Number(p.views || 0).toLocaleString("zh-CN") }}
+                    </div>
                 </div>
                 <div>
                     <div class="metric-label">隐藏片段数</div>
@@ -593,7 +598,10 @@ async function castPortVote(binding, type) {
                 <v-card-title class="text-subtitle-1 font-weight-bold">
                     {{ p.kind === "index" ? "最近提交片段" : p.kind === "uuid" ? "同视频全部片段" : "标注片段列表" }}
                 </v-card-title>
-                <v-card-subtitle v-if="p.updated">数据时间：{{ p.updated }}</v-card-subtitle>
+                <v-card-subtitle v-if="p.updated">查询时间（北京时间）：{{ p.updated }}</v-card-subtitle>
+                <v-card-subtitle v-if="p.target?.views === null || p.records.some((r) => r.views === null)">
+                    联邦节点未提供的跳过次数和视频总时长显示为「—」。
+                </v-card-subtitle>
                 <template #append>
                     <div class="d-flex align-center flex-wrap ga-3">
                         <v-switch

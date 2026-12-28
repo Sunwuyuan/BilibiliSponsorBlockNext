@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
-	"math"
 	"net/http"
 	"net/url"
 	"os"
@@ -15,6 +14,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"bsb/goapi/internal/browser"
 )
 
 type object = map[string]any
@@ -125,22 +126,12 @@ func (s server) rows(ctx context.Context, q string, args ...any) ([]object, erro
 }
 
 func bounds(raw string, total, size int) (number, pages, offset int) {
-	pages = max(1, (total+size-1)/size)
-	n, err := strconv.ParseFloat(strings.TrimSpace(raw), 64)
-	switch {
-	case err != nil || math.IsInf(n, 0) || math.Trunc(n) != n:
-		number = 1
-	case n < 1 || n > float64(pages):
-		number = pages
-	default:
-		number = int(n)
-	}
-	return number, pages, (number - 1) * size
+	return browser.Bounds(raw, total, size)
 }
 
 var publicID = regexp.MustCompile(`^[a-f0-9]{64}$`)
 var videoID = regexp.MustCompile(`^(?:https?://(?:www\.|m\.)?bilibili\.com/video/)?(BV[0-9A-Za-z]{10}|av\d+)/?(?:[?#].*)?$`)
-var labels = map[string]string{"sponsor": "赞助/恰饭", "selfpromo": "无偿/自我推广", "exclusive_access": "独家访问/抢先体验", "interaction": "三连/互动提醒", "poi_highlight": "精彩时刻/重点", "intro": "过场/开场动画", "outro": "鸣谢/结束画面", "preview": "回顾/概要", "padding": "填充内容/前黑/后黑", "filler": "离题闲聊/玩笑", "music_offtopic": "音乐:非音乐部分", "jumpscare": "惊吓片段", "aigc_voiceover": "AI 配音", "aigc_script": "AI 文案", "aigc_video": "AI 视频", "aigc_overall": "AI 生成"}
+var labels = browser.Labels
 
 func label(v any) any {
 	if name := labels[fmt.Sprint(v)]; name != "" {
@@ -149,15 +140,6 @@ func label(v any) any {
 	return v
 }
 func numeric(v any) float64 { f, _ := strconv.ParseFloat(fmt.Sprint(v), 64); return f }
-func clock(v any) string {
-	n := numeric(v)
-	ms := int64(math.Round(math.Abs(n) * 1000))
-	sign := ""
-	if n < 0 {
-		sign = "-"
-	}
-	return fmt.Sprintf("%s%02d:%02d.%03d", sign, ms/60000, ms/1000%60, ms%1000)
-}
 
 var beijing = time.FixedZone("UTC+8", 8*3600)
 

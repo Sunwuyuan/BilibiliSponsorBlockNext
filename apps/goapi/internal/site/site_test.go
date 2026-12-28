@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -22,6 +23,11 @@ import (
 )
 
 func siteMux(t *testing.T) *http.ServeMux {
+	mux, _ := siteDB(t)
+	return mux
+}
+
+func siteDB(t *testing.T) (*http.ServeMux, *sql.DB) {
 	t.Helper()
 	t.Setenv("POSTGRES_DB", "site_test")
 	t.Setenv("ANALYTICS_DB_NAME", "")
@@ -51,7 +57,7 @@ func siteMux(t *testing.T) *http.ServeMux {
 	}
 	mux := http.NewServeMux()
 	Register(mux, db, driver == "postgres", nil)
-	return mux
+	return mux, db
 }
 
 func TestReportingDisabled(t *testing.T) {
@@ -154,6 +160,7 @@ func getJSON(t *testing.T, mux *http.ServeMux, path string, status int) object {
 
 func TestSegmentPages(t *testing.T) {
 	mux := siteMux(t)
+	before := timestamp(time.Now())
 	v := getJSON(t, mux, "/api/site/video/av1/?category=padding&category=intro&username=%25_&votes_min=0.5", 200)
 	rows := v["records"].([]any)
 	if len(rows) != 1 {
@@ -163,7 +170,7 @@ func TestSegmentPages(t *testing.T) {
 	if row["uuid"] != "a" || row["starttime"] != "00:03.456" || row["length"] != "01:02.000" || row["timesubmitted"] != "1970-01-01 08:00:00" || row["category"] != "过场/开场动画" || row["vip"] != true {
 		t.Fatal(row)
 	}
-	if v["ignored"] != 1.0 || v["submissions"] != 2.0 || len(v["youtube_bindings"].([]any)) != 1 || len(v["locks"].([]any)) != 1 || v["updated"] != "2024-01-02 00:01:00" {
+	if v["ignored"] != 1.0 || v["submissions"] != 1.0 || len(v["youtube_bindings"].([]any)) != 1 || len(v["locks"].([]any)) != 1 || v["updated"].(string) < before || v["updated"].(string) > timestamp(time.Now()) {
 		t.Fatal(v)
 	}
 	u := getJSON(t, mux, "/api/site/uuid/a", 200)
@@ -187,6 +194,103 @@ func TestSegmentPages(t *testing.T) {
 		t.Fatal(w)
 	}
 	getJSON(t, mux, "/api/site/browser/?videoid=invalid", 404)
+}
+
+func TestBrowserJournal(t *testing.T) {
+	mux, db := siteDB(t)
+	if _, err := db.Exec(`INSERT INTO "sponsorTimes" VALUES ('av1','user','hidden',1,2,3000,0,0,'intro','skip',1,0,0,'','','70'); ALTER TABLE "sponsorTimes" ADD COLUMN cid text DEFAULT '42'`); err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	t.Setenv("BSB_FEDERATION_DIR", dir)
+	t.Setenv("BSB_FEDERATION_ORIGIN", "http://localhost:9000")
+	if err := federation.Register(mux, db, os.Getenv("SITE_TEST_POSTGRES_DSN") != "", object{"mode": "development"}); err != nil {
+		t.Fatal(err)
+	}
+	defer federation.Close(mux)
+	j, err := sql.Open("sqlite3", filepath.Join(dir, "journal.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer j.Close()
+	_, err = j.Exec(`INSERT INTO peers(url,mode) VALUES ('https://blocked.invalid','blocked');
+INSERT INTO fed_names VALUES ('https://a.invalid','remote','Name%_test',1,1);
+INSERT INTO fed_segments VALUES
+ ('https://a.invalid','hidden','remote','av1','','',1,2,'intro','skip',88,8000,8000,1,1),
+ ('https://a.invalid','withdrawn','remote','av1','','',1,2,'intro','skip',88,8000,8000,0,2),
+ ('https://blocked.invalid','blocked','remote','av1','','',1,2,'intro','skip',88,8000,8000,1,3),
+ ('https://b.invalid','r01','remote','av1','','',1,2,'intro','skip',80,2100,2100,1,4);
+INSERT INTO fed_ports VALUES ('https://a.invalid','z','remote','av1','','yt','c',9,600,600,1,5), ('https://a.invalid','p','remote','av1','','yt2','b',1,600,600,1,6);`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 51; i++ {
+		_, err = j.Exec(`INSERT INTO fed_segments VALUES ('https://a.invalid',?,'remote','av1','','42',3.5,5,'intro','skip',?,?,?,1,?)`, fmt.Sprintf("r%02d", i), i, 2000+i*100, 2000+i*100, i+1)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if filtered := getJSON(t, mux, "/api/site/browser/?votes_min=50", 200); filtered["pages"] != 1.0 || len(filtered["records"].([]any)) != 2 {
+		t.Fatal(filtered)
+	}
+	for sort, expected := range map[string]map[int]string{
+		"-timesubmitted": {0: "r50", 25: "r25", 40: "hidden", 41: "r10", 53: "a"},
+		"timesubmitted":  {0: "a", 53: "r50"},
+		"-votes":         {0: "r01", 1: "r50", 53: "b"},
+		"username":       {0: "a", 1: "hidden", 53: "b"},
+		"uuid":           {0: "a", 1: "b", 53: "r50"},
+		"-views":         {0: "a", 2: "hidden", 3: "r00"},
+	} {
+		var got []string
+		seen := map[string]bool{}
+		for page := 1; page <= 3; page++ {
+			d := getJSON(t, mux, fmt.Sprintf("/api/site/browser/?page=%d&sort=%s", page, sort), 200)
+			rs := d["records"].([]any)
+			if d["pages"] != 3.0 || d["number"] != float64(page) || len(rs) != min(25, 54-(page-1)*25) {
+				t.Fatal(sort, page, len(rs), d["pages"])
+			}
+			for _, r := range rs {
+				id := r.(object)["uuid"].(string)
+				if seen[id] || id == "withdrawn" || id == "blocked" {
+					t.Fatal(sort, id)
+				}
+				seen[id] = true
+				got = append(got, id)
+			}
+		}
+		for index, want := range expected {
+			if got[index] != want {
+				t.Fatalf("%s at %d: got %s, want %s", sort, index, got[index], want)
+			}
+		}
+	}
+	v := getJSON(t, mux, "/api/site/video/av1/?votes_min=50&category=intro&actiontype=skip&username=%25_test&sort=-votes", 200)
+	rows := v["records"].([]any)
+	if v["submissions"] != 52.0 || v["ignored"] != 1.0 || v["hidden"] != 1.0 || len(rows) != 2 || rows[0].(object)["origin"] != "https://b.invalid" || rows[1].(object)["uuid"] != "r50" {
+		t.Fatal(v)
+	}
+	if ports := v["youtube_bindings"].([]any); len(ports) != 2 || ports[0].(object)["uuid"] != "p" {
+		t.Fatal(ports)
+	}
+	if rs := getJSON(t, mux, "/api/site/video/av1/?views_max=0", 200)["records"].([]any); len(rs) != 1 || rs[0].(object)["uuid"] != "hidden" {
+		t.Fatal(rs)
+	}
+	d := getJSON(t, mux, "/api/site/uuid/r01/?votes_max=0", 200)
+	r := d["target"].(object)
+	if d["target_origin"] != "https://b.invalid" || len(d["target_origins"].([]any)) != 2 || r["views"] != nil || r["duration"] != nil || r["votes"] != "80" || d["username"] != "Name%_test" {
+		t.Fatal(d)
+	}
+	getJSON(t, mux, "/api/site/uuid/r01/?local=1", 404)
+	if target := getJSON(t, mux, "/api/site/uuid/r02/", 200)["target"].(object); target["duration"] != "01:10.000" || target["duration_local"] != true {
+		t.Fatal(target)
+	}
+	u := getJSON(t, mux, "/api/site/userid/remote/?page=3", 200)
+	if u["user_submissions"] != 51.0 || u["views"] != nil || u["views_partial"] != true || len(u["records"].([]any)) != 1 {
+		t.Fatal(u)
+	}
+	if ids := getJSON(t, mux, "/api/site/browser/?username=Name%25_test", 200)["account_search"].(object)["ids"].([]any); len(ids) != 1 || ids[0] != "remote" {
+		t.Fatal(ids)
+	}
 }
 
 func TestCommunityRanges(t *testing.T) {

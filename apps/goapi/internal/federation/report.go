@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"bsb/goapi/internal/browser"
 	"bsb/goapi/internal/storage"
 )
 
@@ -35,38 +36,6 @@ type peerLeader struct {
 type peerReportCache struct {
 	sync.Mutex
 	rankings map[string]cachedPeerRanking
-}
-
-var siteCategoryLabels = map[string]string{
-	"sponsor":          "赞助/恰饭",
-	"selfpromo":        "无偿/自我推广",
-	"exclusive_access": "独家访问/抢先体验",
-	"interaction":      "三连/互动提醒",
-	"poi_highlight":    "精彩时刻/重点",
-	"intro":            "过场/开场动画",
-	"outro":            "鸣谢/结束画面",
-	"preview":          "回顾/概要",
-	"padding":          "填充内容/前黑/后黑",
-	"filler":           "离题闲聊/玩笑",
-	"music_offtopic":   "音乐:非音乐部分",
-	"jumpscare":        "惊吓片段",
-	"aigc_voiceover":   "AI 配音",
-	"aigc_script":      "AI 文案",
-	"aigc_video":       "AI 视频",
-	"aigc_overall":     "AI 生成",
-}
-
-func formatSiteClock(sec float64) string {
-	ms := int64(math.Round(math.Abs(sec) * 1000))
-	sign := ""
-	if sec < 0 {
-		sign = "-"
-	}
-	return fmt.Sprintf("%s%02d:%02d.%03d", sign, ms/60000, ms/1000%60, ms%1000)
-}
-
-func formatSiteTime(ms int64) string {
-	return time.UnixMilli(ms).In(time.FixedZone("UTC+8", 8*3600)).Format("2006-01-02 15:04:05")
 }
 
 func (s *service) existingLocalTableUUIDs(ctx context.Context, table string, ids []string) (map[string]bool, error) {
@@ -471,106 +440,71 @@ func (s *service) fallbackJournalReport(ctx context.Context, server string, u *u
 	}
 	var out obj
 	err = attempt(func() {
-		tx := must(db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}))
-		defer tx.Rollback()
-		idx := s.loadIdentityIndex(tx)
 		trimmed := strings.Trim(u.EscapedPath(), "/")
 		parts := strings.Split(trimmed, "/")
-		makeRecord := func(r obj) obj {
-			start, _ := strconv.ParseFloat(fmt.Sprint(r["start"]), 64)
-			end, _ := strconv.ParseFloat(fmt.Sprint(r["finish"]), 64)
-			cat := text(r["category"])
-			catLabel := siteCategoryLabels[cat]
-			if catLabel == "" {
-				catLabel = cat
-			}
-			uid := idx.canonical(text(r["user"]))
-			uname := text(first(tx, "SELECT name FROM fed_names WHERE user=? AND name!='' ORDER BY updated_at DESC LIMIT 1", text(r["user"]))["name"])
-			return obj{
-				"timesubmitted": formatSiteTime(number(r["submitted_at"])),
-				"videoid":       text(r["video"]),
-				"starttime":     formatSiteClock(start),
-				"endtime":       formatSiteClock(end),
-				"length":        formatSiteClock(end - start),
-				"votes":         fmt.Sprint(r["votes"]),
-				"views":         "0",
-				"category":      catLabel,
-				"actiontype":    text(r["action"]),
-				"hidden":        "0",
-				"shadowhidden":  "0",
-				"locked":        "0",
-				"uuid":          text(r["uuid"]),
-				"username":      nullable(uname),
-				"userid":        uid,
-				"description":   "",
-				"useragent":     "",
-				"duration":      "00:00.000",
-				"vip":           false,
-			}
-		}
-		allCols := strings.Fields("timesubmitted videoid starttime endtime length votes views category actiontype hidden shadowhidden uuid username userid")
+		kind, video, user := "index", "", ""
+		q := u.Query()
+		out = obj{"locks": []any{}, "warnings": []any{}, "target": nil, "categories": browser.Labels}
 		switch {
 		case trimmed == "browser":
-			rs := collect(must(tx.QueryContext(ctx, `SELECT * FROM fed_segments WHERE origin=? AND active=1 AND votes>-2 ORDER BY submitted_at DESC LIMIT 25`, server)))
-			recs := make([]any, 0, len(rs))
-			for _, r := range rs {
-				recs = append(recs, makeRecord(r))
-			}
-			out = obj{"kind": "index", "records": recs, "columns": allCols, "filters": []string{}, "categories": siteCategoryLabels, "number": 1, "pages": 1, "locks": []any{}, "warnings": []any{}, "target": nil}
 		case len(parts) == 2 && parts[0] == "video":
-			vid, _ := url.PathUnescape(parts[1])
-			rs := collect(must(tx.QueryContext(ctx, `SELECT * FROM fed_segments WHERE origin=? AND active=1 AND votes>-2 AND video=? ORDER BY submitted_at DESC LIMIT 25`, server, vid)))
-			recs := make([]any, 0, len(rs))
-			for _, r := range rs {
-				recs = append(recs, makeRecord(r))
-			}
-			prs := collect(must(tx.QueryContext(ctx, `SELECT uuid,youtube,cid,CAST(votes AS TEXT) AS votes FROM fed_ports WHERE origin=? AND active=1 AND votes>-2 AND video=? ORDER BY cid,uuid LIMIT 25`, server, vid)))
-			ports := make([]any, 0, len(prs))
-			for _, p := range prs {
-				ports = append(ports, p)
-			}
-			out = obj{"kind": "video", "videoid": vid, "submissions": len(recs), "ignored": 0, "hidden": 0, "records": recs, "columns": strings.Fields("timesubmitted starttime endtime length votes views category shadowhidden uuid username actiontype hidden userid"), "filters": strings.Fields("votes views category shadowhidden uuid username user actiontype"), "categories": siteCategoryLabels, "number": 1, "pages": 1, "locks": []any{}, "warnings": []any{}, "target": nil, "binding_page": 1, "binding_pages": 1, "youtube_bindings": ports}
+			kind, video = "video", must(url.PathUnescape(parts[1]))
 		case len(parts) == 2 && parts[0] == "uuid":
 			id, _ := url.PathUnescape(parts[1])
-			t := first(tx, `SELECT * FROM fed_segments WHERE origin=? AND active=1 AND uuid=?`, server, id)
+			t := first(db, `SELECT video FROM fed_segments WHERE origin=? AND active=1 AND votes>-2 AND uuid=?`, server, id)
 			if t == nil {
 				out = obj{"kind": "missing"}
 				return
 			}
-			vid := text(t["video"])
-			start, _ := strconv.ParseFloat(fmt.Sprint(t["start"]), 64)
-			target := makeRecord(t)
-			rs := collect(must(tx.QueryContext(ctx, `SELECT * FROM fed_segments WHERE origin=? AND active=1 AND votes>-2 AND video=? ORDER BY submitted_at DESC LIMIT 25`, server, vid)))
-			recs := make([]any, 0, len(rs))
-			for _, r := range rs {
-				recs = append(recs, makeRecord(r))
-			}
-			out = obj{"kind": "uuid", "videoid": vid, "target": target, "start": math.Max(0, math.Floor(start)-2), "submissions": len(recs), "ignored": 0, "hidden": 0, "records": recs, "columns": strings.Fields("timesubmitted starttime endtime length votes views category shadowhidden uuid username actiontype hidden userid"), "filters": strings.Fields("votes views category shadowhidden uuid username user actiontype"), "categories": siteCategoryLabels, "number": 1, "pages": 1, "locks": []any{}, "warnings": []any{}, "username": target["username"]}
+			kind, video = "uuid", text(t["video"])
 		case len(parts) == 2 && parts[0] == "userid":
-			uid, _ := url.PathUnescape(parts[1])
-			canon, allIDs := idx.expand(uid)
-			args := make([]any, 0, len(allIDs)+1)
-			args = append(args, server)
-			for _, a := range allIDs {
-				args = append(args, a)
-			}
-			rs := collect(must(tx.QueryContext(ctx, `SELECT * FROM fed_segments WHERE origin=? AND active=1 AND votes>-2 AND user IN (`+marks(len(allIDs))+`) ORDER BY submitted_at DESC LIMIT 25`, args...)))
-			recs := make([]any, 0, len(rs))
-			for _, r := range rs {
-				recs = append(recs, makeRecord(r))
-			}
-			var uname any
-			for _, a := range allIDs {
-				if n := text(first(tx, "SELECT name FROM fed_names WHERE origin=? AND user=? AND name!='' LIMIT 1", server, a)["name"]); n != "" {
-					uname = n
+			kind, user = "userid", s.loadIdentityIndex(db).canonical(must(url.PathUnescape(parts[1])))
+		default:
+			out = nil
+			return
+		}
+		recs := must(s.browserRecords(ctx, server, video, user))
+		if kind == "video" || kind == "uuid" {
+			out["videoid"], out["submissions"], out["ignored"], out["hidden"] = video, len(recs), 0, 0
+		}
+		switch kind {
+		case "video":
+			ports := must(s.browserPorts(ctx, server, video))
+			slices.SortFunc(ports, browser.Order{Key: "cid"}.Compare)
+			n, p, off := browser.Bounds(q.Get("bindings"), len(ports), browser.Size)
+			out["binding_page"], out["binding_pages"], out["youtube_bindings"] = n, p, ports[off:min(off+browser.Size, len(ports))]
+		case "uuid":
+			id := must(url.PathUnescape(parts[1]))
+			for _, row := range recs {
+				if row["uuid"] == id {
+					out["target"], out["username"] = browser.Format(row), row["username"]
+					out["start"] = math.Max(0, math.Floor(row["starttime"].(float64))-2)
 					break
 				}
 			}
-			out = obj{"kind": "userid", "userid": canon, "username": uname, "user_submissions": len(recs), "user_ignored": 0, "user_hidden": 0, "views": 0, "ignored_views": 0, "percent_ignored": 0, "percent_ignored_views": 0, "vip": false, "warnings": []any{}, "locks": []any{}, "target": nil, "records": recs, "columns": strings.Fields("timesubmitted videoid starttime endtime length votes views category shadowhidden uuid actiontype hidden"), "filters": strings.Fields("videoid votes views category shadowhidden uuid actiontype"), "categories": siteCategoryLabels, "number": 1, "pages": 1}
+			if out["target"] == nil {
+				out = obj{"kind": "missing"}
+				return
+			}
+		case "userid":
+			out["userid"], out["user_submissions"], out["user_ignored"], out["user_hidden"] = user, len(recs), 0, 0
+			out["views"], out["views_partial"], out["percent_ignored"] = nil, len(recs) > 0, 0
+			if len(recs) > 0 {
+				out["username"] = recs[0]["username"]
+			}
 		}
+		columns, filters := browser.Columns(kind)
+		recs = browser.Filter(recs, q, filters)
+		slices.SortFunc(recs, browser.Sort(q.Get("sort"), columns).Compare)
+		n, p, off := browser.Bounds(q.Get("page"), len(recs), browser.Size)
+		recs = recs[off:min(off+browser.Size, len(recs))]
+		for i, row := range recs {
+			recs[i] = browser.Format(row)
+		}
+		out["kind"], out["columns"], out["filters"], out["records"], out["number"], out["pages"] = kind, columns, filters, recs, n, p
 	})
 	if err != nil || out == nil {
 		return nil, false
 	}
-	return s.deduplicatePeerReport(ctx, server, out), true
+	return out, true
 }

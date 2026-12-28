@@ -388,6 +388,11 @@ func (s *service) report(ctx context.Context, w http.ResponseWriter, q url.Value
 		s.servePeerRankingReport(ctx, w, server, u)
 		return
 	}
+	// The site now includes journal records by default. A single-peer report
+	// must not re-import that peer's copy of a third node's data.
+	params := u.Query()
+	params.Set("local", "1")
+	u.RawQuery = params.Encode()
 	reqURI := u.RequestURI()
 	if strings.HasPrefix(escaped, "/userid/") {
 		rawID, _ := url.PathUnescape(strings.TrimPrefix(escaped, "/userid/"))

@@ -69,6 +69,13 @@ func serviceFor(mux *http.ServeMux) *service {
 	return v.(*service)
 }
 
+func LocalOrigin(mux *http.ServeMux) string {
+	if s := serviceFor(mux); s != nil {
+		return s.url
+	}
+	return ""
+}
+
 // SetCacheInvalidator registers a callback invoked after remote federation events
 // mutate segment or port bindings so Redis/in-memory caches stay coherent.
 func SetCacheInvalidator(mux *http.ServeMux, fn func(ctx context.Context, segmentVideos []string, portVideos []string)) {
@@ -643,8 +650,20 @@ func Username(ctx context.Context, mux *http.ServeMux, userID string) (string, e
 }
 
 func SearchUsers(ctx context.Context, mux *http.ServeMux, name string, exact bool, limit int) ([]UserMatch, error) {
+	if limit <= 0 {
+		return nil, nil
+	}
+	return searchUsers(ctx, mux, name, exact, limit)
+}
+
+// BrowserAccounts needs every exact match to paginate after cross-node deduplication.
+func BrowserAccounts(ctx context.Context, mux *http.ServeMux, name string) ([]UserMatch, error) {
+	return searchUsers(ctx, mux, name, true, -1)
+}
+
+func searchUsers(ctx context.Context, mux *http.ServeMux, name string, exact bool, limit int) ([]UserMatch, error) {
 	s := serviceFor(mux)
-	if s == nil || name == "" || limit <= 0 {
+	if s == nil || name == "" {
 		return nil, nil
 	}
 	db, err := s.readDB()
@@ -694,7 +713,7 @@ func SearchUsers(ctx context.Context, mux *http.ServeMux, name string, exact boo
 				continue
 			}
 			out = append(out, UserMatch{UserName: c.name, UserID: c.canon})
-			if len(out) >= limit {
+			if limit > 0 && len(out) >= limit {
 				break
 			}
 		}

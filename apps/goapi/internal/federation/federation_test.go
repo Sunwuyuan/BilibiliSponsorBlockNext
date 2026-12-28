@@ -38,6 +38,33 @@ func request(h http.Handler, method, path string, b obj, headers map[string]stri
 	h.ServeHTTP(w, r)
 	return w
 }
+
+func TestJournalReportPagination(t *testing.T) {
+	s := fixture(t, "https://local.example")
+	t.Cleanup(s.closeReader)
+	const peer = "https://remote.example"
+	exec(s.app, `INSERT INTO sponsorTimes(UUID,hidden) VALUES('item26',1)`)
+	for i := 0; i < 27; i++ {
+		exec(s.db, `INSERT INTO fed_segments VALUES (?,?,'user','av1','','',1,2,'intro','skip',?,?,?,1,?)`, peer, fmt.Sprintf("item%02d", i), i, 100+i, 100+i, i+1)
+	}
+	for path, want := range map[string]string{
+		"/browser/?page=2": "item00", "/browser/?sort=timesubmitted&page=2": "item25",
+		"/video/av1/?votes_min=25": "item25", "/userid/user/?votes_max=0": "item00",
+		"/uuid/item01/?sort=votes&page=2": "item25",
+	} {
+		d, ok := s.fallbackJournalReport(t.Context(), peer, must(url.Parse(path)))
+		if !ok {
+			t.Fatal(path)
+		}
+		rows := d["records"].([]obj)
+		if len(rows) != 1 || rows[0]["uuid"] != want || rows[0]["views"] != nil || rows[0]["duration"] != nil {
+			t.Fatal(path, d)
+		}
+		if d["kind"] == "video" && d["submissions"] != 26 {
+			t.Fatal(d)
+		}
+	}
+}
 func operatorProof(s *service, origin, method, path string, body obj) map[string]string {
 	if body == nil {
 		body = obj{}

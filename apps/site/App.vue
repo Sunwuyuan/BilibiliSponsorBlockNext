@@ -43,8 +43,6 @@ const fixedPages = {
     "/federation/admin/": "federationAdmin",
 };
 const locationKey = ref(location.href);
-const pathname = computed(() => new URL(locationKey.value).pathname);
-const search = computed(() => new URL(locationKey.value).search);
 const busy = ref(false),
     drawer = ref(null),
     message = ref(""),
@@ -247,7 +245,11 @@ navigate(location.href, true);
                             <v-divider />
                             <v-list density="compact">
                                 <v-list-item title="我的" href="/me/" @click.prevent="navigate('/me/')" />
-                                <v-list-item title="公开贡献档案" :href="'/pubkey/' + verified.pair.key + '/'" @click.prevent="navigate('/pubkey/' + verified.pair.key + '/')" />
+                                <v-list-item
+                                    title="公开贡献档案"
+                                    :href="'/pubkey/' + verified.pair.key + '/'"
+                                    @click.prevent="navigate('/pubkey/' + verified.pair.key + '/')"
+                                />
                                 <v-list-item title="切换登录方式" @click="authDialogMode = 'open'" />
                                 <v-list-item
                                     :title="verified.source === 'extension' ? '断开扩展同步' : '退出登录'"
@@ -319,7 +321,13 @@ navigate(location.href, true);
 
                 <v-fade-transition v-if="page" appear mode="out-in">
                     <Servers v-if="page.kind === 'servers'" :key="locationKey" />
-                    <MyAccount v-else-if="page.kind === 'me'" :key="verified?.pair.key || 'guest'" @login="authDialogMode = 'open'" @logout="logoutAccount" @notice="notify" />
+                    <MyAccount
+                        v-else-if="page.kind === 'me'"
+                        :key="verified?.pair.key || 'guest'"
+                        @login="authDialogMode = 'open'"
+                        @logout="logoutAccount"
+                        @notice="notify"
+                    />
                     <FederationAdmin v-else-if="page.kind === 'federationAdmin'" @notice="notify" />
                     <Federation
                         v-else-if="['userid', 'pubkey', 'federation'].includes(page.kind)"
@@ -339,7 +347,6 @@ navigate(location.href, true);
                         <Reports
                             v-if="page.kind === 'userid' || contributor"
                             :p="contributor || page"
-                            :report-path="'/userid/' + (contributor?.userid || page.userid) + '/' + search"
                             @profile="updateProfile"
                             @login="authDialogMode = 'open'"
                             @navigate="navigate"
@@ -348,11 +355,7 @@ navigate(location.href, true);
                     </Federation>
                     <Overview v-else-if="page.kind === 'overview'" :key="locationKey" :page="page" @navigate="navigate" />
                     <Reports
-                        v-else-if="
-                            page.records ||
-                            ['home', 'ranking'].includes(page.kind) ||
-                            (page.kind === 'missing' && pathname.startsWith('/uuid/'))
-                        "
+                        v-else-if="page.records || ['home', 'ranking'].includes(page.kind)"
                         :key="locationKey"
                         :p="page"
                         @login="authDialogMode = 'open'"

@@ -4,7 +4,7 @@ import Browser from "./Browser.vue";
 import Portal from "./Portal.vue";
 import ServerLink from "./ServerLink.vue";
 import { apiOrigin, apiUrl } from "./api";
-const props = defineProps({ p: Object, reportPath: String });
+const props = defineProps({ p: Object });
 const emit = defineEmits(["navigate", "notice", "profile", "login"]);
 const local = ref(null),
     peers = ref([]),
@@ -17,118 +17,43 @@ const sources = computed(() =>
         (n) => n.report.kind !== "missing",
     ),
 );
-const accountName = computed(() => sources.value.map((n) => n.report.username).find(Boolean));
 const unavailable = computed(() => peers.value.filter((p) => !p.key || p.error));
 watch(
-    sources,
-    () => {
-        if (props.p.kind === "userid")
-            emit("profile", {
-                name: accountName.value,
-                origins: sources.value.filter((n) => n.url && n.report.user_submissions > 0).map((n) => n.url),
-            });
+    () => props.p,
+    (p) => {
+        if (p.kind === "userid") emit("profile", { name: p.username, origins: p.user_origins || [] });
     },
     { immediate: true },
 );
 const combined = computed(() => {
+    if (!rankedPage) return props.p;
     const all = sources.value;
     const base = all[0]?.report || props.p;
     const params = new URLSearchParams(location.search);
     const requested = Number(params.get("page") || 1);
-    if (rankedPage) {
-        if (!localRanking.value && !peers.value.some((n) => n.ranking)) return base;
-        const totals = new Map(),
-            summary = {};
-        for (const n of all) {
-            for (const [field, value] of Object.entries(n.report.summary || {}))
-                if (typeof value === "number") summary[field] = (summary[field] || 0) + value;
-            for (const [index, [name, count, minutes, views, id]] of (n.ranking || n.report.leaders || []).entries()) {
-                const identity = id || (/^(?:[a-f0-9]{64}|PORT)$/.test(name) ? name : null);
-                const key = identity || `${n.url}/${index}`;
-                const row = totals.get(key) || [name, 0, 0, 0, identity];
-                if (row[0] === identity && name !== identity) row[0] = name;
-                row[1] += count;
-                row[2] += minutes;
-                row[3] += views;
-                totals.set(key, row);
-            }
-        }
-        const ranked = [...totals.values()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]))).slice(0, 100);
-        const home = base.kind === "home",
-            pages = home ? 1 : Math.max(1, Math.ceil(ranked.length / 25)),
-            number = Math.min(pages, Math.max(1, Number.isInteger(requested) ? requested : 1));
-        const offset = (number - 1) * 25;
-        return { ...base, summary, leaders: ranked.slice(offset, offset + (home ? 5 : 25)), pages, number, start: offset + 1 };
-    }
-    const pages = Math.max(1, ...all.map((n) => n.report.pages || 1));
-    const number = !Number.isInteger(requested) ? 1 : requested < 1 || requested > pages ? pages : requested;
-    const visible = all.filter((n) => (n.report.number || 1) === number);
-    let records = base.records && visible.flatMap((n) => (n.report.records || []).map((row) => ({ ...row, origin: n.url })));
-    if (records) {
-        const seenRecords = new Set();
-        records = records.filter((row) => {
-            if (!row?.uuid) return true;
-            if (seenRecords.has(row.uuid)) return false;
-            seenRecords.add(row.uuid);
-            return true;
-        });
-    }
-    if (records && all.length > 1) {
-        const sort = params.get("sort") || "-timesubmitted",
-            key = sort.replace(/^-/, "");
-        if (base.columns.includes(key)) {
-            const collator = new Intl.Collator("zh-CN", { numeric: true });
-            records.sort((a, b) => (sort.startsWith("-") ? -1 : 1) * collator.compare(a[key] ?? "", b[key] ?? ""));
+    if (!localRanking.value && !peers.value.some((n) => n.ranking)) return base;
+    const totals = new Map(),
+        summary = {};
+    for (const n of all) {
+        for (const [field, value] of Object.entries(n.report.summary || {}))
+            if (typeof value === "number") summary[field] = (summary[field] || 0) + value;
+        for (const [index, [name, count, minutes, views, id]] of (n.ranking || n.report.leaders || []).entries()) {
+            const identity = id || (/^(?:[a-f0-9]{64}|PORT)$/.test(name) ? name : null);
+            const key = identity || `${n.url}/${index}`;
+            const row = totals.get(key) || [name, 0, 0, 0, identity];
+            if (row[0] === identity && name !== identity) row[0] = name;
+            row[1] += count;
+            row[2] += minutes;
+            row[3] += views;
+            totals.set(key, row);
         }
     }
-    const result = { ...base, pages, number, records, username: accountName.value };
-    if (base.target) {
-        const targetNodes = all.filter((n) => n.report?.target);
-        const servingOrigin = targetNodes[0]?.url || local.value || apiOrigin;
-        result.target_origin = servingOrigin;
-        result.target_origins = [...new Set(targetNodes.map((n) => n.url || local.value || apiOrigin).filter(Boolean))];
-    }
-    for (const field of ["submissions", "ignored", "hidden", "user_submissions", "user_ignored", "user_hidden", "views", "ignored_views"]) {
-        if (field in base) result[field] = all.reduce((sum, n) => sum + Number(n.report[field] || 0), 0);
-    }
-    const percent = (part, total) => (total ? Math.round((part / total) * 1000) / 10 : 0);
-    result.percent_ignored = percent(result.user_ignored, result.user_submissions);
-    result.percent_ignored_views = percent(result.ignored_views, result.views);
-    result.vip = all.some((n) => n.report.vip);
-    result.warnings = [...new Set(all.flatMap((n) => n.report.warnings || []))];
-    const seenLocks = new Set();
-    result.locks = all
-        .flatMap((n) => n.report.locks || [])
-        .filter(([action, category]) => {
-            const key = `${action}\0${category}`;
-            if (seenLocks.has(key)) return false;
-            seenLocks.add(key);
-            return true;
-        });
-    if (base.account_search) {
-        const matches = all.map((n) => n.report.account_search).filter(Boolean);
-        const pages = Math.max(...matches.map((m) => m.pages));
-        const number = Math.min(Number(params.get("matches")) || 1, pages);
-        result.account_search = {
-            ...base.account_search,
-            pages,
-            number,
-            ids: [...new Set(matches.filter((m) => m.number === number).flatMap((m) => m.ids))],
-        };
-    }
-    result.binding_pages = Math.max(1, ...all.map((n) => n.report.binding_pages || 1));
-    result.binding_page = Math.min(Number(params.get("bindings")) || 1, result.binding_pages);
-    const seenBindings = new Set();
-    result.youtube_bindings = all
-        .filter((n) => n.report.binding_page === result.binding_page)
-        .flatMap((n) => (n.report.youtube_bindings || []).map((b) => ({ ...b, origin: n.url })))
-        .filter((b) => {
-            if (!b?.uuid) return true;
-            if (seenBindings.has(b.uuid)) return false;
-            seenBindings.add(b.uuid);
-            return true;
-        });
-    return result;
+    const ranked = [...totals.values()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]))).slice(0, 100);
+    const home = base.kind === "home",
+        pages = home ? 1 : Math.max(1, Math.ceil(ranked.length / 25)),
+        number = Math.min(pages, Math.max(1, Number.isInteger(requested) ? requested : 1));
+    const offset = (number - 1) * 25;
+    return { ...base, summary, leaders: ranked.slice(offset, offset + (home ? 5 : 25)), pages, number, start: offset + 1 };
 });
 async function readReport(url, path) {
     const endpoint = url ? "/api/federation/report?" + new URLSearchParams({ server: url, path }) : "/api/site" + path;
@@ -149,7 +74,7 @@ async function load(peer) {
     peer.loading = true;
     peer.error = false;
     try {
-        const path = props.reportPath || location.pathname + location.search;
+        const path = location.pathname + location.search;
         const response = await fetch(apiUrl("/api/federation/report?" + new URLSearchParams({ server: peer.url, path })), {
             signal: controller.signal,
         });
@@ -159,9 +84,9 @@ async function load(peer) {
         }
         if (!response.ok) throw Error();
         const result = await response.json();
-        if (!["index", "video", "uuid", "userid", "home", "ranking"].includes(result.kind)) throw Error();
+        if (!["home", "ranking"].includes(result.kind)) throw Error();
         peer.report = result;
-        if (rankedPage) peer.ranking = await readRanking(peer.url);
+        peer.ranking = await readRanking(peer.url);
     } catch {
         peer.error = true;
     } finally {
@@ -169,6 +94,7 @@ async function load(peer) {
     }
 }
 onMounted(async () => {
+    if (!rankedPage) return;
     try {
         const response = await fetch(apiUrl("/api/federation/servers"), { signal: controller.signal });
         if (response.status === 404) return;
@@ -177,10 +103,7 @@ onMounted(async () => {
         const list = Array.isArray(nodes) ? nodes : nodes.items || [];
         local.value = list.find((n) => n.local)?.url;
         peers.value = list.filter((n) => !n.local);
-        await Promise.all([
-            ...peers.value.filter((n) => n.key).map(load),
-            ...(rankedPage ? [readRanking(null).then((rows) => (localRanking.value = rows))] : []),
-        ]);
+        await Promise.all([...peers.value.filter((n) => n.key).map(load), readRanking(null).then((rows) => (localRanking.value = rows))]);
     } catch {
         directoryError.value = true;
     }
@@ -200,7 +123,7 @@ onBeforeUnmount(() => controller.abort());
         <Browser
             v-if="combined.records"
             :p="combined"
-            :origin="local || apiOrigin"
+            :origin="combined.origin || apiOrigin"
             @login="emit('login')"
             @navigate="emit('navigate', $event)"
             @notice="emit('notice', $event)"
