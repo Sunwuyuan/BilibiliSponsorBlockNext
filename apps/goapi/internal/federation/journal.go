@@ -31,7 +31,7 @@ type service struct {
 	mu                  sync.Mutex
 	db, app             *sql.DB
 	pg, local, captured bool
-	url, pub, token     string
+	url, pub, adminKey  string
 	key                 ed25519.PrivateKey
 	config              obj
 	pending             map[string]chan struct{}
@@ -195,7 +195,11 @@ func openService(url, dir string, app *sql.DB, pg bool, config obj) *service {
 	ready = true
 	ctx, cancel := context.WithCancel(context.Background())
 	file.RawQuery = "mode=ro&_busy_timeout=5000&_query_only=on"
-	s := &service{ctx: ctx, cancel: cancel, db: db, app: app, pg: pg, local: local, url: url, pub: hex.EncodeToString(key.Public().(ed25519.PublicKey)), key: key, config: config, pending: map[string]chan struct{}{}, token: os.Getenv("BSB_FEDERATION_ADMIN_TOKEN"), community: communityReader{dsn: file.String(), cache: map[string]originStats{}}}
+	adminKey := strings.ToLower(strings.TrimSpace(os.Getenv("BSB_FEDERATION_ADMIN_PUBLIC_KEY")))
+	if !publicID.MatchString(adminKey) {
+		adminKey = ""
+	}
+	s := &service{ctx: ctx, cancel: cancel, db: db, app: app, pg: pg, local: local, url: url, pub: hex.EncodeToString(key.Public().(ed25519.PublicKey)), key: key, config: config, pending: map[string]chan struct{}{}, adminKey: adminKey, community: communityReader{dsn: file.String(), cache: map[string]originStats{}}}
 	s.ensureMaterializedSync(5000)
 	return s
 }

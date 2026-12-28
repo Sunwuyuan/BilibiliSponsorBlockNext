@@ -702,11 +702,7 @@ func SearchUsers(ctx context.Context, mux *http.ServeMux, name string, exact boo
 	return out, err
 }
 
-func UserSegments(ctx context.Context, mux *http.ServeMux, userIDs []string) ([]SharedSegment, error) {
-	s := serviceFor(mux)
-	if s == nil || len(userIDs) == 0 {
-		return nil, nil
-	}
+func userArgs(userIDs []string) []any {
 	args := make([]any, 0, len(userIDs))
 	seen := map[string]bool{}
 	for _, id := range userIDs {
@@ -715,10 +711,57 @@ func UserSegments(ctx context.Context, mux *http.ServeMux, userIDs []string) ([]
 			args = append(args, id)
 		}
 	}
-	if len(args) == 0 {
+	return args
+}
+
+func UserSegments(ctx context.Context, mux *http.ServeMux, userIDs []string) ([]SharedSegment, error) {
+	s := serviceFor(mux)
+	args := userArgs(userIDs)
+	if s == nil || len(args) == 0 {
 		return nil, nil
 	}
 	return s.queryRemoteSegments(ctx, "user IN ("+marks(len(args))+")", args...)
+}
+
+// JournalUserPorts and JournalUserSegments read only public records already
+// materialized in this node's journal. Even a hidden local row wins over a copy.
+func JournalUserPorts(ctx context.Context, mux *http.ServeMux, user string) ([]SharedPort, error) {
+	s := serviceFor(mux)
+	if s == nil || user == "" {
+		return nil, nil
+	}
+	_, ids := EquivalentUsers(ctx, mux, user)
+	args := userArgs(ids)
+	list, err := s.queryRemotePorts(ctx, "user IN ("+marks(len(args))+")", args...)
+	if err != nil {
+		return nil, err
+	}
+	return withoutLocal(ctx, s, "portVideo", list, func(p SharedPort) string { return p.UUID })
+}
+
+func JournalUserSegments(ctx context.Context, mux *http.ServeMux, user string) ([]SharedSegment, error) {
+	s := serviceFor(mux)
+	if s == nil || user == "" {
+		return nil, nil
+	}
+	_, ids := EquivalentUsers(ctx, mux, user)
+	list, err := UserSegments(ctx, mux, ids)
+	if err != nil {
+		return nil, err
+	}
+	return withoutLocal(ctx, s, "sponsorTimes", list, func(p SharedSegment) string { return p.UUID })
+}
+
+func withoutLocal[T any](ctx context.Context, s *service, table string, list []T, uuid func(T) string) ([]T, error) {
+	ids := make([]string, len(list))
+	for i, row := range list {
+		ids[i] = uuid(row)
+	}
+	present, err := s.existingLocalTableUUIDs(ctx, table, ids)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(list, func(row T) bool { return present[uuid(row)] }), nil
 }
 
 // SyncPeerForTest pulls a peer over an explicit HTTP client in local development/test mode.

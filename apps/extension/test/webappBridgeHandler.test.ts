@@ -3,6 +3,7 @@ import Config from "../src/config";
 import { generateRandomSeed, importSeed, storedSigner } from "../src/requests/accountKey";
 import {
     handleWebappGetAuthState,
+    handleWebappAdminSign,
     handleWebappImport,
     handleWebappSignRequest,
     isAllowedWebappOrigin,
@@ -88,6 +89,28 @@ describe("webappBridgeHandler", () => {
         ]) {
             expect((await handleWebappImport({ ...sender, tab: {} as chrome.tabs.Tab }, credentials)).ok).toBe(false);
         }
+    });
+
+    test("admin signatures require the same node, top frame, active key and exact route and method", async () => {
+        const origin = "https://mirror.example.org";
+        const sender = { url: origin + "/admin", frameId: 0, tab: {} as chrome.tabs.Tab };
+        const req = { targetOrigin: origin, publicKey, method: "GET", path: "/api/federation/admin?filter=all" };
+        expect((await handleWebappAdminSign(sender, req)).ok).toBe(true);
+        for (const action of ["peers", "permissions", "update", "sync"]) {
+            const post = { ...req, method: "POST", path: "/api/federation/admin/" + action };
+            expect((await handleWebappAdminSign(sender, post)).ok).toBe(true);
+            expect((await handleWebappSignRequest(sender.url, post)).ok).toBe(false);
+        }
+        for (const change of [
+            { targetOrigin: "https://bsb.wuyuan.dev" },
+            { publicKey: "b".repeat(64) },
+            { method: "POST" },
+            { path: "/api/federation/admin/peers" },
+            { path: "/api/federation/admin/../auth" },
+            { path: "/api/federation/admin/other", method: "POST" },
+        ])
+            expect((await handleWebappAdminSign(sender, { ...req, ...change })).ok).toBe(false);
+        expect((await handleWebappAdminSign({ ...sender, frameId: 1 }, req)).ok).toBe(false);
     });
 
     test("returns public key and publicUserID without exposing private key", async () => {

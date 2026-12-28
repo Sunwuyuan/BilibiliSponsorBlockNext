@@ -1,12 +1,15 @@
 package site
 
 import (
+	"database/sql"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"bsb/goapi/internal/federation"
 	"bsb/goapi/internal/identity"
 	"bsb/goapi/internal/storage"
 )
@@ -79,4 +82,63 @@ func TestPrivateActivity(t *testing.T) {
 	if len(first) != 20 || len(second) != 1 || second[0]["uuid"] != "mine" {
 		t.Fatal(first, second)
 	}
+
+	t.Run("materialized journal only", func(t *testing.T) {
+		if _, err := db.Exec(`INSERT INTO "videoInfo" ("videoID",cid,"channelID",title,part,published) VALUES ('BV4','p3','42','Saved title',3,0),('BV4','p1','42','Other part',1,0)`); err != nil {
+			t.Fatal(err)
+		}
+		dir := t.TempDir()
+		t.Setenv("BSB_FEDERATION_DIR", dir)
+		t.Setenv("BSB_FEDERATION_ORIGIN", "http://localhost:9000")
+		if err := federation.Register(mux, db, pg, object{"mode": "development"}); err != nil {
+			t.Fatal(err)
+		}
+		defer federation.Close(mux)
+		journal, err := sql.Open("sqlite3", filepath.Join(dir, "journal.sqlite"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer journal.Close()
+		// No peer servers exist. Seed only the local projections, including copies of
+		// local data, a migrated identity and a duplicate at two different peers.
+		_, err = journal.Exec(`INSERT INTO derived_links VALUES ('http://localhost:9000','pub','me','native',1);
+INSERT INTO peers(url,mode) VALUES ('https://blocked.invalid','blocked');
+INSERT INTO fed_segments VALUES
+ ('https://a.invalid','mine','me','BV1','','',1,3,'intro','skip',8,800,800,1,1),
+ ('https://a.invalid','new','native','BV4','','',1,3,'intro','skip',2,400,400,1,2),
+ ('https://b.invalid','new','me','BV4','','p3',1,3,'intro','skip',4,400,401,1,3),
+ ('https://a.invalid','old','me','BV5','','',1,3,'outro','skip',2,100,100,1,4),
+ ('https://a.invalid','withdrawn','me','BV6','','',1,3,'intro','skip',2,500,500,0,5),
+ ('https://a.invalid','irrelevant','another','BV7','','',1,3,'intro','skip',2,500,500,1,6),
+ ('https://blocked.invalid','blocked','me','BV8','','',1,3,'intro','skip',2,500,500,1,7);
+INSERT INTO fed_ports VALUES
+ ('https://a.invalid','port','me','BV3','','youtube','',4,800,800,1,8),
+ ('https://b.invalid','p2','native','BV9','','yt2','',2,600,600,1,9);`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		first := get("me", "kind=submissions&page=1", 200)
+		second := get("me", "kind=submissions&page=2", 200)
+		if len(first) == 0 || first[0]["title"] != "Saved title" || first[0]["part"] != float64(3) {
+			t.Fatal(first)
+		}
+		if len(first) != 20 || first[0]["uuid"] != "new" || first[0]["origin"] != "https://b.invalid" || first[0]["views"] != nil || first[19]["uuid"] != "id019" {
+			t.Fatal(first)
+		}
+		if len(second) != 3 || second[0]["uuid"] != "id020" || second[1]["uuid"] != "mine" || second[1]["title"] != "Part two" || second[2]["uuid"] != "old" {
+			t.Fatal(second)
+		}
+		if len(get("me", "kind=submissions&page=3", 200)) != 0 {
+			t.Fatal("unexpected next page")
+		}
+		ports := get("me", "kind=ports&page=1", 200)
+		if len(ports) != 2 || ports[0]["youtube"] != "yt2" || ports[0]["origin"] != "https://b.invalid" || ports[1]["uuid"] != "port" {
+			t.Fatal(ports)
+		}
+		for _, kind := range []string{"votes", "categories", "portVotes"} {
+			if len(get("native", "kind="+kind+"&page=1", 200)) != 0 {
+				t.Fatal("public identity link exposed private history", kind)
+			}
+		}
+	})
 }

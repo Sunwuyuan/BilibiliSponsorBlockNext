@@ -4,8 +4,11 @@ import (
 	"database/sql"
 	"log"
 	"net/http"
+	"sort"
 	"strconv"
+	"strings"
 
+	"bsb/goapi/internal/federation"
 	"bsb/goapi/internal/identity"
 )
 
@@ -34,7 +37,7 @@ func registerActivity(mux *http.ServeMux, db *sql.DB, postgres bool) {
 			http.Error(w, "invalid activity query", 400)
 			return
 		}
-		records, err := activityRows(r, db, query, user, (page-1)*activityPageSize)
+		records, err := activityPage(r, mux, db, query, kind, user, (page-1)*activityPageSize)
 		if err != nil {
 			log.Printf("site activity: %v", err)
 			http.Error(w, "activity unavailable", 500)
@@ -77,8 +80,38 @@ func activityQuery(kind, private, voteOrder string) string {
 	return ""
 }
 
-func activityRows(r *http.Request, db *sql.DB, query, user string, offset int) ([]object, error) {
-	rows, err := db.QueryContext(r.Context(), query+` LIMIT $2 OFFSET $3`, user, activityPageSize+1, offset)
+func activityPage(r *http.Request, mux *http.ServeMux, db *sql.DB, query, kind, user string, offset int) ([]object, error) {
+	// Alias expansion applies only to public contributions, never private votes.
+	var shared []object
+	switch kind {
+	case "submissions":
+		segments, err := federation.JournalUserSegments(r.Context(), mux, user)
+		if err != nil {
+			return nil, err
+		}
+		for _, seg := range segments {
+			shared = append(shared, object{
+				"uuid": seg.UUID, "origin": seg.Origin, "video": seg.Video, "cid": seg.CID, "at": seg.SubmittedAt,
+				"start": seg.Start, "end": seg.End, "category": label(seg.Category), "score": seg.Votes,
+			})
+		}
+	case "ports":
+		ports, err := federation.JournalUserPorts(r.Context(), mux, user)
+		if err != nil {
+			return nil, err
+		}
+		for _, port := range ports {
+			shared = append(shared, object{
+				"uuid": port.UUID, "origin": port.Origin, "video": port.Video, "cid": port.CID, "at": port.SubmittedAt,
+				"youtube": port.Youtube, "score": port.Votes, "start": 0,
+			})
+		}
+	}
+	// At most len(shared) local rows can shift past the page boundary.
+	// Skip the guaranteed prefix even for deep pages, then merge before slicing.
+	shift := min(offset, len(shared))
+	limit := activityPageSize + 1 + shift
+	rows, err := db.QueryContext(r.Context(), query+` LIMIT $2 OFFSET $3`, user, limit, offset-shift)
 	if err != nil {
 		return nil, err
 	}
@@ -97,5 +130,49 @@ func activityRows(r *http.Request, db *sql.DB, query, user string, offset int) (
 			"hidden": hidden != 0 || shadow != 0, "at": at, "choice": choice, "suggestion": label(suggestion),
 		})
 	}
-	return records, rows.Err()
+	if err := rows.Err(); err != nil || len(shared) == 0 {
+		return records, err
+	}
+	// Equal timestamps retain the local database's ordering first, then journal UUIDs.
+	sort.Slice(shared, func(i, j int) bool { return shared[i]["uuid"].(string) < shared[j]["uuid"].(string) })
+	records = append(records, shared...)
+	sort.SliceStable(records, func(i, j int) bool { return records[i]["at"].(int64) > records[j]["at"].(int64) })
+	page := records[shift:min(limit, len(records))]
+	return page, fillJournalVideoInfo(r, db, page)
+}
+
+// The journal only carries video identifiers. Look up titles for the returned
+// page in one local query, matching the exact part just like the local join.
+func fillJournalVideoInfo(r *http.Request, db *sql.DB, page []object) error {
+	var p predicates
+	wanted := map[[2]string][]object{}
+	for _, row := range page {
+		if row["origin"] == nil {
+			continue
+		}
+		key := [2]string{row["video"].(string), row["cid"].(string)}
+		if len(wanted[key]) == 0 {
+			p.add(`("videoID"=` + p.bind(key[0]) + ` AND cid=` + p.bind(key[1]) + `)`)
+		}
+		wanted[key] = append(wanted[key], row)
+	}
+	if len(wanted) == 0 {
+		return nil
+	}
+	rows, err := db.QueryContext(r.Context(), `SELECT "videoID",cid,substr(title,1,300),part FROM "videoInfo" WHERE `+strings.Join(p.clauses, " OR "), p.args...)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var video, cid, title string
+		var part int
+		if err := rows.Scan(&video, &cid, &title, &part); err != nil {
+			return err
+		}
+		for _, row := range wanted[[2]string{video, cid}] {
+			row["title"], row["part"] = title, part
+		}
+	}
+	return rows.Err()
 }

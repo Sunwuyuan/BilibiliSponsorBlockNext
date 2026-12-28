@@ -15,6 +15,7 @@ import { getVideoLabelBackground } from "./requests/background/videoLabelRequest
 import { submitVote } from "./requests/background/voteRequest";
 import {
     handleWebappGetAuthState,
+    handleWebappAdminSign,
     handleWebappImport,
     handleWebappSignRequest,
     syncDynamicWebappBridgeScripts,
@@ -407,6 +408,13 @@ function setupBackgroundRequestProxy() {
             handleWebappImport(sender, request)
                 .then(callback)
                 .catch(() => callback({ ok: false, error: "扩展未能验证并保存账户，请检查当前节点和账户后重试" }));
+            return true;
+        }
+
+        if (request.message === "webappAdminSign") {
+            handleWebappAdminSign(sender, request)
+                .then(callback)
+                .catch(() => callback({ ok: false, error: "管理签名失败，请检查扩展账户" }));
             return true;
         }
 

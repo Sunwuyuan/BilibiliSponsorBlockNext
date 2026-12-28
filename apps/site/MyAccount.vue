@@ -25,6 +25,7 @@ const pendingVote = ref("");
 const confirming = ref("");
 const isPort = computed(() => ["ports", "portVotes"].includes(kind.value));
 const isVote = computed(() => ["votes", "portVotes"].includes(kind.value));
+const isContribution = computed(() => ["submissions", "ports"].includes(kind.value));
 const canImport = computed(() => authState.extensionState?.supportsAccountImport && account.value?.source === "key");
 let generation = 0;
 onUnmounted(() => generation++);
@@ -162,7 +163,7 @@ async function undo(row) {
                     {{ error }} <v-btn variant="text" size="small" @click="load(page)">重试</v-btn>
                 </div>
                 <p v-else-if="!records.length" class="pa-5 text-medium-emphasis">
-                    当前节点还没有你的{{ sections[kind] }}记录。
+                    {{ isContribution ? "本地及已同步的数据中" : "当前节点" }}还没有你的{{ sections[kind] }}记录。
                 </p>
                 <ul v-else>
                     <li v-for="row in records" :key="row.uuid">
@@ -185,9 +186,12 @@ async function undo(row) {
                             <div class="text-body-2 text-medium-emphasis mt-1">
                                 <template v-if="row.title">{{ row.video }} · </template
                                 ><template v-if="row.at">{{ date.format(row.at) }} · </template>得分 {{ row.score
-                                }}<template v-if="kind === 'submissions'"> · 跳过 {{ row.views }} 次</template>
+                                }}<template v-if="kind === 'submissions' && row.views != null">
+                                    · 跳过 {{ row.views }} 次</template
+                                >
                                 <template v-if="row.hidden"> · 已隐藏</template
                                 ><template v-else-if="row.score <= -2"> · 低票忽略</template>
+                                <template v-if="isContribution"> · {{ row.origin || apiOrigin }}</template>
                             </div>
                         </div>
                         <div v-if="isVote" class="d-flex align-center flex-wrap ga-2">
@@ -232,7 +236,15 @@ async function undo(row) {
                 </div>
             </div>
             <p class="text-caption text-medium-emphasis mt-3">
-                仅显示 {{ apiOrigin }} 保存的记录。<template v-if="isVote">已撤销的投票不在列表中。</template>
+                <template v-if="isContribution"
+                    >包含本站记录和已同步到本站的各节点公开记录，重复记录只显示一次。</template
+                >
+                <template v-else
+                    >各节点不共享个人{{ isVote ? "投票" : "分类建议" }}明细，此处显示本站保存的记录。<template
+                        v-if="isVote"
+                        >已撤销的投票不在列表中。</template
+                    ></template
+                >
             </p>
         </template>
     </section>

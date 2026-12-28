@@ -57,7 +57,7 @@ test("web account import requires approval and keeps votes private across reload
                                       end: 54,
                                       category: "过场/开场动画",
                                       score: 4,
-                                      views: 333,
+                                      origin: votes ? undefined : "https://peer.invalid",
                                       at: votes ? 0 : 1798251000000,
                                       choice: 1,
                                   },
@@ -110,6 +110,8 @@ test("web account import requires approval and keeps votes private across reload
     await page.reload();
     await expect(page.locator(".mine")).toContainText("已同步浏览器扩展账户");
     await expect(page.locator(".mine li")).toContainText("P2");
+    await expect(page.locator(".mine li")).toContainText("https://peer.invalid");
+    await expect(page.locator(".mine li")).not.toContainText("跳过");
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("tab", { name: "片段投票" }).click();
     await expect(page.locator(".mine li")).toContainText("本周游戏资讯");

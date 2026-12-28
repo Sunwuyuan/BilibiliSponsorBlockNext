@@ -32,7 +32,7 @@ class PopupFooter extends React.Component<PopupFooterProps, PopupFooterState> {
                 >
                     {chrome.i18n.getMessage("projectRepo")}
                 </a>
-                <a href="https://bsb.wuyuan.dev/api/ready" target="_blank" rel="noopener noreferrer">
+                <a href="https://bsb.wuyuan.dev/servers/" target="_blank" rel="noopener noreferrer">
                     {chrome.i18n.getMessage("serverStatus")}
                 </a>
                 {showDonationLink() && (

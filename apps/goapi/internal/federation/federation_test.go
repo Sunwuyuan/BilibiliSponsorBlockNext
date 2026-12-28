@@ -2,6 +2,7 @@ package federation
 
 import (
 	"bytes"
+	"crypto/rand"
 	"database/sql"
 	"encoding/base64"
 	"fmt"
@@ -37,9 +38,68 @@ func request(h http.Handler, method, path string, b obj, headers map[string]stri
 	h.ServeHTTP(w, r)
 	return w
 }
+func operatorProof(s *service, origin, method, path string, body obj) map[string]string {
+	if body == nil {
+		body = obj{}
+	}
+	d := obj{"origin": origin, "method": method, "path": path, "body": body, "key": s.pub, "nonce": rand.Text(), "time": time.Now().UnixMilli()}
+	d["sig"] = sign(s.key, "request", d)
+	return map[string]string{"X-BSB-Auth": base64.RawURLEncoding.EncodeToString(jsonBytes(d))}
+}
+
+func adminRequest(s *service, method, path string, body obj) *httptest.ResponseRecorder {
+	if body == nil {
+		body = obj{}
+	}
+	return request(s, method, path, body, operatorProof(s, s.url, method, path, body))
+}
+
+func TestAdminKey(t *testing.T) {
+	operator := fixture(t, "https://operator.example")
+	t.Setenv("BSB_FEDERATION_ADMIN_PUBLIC_KEY", strings.ToUpper(operator.pub))
+	s := fixture(t, "https://node.example")
+	path := prefix + "/admin?filter=all"
+	get := func(h map[string]string) int {
+		r := httptest.NewRequest("GET", path, nil)
+		for k, v := range h {
+			r.Header.Set(k, v)
+		}
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, r)
+		return w.Code
+	}
+	for _, h := range []map[string]string{
+		{"Authorization": "Bearer operator"}, {"X-BSB-Auth": "malformed"},
+		operatorProof(s, s.url, "GET", path, nil), operatorProof(operator, operator.url, "GET", path, nil),
+		operatorProof(operator, s.url, "POST", path, nil), operatorProof(operator, s.url, "GET", path+"x", nil),
+	} {
+		if get(h) != 403 {
+			t.Fatal("accepted invalid administrator credentials")
+		}
+	}
+	proof := operatorProof(operator, s.url, "GET", path, nil)
+	if get(proof) != 200 || get(proof) != 403 {
+		t.Fatal("expected one successful login and replay rejection")
+	}
+	write := prefix + "/admin/peers"
+	body := obj{"url": "https://peer.example", "mode": "normal"}
+	h := operatorProof(operator, s.url, "POST", write, body)
+	body["mode"] = "trusted"
+	if request(s, "POST", write, body, h).Code != 403 || first(s.db, "SELECT url FROM peers WHERE url=?", body["url"]) != nil {
+		t.Fatal("tampered policy accepted")
+	}
+	for _, bad := range []string{"", "bad-key"} {
+		t.Setenv("BSB_FEDERATION_ADMIN_PUBLIC_KEY", bad)
+		s = fixture(t, "https://node.example")
+		if get(operatorProof(operator, s.url, "GET", path, nil)) != 403 {
+			t.Fatal("invalid configuration enabled admin")
+		}
+	}
+}
+
 func TestAuthAndPermissions(t *testing.T) {
 	s := fixture(t, "http://localhost:9000")
-	s.token = "operator"
+	s.adminKey = s.pub
 	secret := "legacy federation fixture credential"
 	const key = "591048a48f443cebe1f90bf796d5ab1dadf8bb70e7c224ef3cbef5579c91ff13"
 	const user = "80afd968bba34895ebe6d9adf0178567f8091dfc40b9a2b77d1fd041425f14e6"
@@ -87,17 +147,16 @@ func TestAuthAndPermissions(t *testing.T) {
 	path = "/api/skipSegments/?a=1"
 	rule := obj{"user": account(s.pub), "allow": false, "action": "submit"}
 	if request(s, "POST", prefix+"/admin/permissions", rule, nil).Code != 403 {
-		t.Fatal("missing bearer accepted")
+		t.Fatal("missing signature accepted")
 	}
-	admin := map[string]string{"Authorization": "Bearer operator"}
-	if w := request(s, "POST", prefix+"/admin/permissions", rule, admin); w.Code != 200 {
+	if w := adminRequest(s, "POST", prefix+"/admin/permissions", rule); w.Code != 200 {
 		t.Fatal(w.Body)
 	}
 	if request(h, "POST", path, obj{}, signed(strings.Repeat("b", 22))).Code != 403 {
 		t.Fatal("denied write accepted")
 	}
 	rule["user"] = user
-	request(s, "POST", prefix+"/admin/permissions", rule, admin)
+	adminRequest(s, "POST", prefix+"/admin/permissions", rule)
 	if request(h, "POST", path, obj{"userID": secret}, nil).Code != 403 {
 		t.Fatal("denied legacy write accepted")
 	}
@@ -212,27 +271,26 @@ func TestBindingTrustAndConflicts(t *testing.T) {
 
 func TestDirectoryAndReports(t *testing.T) {
 	s := fixture(t, "http://localhost:9000")
-	s.token = "operator"
-	admin := map[string]string{"Authorization": "Bearer operator"}
+	s.adminKey = s.pub
 	for i := 0; i < 12; i++ {
 		u := fmt.Sprintf("https://peer-%02d.example", i)
-		w := request(s, "POST", prefix+"/admin/peers", obj{"url": u, "mode": "normal"}, admin)
+		w := adminRequest(s, "POST", prefix+"/admin/peers", obj{"url": u, "mode": "normal"})
 		if w.Code != 200 {
 			t.Fatal(w.Body)
 		}
 	}
-	request(s, "POST", prefix+"/admin/peers", obj{"url": "https://peer-hidden.example", "mode": "blocked"}, admin)
+	adminRequest(s, "POST", prefix+"/admin/peers", obj{"url": "https://peer-hidden.example", "mode": "blocked"})
 	w := request(s, "GET", prefix+"/servers?q=PEER&page=3&size=10", nil, nil)
 	out := decode(w.Body.Bytes()).(obj)
 	if out["page"] != float64(2) || out["total"] != float64(12) || len(out["items"].([]any)) != 2 {
 		t.Fatal(out)
 	}
-	w = request(s, "GET", prefix+"/admin?peersPage=10&rulesPage=1&blockedPage=1", nil, admin)
+	w = adminRequest(s, "GET", prefix+"/admin?peersPage=10&rulesPage=1&blockedPage=1", nil)
 	out = decode(w.Body.Bytes()).(obj)
 	if out["pagination"].(obj)["peers"].(obj)["page"] != float64(1) {
 		t.Fatal(out)
 	}
-	if request(s, "GET", prefix+"/admin?peersPage=0", nil, admin).Code != 400 || request(s, "GET", prefix+"/servers?page=1&size=3", nil, nil).Code != 400 {
+	if adminRequest(s, "GET", prefix+"/admin?peersPage=0", nil).Code != 400 || request(s, "GET", prefix+"/servers?page=1&size=3", nil, nil).Code != 400 {
 		t.Fatal("invalid pagination accepted")
 	}
 	p := fixture(t, "https://node.example")
@@ -244,7 +302,7 @@ func TestDirectoryAndReports(t *testing.T) {
 	if request(s, "POST", prefix+"/announce", bad, nil).Code != 400 {
 		t.Fatal("tampered announcement accepted")
 	}
-	if request(s, "POST", prefix+"/admin/sync", obj{"url": p.url}, admin).Code != 409 {
+	if adminRequest(s, "POST", prefix+"/admin/sync", obj{"url": p.url}).Code != 409 {
 		t.Fatal("loopback initiated pull")
 	}
 	for _, path := range []string{"//elsewhere.example", "/api/federation/feed", "/userid/../../admin"} {

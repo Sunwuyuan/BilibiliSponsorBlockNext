@@ -565,7 +565,7 @@
         "message": "项目代码"
     },
     "statusReminder": {
-        "message": "在 status.bsbsb.top 检查服务器状态。"
+        "message": "Check server status at https://bsb.wuyuan.dev/servers/"
     },
     "changeUserID": {
         "message": "导入/导出您的私人用户ID"

@@ -67,6 +67,7 @@ export interface WebappAuthStateResult {
     connected?: boolean;
     supportsAccountImport?: boolean;
     supportsActivity?: boolean;
+    supportsAdmin?: boolean;
     authMode?: "ed25519" | "legacy";
     publicKey?: string;
     publicUserID?: string;
@@ -108,6 +109,7 @@ export async function handleWebappGetAuthState(
         connected: Boolean(signingKey),
         supportsAccountImport: isAccountSite(senderUrl),
         supportsActivity: isAccountSite(senderUrl),
+        supportsAdmin: true,
         authMode: signingKey ? "ed25519" : "legacy",
         publicKey: signingKey || "",
         publicUserID,
@@ -128,6 +130,38 @@ export interface WebappSignRequestResult {
     authHeader?: string;
     publicKey?: string;
     error?: string;
+}
+
+// Administrative signatures have a separate bridge entry point. A configured
+// mirror must never be able to request a signature for a different node.
+export async function handleWebappAdminSign(
+    sender: chrome.runtime.MessageSender,
+    req: WebappSignRequestPayload & { publicKey: string },
+): Promise<WebappSignRequestResult> {
+    await Config.ready;
+    if (!sender.tab || sender.frameId !== 0 || !isAllowedWebappOrigin(sender.url))
+        return { ok: false, error: "仅允许已授权节点的顶层页面管理节点" };
+    const origin = new URL(sender.url).origin;
+    if (origin !== req.targetOrigin || !isSecureSigningOrigin(origin))
+        return { ok: false, error: "仅可管理当前站点的节点" };
+    const path = req.path;
+    const valid =
+        req.method === "GET"
+            ? /^\/api\/federation\/admin(?:\?[^#\s]*)?$/
+            : /^\/api\/federation\/admin\/(?:sync|peers|permissions|update)(?:\?[^#\s]*)?$/;
+    if (!["GET", "POST"].includes(req.method) || typeof path !== "string" || !valid.test(path))
+        return { ok: false, error: "无效的节点管理请求" };
+    const key = await resolveSigningKeyForRequest();
+    if (!key || key !== req.publicKey) return { ok: false, error: "扩展账户已切换，请重新登录" };
+    const body = req.method === "GET" ? {} : JSON.parse(JSON.stringify(req.body ?? {}));
+    const authHeader = await buildSignedAuthHeader(
+        new URL(path, origin),
+        req.method,
+        body,
+        key,
+        await storedSigner(key),
+    );
+    return { ok: true, authHeader, publicKey: key };
 }
 
 export async function handleWebappSignRequest(

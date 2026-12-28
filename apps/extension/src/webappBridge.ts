@@ -87,6 +87,35 @@ async function accountTransfer(action: string, data: Record<string, unknown>) {
     });
 }
 
+// Only an explicit login in this top-level document enables unattended GET refreshes.
+let adminKey = "";
+function signAdmin(data: Record<string, unknown>) {
+    const key = data.publicKey;
+    if (
+        window.top !== window ||
+        !/^\/(?:federation\/)?admin\/?$/.test(location.pathname) ||
+        typeof key !== "string" ||
+        !/^[a-f0-9]{64}$/.test(key)
+    ) {
+        return { ok: false, error: "请在节点管理页面登录" };
+    }
+    if (data.login === true && data.method === "GET" && navigator.userActivation.isActive) adminKey = key;
+    if (adminKey !== key || (data.method !== "GET" && !navigator.userActivation.isActive)) {
+        return { ok: false, error: "请重新点击登录或管理操作" };
+    }
+    return queryBackground({
+        message: "webappAdminSign",
+        publicKey: key,
+        targetOrigin: data.targetOrigin,
+        path: data.path,
+        method: data.method,
+        body: data.body,
+    });
+}
+window.addEventListener("pagehide", () => {
+    adminKey = "";
+});
+
 window.addEventListener("message", (event: MessageEvent) => {
     if (event.source !== window || event.origin !== window.location.origin) return;
     const data = event.data;
@@ -94,6 +123,16 @@ window.addEventListener("message", (event: MessageEvent) => {
 
     const id = typeof data.id === "string" ? data.id : "";
     const action = data.action;
+
+    if (action === "endAdminSession") {
+        adminKey = "";
+        postToWebapp({ id, type: "response", payload: { ok: true } });
+        return;
+    }
+    if (action === "signAdminRequest") {
+        void Promise.resolve(signAdmin(data)).then((payload) => postToWebapp({ id, type: "response", payload }));
+        return;
+    }
 
     if (action === "prepareImport" || action === "finishImport") {
         void accountTransfer(action, data)
@@ -134,6 +173,7 @@ chrome.storage?.onChanged?.addListener((changes) => {
     const relevant = Object.keys(changes).some((key) => WATCHED_STORAGE_KEYS.has(key));
     if (!relevant) return;
     void queryBackground({ message: "webappGetAuthState", connect: false }).then((result) => {
+        if ((result as { publicKey?: string })?.publicKey !== adminKey) adminKey = "";
         postToWebapp({ type: "authStateChanged", payload: result });
     });
 });

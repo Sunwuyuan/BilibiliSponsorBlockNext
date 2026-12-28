@@ -72,8 +72,8 @@ func TestSignedHeadAndFormat(t *testing.T) {
 
 func unbanFixture(t *testing.T, s *service, u string) {
 	t.Helper()
-	s.token = "operator"
-	if request(s, "POST", prefix+"/admin/peers", obj{"url": u, "mode": "normal"}, map[string]string{"Authorization": "Bearer operator"}).Code != 200 || s.blocked(s.db)[u] || setting(s.db, "banReason:"+u) != nil {
+	s.adminKey = s.pub
+	if adminRequest(s, "POST", prefix+"/admin/peers", obj{"url": u, "mode": "normal"}).Code != 200 || s.blocked(s.db)[u] || setting(s.db, "banReason:"+u) != nil {
 		t.Fatal("admin unban failed")
 	}
 }
@@ -195,11 +195,10 @@ func TestOfflineOriginRelay(t *testing.T) {
 	if err, via := c.syncWithFallback(a.url, read); err != nil || !via || last(c.db, a.url)["id"] != last(a.db, a.url)["id"] {
 		t.Fatal("failed relay", err)
 	}
-	c.token = "operator"
-	admin := map[string]string{"Authorization": "Bearer operator"}
+	c.adminKey = c.pub
 	path := prefix + "/feed?origin=" + url.QueryEscape(a.url)
 	for _, mode := range []string{"blocked", "normal"} {
-		if request(c, "POST", prefix+"/admin/peers", obj{"url": a.url, "mode": mode}, admin).Code != 200 {
+		if adminRequest(c, "POST", prefix+"/admin/peers", obj{"url": a.url, "mode": mode}).Code != 200 {
 			t.Fatal("change policy")
 		}
 		w := request(c, "GET", path, nil, nil)

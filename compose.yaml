@@ -13,7 +13,7 @@ services:
       BSB_FEDERATION_ORIGIN: ${BSB_FEDERATION_ORIGIN:-}
       BSB_FEDERATION_SEEDS: ${BSB_FEDERATION_SEEDS:-}
       BSB_FEDERATION_DIR: /var/lib/bsb-federation
-      BSB_FEDERATION_ADMIN_TOKEN: ${BSB_FEDERATION_ADMIN_TOKEN:-}
+      BSB_FEDERATION_ADMIN_PUBLIC_KEY: ${BSB_FEDERATION_ADMIN_PUBLIC_KEY:-}
     volumes:
       - browser-stats:/app/data
       - ./config.json:/usr/src/app/config.json:ro

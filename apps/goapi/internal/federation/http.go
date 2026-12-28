@@ -6,7 +6,6 @@ import (
 	"crypto/ed25519"
 	"crypto/pbkdf2"
 	"crypto/sha256"
-	"crypto/subtle"
 	"database/sql"
 	"encoding/base64"
 	"encoding/hex"
@@ -125,10 +124,17 @@ func payload(r *http.Request) any {
 var nonceRE = regexp.MustCompile(`^[A-Za-z0-9_-]{22,64}$`)
 
 func (s *service) signed(r *http.Request, body any) obj {
+	key := s.verifySignedKey(r, body, "")
+	return obj{"key": key, "user": s.binding(key)}
+}
+
+// Management rights belong to the configured key itself, never to an account alias.
+func (s *service) verifySignedKey(r *http.Request, body any, requiredKey string) string {
 	raw := r.Header.Get("X-BSB-Auth")
 	check(len(raw) > 0 && len(raw) <= 2048)
 	h := decode(must(base64.RawURLEncoding.DecodeString(raw))).(obj)
 	stamp, nonce, key := number(h["time"]), text(h["nonce"]), text(h["key"])
+	check(requiredKey == "" || key == requiredKey)
 	now := time.Now().UnixMilli()
 	check(stamp >= now-120000 && stamp <= now+120000 && nonceRE.MatchString(nonce))
 	path := r.RequestURI
@@ -138,7 +144,7 @@ func (s *service) signed(r *http.Request, body any) obj {
 	check(valid(key, "request", obj{"origin": s.url, "method": r.Method, "path": path, "body": body, "key": key, "time": stamp, "nonce": nonce}, h["sig"]))
 	exec(s.db, "DELETE FROM nonces WHERE expires<?", now)
 	check(must(exec(s.db, "INSERT OR IGNORE INTO nonces VALUES(?,?,?)", key, nonce, stamp+120000).RowsAffected()) == 1)
-	return obj{"key": key, "user": s.binding(key)}
+	return key
 }
 func (s *service) bySecret(v any) string {
 	secret, ok := v.(string)
@@ -239,9 +245,17 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		path := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, prefix), "/")
 		q := r.URL.Query()
 		admin := path == "/admin" || strings.HasPrefix(path, "/admin/")
+		var adminBody obj
 		if admin {
-			if s.token == "" || subtle.ConstantTimeCompare([]byte(digest(r.Header.Get("Authorization"))), []byte(digest("Bearer "+s.token))) != 1 {
-				fail(w, 403, "operator token required")
+			if s.adminKey == "" {
+				fail(w, 403, "admin_key_not_configured")
+				return
+			}
+			if err := attempt(func() {
+				adminBody = payload(r).(obj)
+				s.locked(func() { s.verifySignedKey(r, adminBody, s.adminKey) })
+			}); err != nil {
+				fail(w, 403, "admin_signature_required")
 				return
 			}
 			for _, k := range []string{"peersPage", "rulesPage", "blockedPage"} {
@@ -316,7 +330,7 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			code = 202
 			result = s.adminState(q)
 		case "POST /admin/sync":
-			u := text(payload(r).(obj)["url"])
+			u := text(adminBody["url"])
 			if s.local || first(s.db, "SELECT 1 FROM peers WHERE url=?", u) == nil || s.blocked(s.db)[u] {
 				fail(w, 409, "peer unavailable for synchronization")
 				return
@@ -325,7 +339,7 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			code = 202
 			result = s.adminState(q)
 		case "POST /admin/peers":
-			b := payload(r).(obj)
+			b := adminBody
 			u, m := text(b["url"]), text(b["mode"])
 			check(origin(u) && u != s.url && slices.Contains([]string{"normal", "trusted", "blocked"}, m))
 			transaction(s.db, func(tx *sql.Tx) {
@@ -338,7 +352,7 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			})
 			result = s.adminState(q)
 		case "POST /admin/permissions":
-			b := payload(r).(obj)
+			b := adminBody
 			id, action, allow := text(b["user"]), text(b["action"]), b["allow"].(bool)
 			check(publicID.MatchString(id) && slices.Contains([]string{"submit", "vote", "name"}, action))
 			if allow {

@@ -1,12 +1,14 @@
 <script setup>
 import ServerLink from "./ServerLink.vue";
-import { apiUrl } from "./api";
-import { onMounted, onBeforeUnmount, ref } from "vue";
+import { apiOrigin, apiUrl } from "./api";
+import { authState, requestExtension, syncExtensionSession } from "./auth";
+import { computed, onMounted, onBeforeUnmount, ref, watch } from "vue";
 import { mdiLogout, mdiMagnify, mdiPlus, mdiRefresh } from "@mdi/js";
 
 const emit = defineEmits(["notice"]);
-const token = ref(""),
-    state = ref(null),
+const extensionKey = computed(() => authState.extensionState?.publicKey || "");
+const sessionKey = computed(() => authState.verified?.source === "extension" ? authState.verified.pair.key : "");
+const state = ref(null),
     busy = ref(false),
     error = ref("");
 const peer = ref(""),
@@ -71,12 +73,16 @@ function logout() {
     peerDialog.value = false;
     refreshController?.abort();
     state.value = null;
-    token.value = peer.value = actor.value = error.value = "";
+    peer.value = actor.value = error.value = "";
+    void requestExtension("endAdminSession");
     mode.value = "normal";
     action.value = "submit";
 }
 
 let timer, refreshController;
+watch([extensionKey, sessionKey], () => {
+    if (state.value || (refreshController && sessionKey.value !== extensionKey.value)) logout();
+});
 onMounted(() => {
     timer = setInterval(() => {
         if (state.value && !document.hidden) request("", undefined, {}, true);
@@ -84,7 +90,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
     clearInterval(timer);
-    refreshController?.abort();
+    logout();
 });
 
 async function request(path = "", body, updatedPage = {}, background = false) {
@@ -95,22 +101,44 @@ async function request(path = "", body, updatedPage = {}, background = false) {
     if (!background) busy.value = true;
     error.value = "";
     try {
+        const key = extensionKey.value;
+        if (!key || !authState.extensionState?.supportsAdmin) throw Error("请在新版扩展中启用签名账户后刷新页面。");
+        if (apiOrigin !== location.origin) throw Error("请在节点自己的管理页面登录。");
+        if (!state.value && sessionKey.value !== key) await syncExtensionSession(true);
+        if (controller.signal.aborted) return;
+        if (sessionKey.value !== key || extensionKey.value !== key) throw Error("扩展账户已变更，请重新登录。");
         const params = new URLSearchParams();
         params.set("filter", filter.value);
         params.set("q", (search.value || "").trim());
         for (const name of ["peers", "rules", "blocked"])
             params.set(name + "Page", updatedPage[name] || state.value?.pagination[name].page || 1);
-        const res = await fetch(apiUrl("/api/federation/admin" + path + "?" + params), {
-            method: body ? "POST" : "GET",
+        const target = "/api/federation/admin" + path + "?" + params;
+        const method = body ? "POST" : "GET";
+        const signed = await requestExtension("signAdminRequest", {
+            targetOrigin: apiOrigin, publicKey: key, method, path: target, body: body || {}, login: !state.value,
+        }, 5000);
+        if (controller.signal.aborted) return;
+        if (!signed?.ok || !signed.authHeader || signed.publicKey !== key || sessionKey.value !== key || extensionKey.value !== key) {
+            logout();
+            error.value = signed?.error || "扩展未能签名，请确认扩展已更新并重新登录。";
+            return;
+        }
+        const res = await fetch(apiUrl(target), {
+            method,
             cache: "no-store",
             redirect: "error",
             signal: controller.signal,
-            headers: { Authorization: "Bearer " + token.value.trim(), "Content-Type": "application/json" },
+            headers: { "X-BSB-Auth": signed.authHeader, "Content-Type": "application/json" },
             body: body && JSON.stringify(body),
         });
-        if (res.status === 403) {
+        if (res.status === 401 || res.status === 403) {
+            const failure = await res.json().catch(() => ({}));
+            if (controller.signal.aborted) return;
             logout();
-            throw Error("管理令牌无效，或当前服务端尚未配置 BSB_FEDERATION_ADMIN_TOKEN。");
+            error.value = failure.error === "admin_key_not_configured"
+                ? "节点尚未配置有效的 BSB_FEDERATION_ADMIN_PUBLIC_KEY。"
+                : "管理员签名验证失败，请核对当前扩展公钥和设备时间。";
+            return;
         }
         if (res.status === 404) throw Error("当前服务端尚未启用联邦管理接口，请核查 BSB_FEDERATION_ORIGIN 配置。");
         if (!res.ok) throw Error(`管理请求失败（HTTP ${res.status}）`);
@@ -164,19 +192,19 @@ function editPeer(p) {
 
         <v-alert v-if="error && !peerDialog" type="error" role="alert" class="mb-4">{{ error }}</v-alert>
 
-        <!-- Operator Token Login Card -->
-        <v-card v-if="!state" max-width="460" class="pa-5">
-            <div class="text-subtitle-1 font-weight-bold mb-3">验证管理令牌</div>
-            <v-form @submit.prevent="request()">
-                <v-text-field
-                    v-model="token"
-                    label="管理令牌（BSB_FEDERATION_ADMIN_TOKEN）"
-                    type="password"
-                    autocomplete="off"
-                    class="mb-4"
-                />
-                <v-btn type="submit" color="primary" block :loading="busy" :disabled="!token.trim()">登录</v-btn>
-            </v-form>
+        <v-card v-if="!state" max-width="560" class="pa-5">
+            <div class="text-subtitle-1 font-weight-bold mb-2">使用扩展账户管理节点</div>
+            <p class="text-body-2 mb-3">{{ apiOrigin }} 将验证扩展签名。私钥由扩展保管。</p>
+            <p v-if="!authState.extensionDetected" class="mb-3">请安装或启用浏览器扩展，然后刷新此页。</p>
+            <p v-else-if="!authState.extensionState?.supportsAdmin" class="mb-3">请更新扩展后刷新此页。</p>
+            <p v-else-if="!extensionKey" class="mb-3">请先在扩展中导入或启用管理员账户。</p>
+            <template v-else>
+                <div class="text-caption text-medium-emphasis">当前扩展公钥</div>
+                <div class="mono-id mb-4">{{ extensionKey }}</div>
+            </template>
+            <v-btn color="primary" :loading="busy" :disabled="!extensionKey || !authState.extensionState?.supportsAdmin" @click="request()">
+                {{ authState.verified?.source === 'key' ? '切换到扩展账户并登录' : '使用扩展签名登录' }}
+            </v-btn>
         </v-card>
 
         <!-- Admin Dashboard -->
