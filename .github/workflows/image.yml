@@ -38,6 +38,7 @@ jobs:
             sleep 1
           done
           test "$state" = healthy
+          sh apps/goapi/verify/node/smoke.sh "$image"
           docker push "$image"
   static-site:
     runs-on: ubuntu-latest

@@ -3,13 +3,13 @@ WORKDIR /src
 COPY apps/goapi/go.mod apps/goapi/go.sum ./
 RUN go mod download
 COPY apps/goapi/ ./
-RUN CGO_ENABLED=1 go build -trimpath -o /out/bsb-api .
+RUN CGO_ENABLED=1 go build -trimpath -ldflags="-s -w" -o /out/bsb-api .
 
 FROM debian:bookworm-slim AS app
 ENV TZ=Asia/Hong_Kong
 WORKDIR /usr/src/app
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates libvips-tools postgresql-client tzdata zip \
+    ca-certificates libvips-tools tzdata \
     && rm -rf /var/lib/apt/lists/*
 ARG GIT_COMMIT=unknown
 ENV BSB_GIT_COMMIT=$GIT_COMMIT

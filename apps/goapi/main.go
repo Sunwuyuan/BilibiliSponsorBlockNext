@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -61,7 +62,22 @@ func handler(mux *http.ServeMux, store *cache.Store, db, private *sql.DB, postgr
 	}), mux)
 }
 
-func run(ctx context.Context, path, host string) error {
+const nodeDir = "/data"
+
+func run(ctx context.Context, path, host string, node bool) error {
+	if node {
+		syscall.Umask(0077)
+		if err := os.MkdirAll(nodeDir, 0700); err != nil {
+			return err
+		}
+		// SQLite, federation state and caches all use relative paths.
+		if err := os.Chdir(nodeDir); err != nil {
+			return err
+		}
+		if err := config.InitNode(path, "/usr/src/app/databases"); err != nil {
+			return fmt.Errorf("initialize node: %w", err)
+		}
+	}
 	cfg, err := config.Load(path)
 	if err != nil {
 		return fmt.Errorf("load config: %w", err)
@@ -166,6 +182,7 @@ func run(ctx context.Context, path, host string) error {
 
 func main() {
 	path := flag.String("config", "config.json", "service JSON configuration file (paths are relative to the working directory)")
+	node := flag.Bool("node", false, "run a standalone federation node in /data using the container's SQL schemas")
 	host := flag.String("listen-host", "", "address on which to listen (defaults to all interfaces)")
 	health := flag.Bool("healthcheck", false, "check the configured local server's readiness and exit")
 	flag.Parse()
@@ -173,9 +190,12 @@ func main() {
 	defer stop()
 	var err error
 	if *health {
+		if *node && !filepath.IsAbs(*path) {
+			*path = filepath.Join(nodeDir, *path)
+		}
 		err = checkReady(ctx, *path)
 	} else {
-		err = run(ctx, *path, *host)
+		err = run(ctx, *path, *host, *node)
 	}
 	if err != nil {
 		slog.Error("server stopped", "error", err)
@@ -213,6 +233,10 @@ func configureLogs(cfg map[string]any) {
 
 func checkReady(ctx context.Context, path string) error {
 	cfg, err := config.Load(path)
+	// Docker runs the image health check in a separate process without -node.
+	if path == "config.json" && errors.Is(err, os.ErrNotExist) {
+		cfg, err = config.Load(filepath.Join(nodeDir, path))
+	}
 	if err != nil {
 		return err
 	}

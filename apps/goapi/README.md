@@ -4,6 +4,8 @@
 
 仓库根目录的 `npm start` 会构建 Go 二进制并从 `apps/api` 启动，沿用原来的数据和配置目录。`npm test` 运行 Go 包测试。联邦配置见[联邦同步和节点发现](Federation.md)。
 
+自建可写节点可使用[单文件 Compose 和 Watchtower](../../deploy/node/README.md)。它会初始化 SQLite、随机盐和节点密钥，自动发现联邦节点。
+
 可写 SQLite 数据库首次启动时会为哈希前缀、贡献者、视频和分类锁建立查询索引，耗时取决于现有数据量。PostgreSQL 继续使用项目原有索引脚本。
 
 ## 在本地启动
@@ -35,4 +37,4 @@ python3 apps/goapi/verify/pg/smoke.py --native-bin "$run_dir/bsb-api"
 
 该命令用 Docker 启动临时 PostgreSQL 和 Redis 实例。测试数据和覆盖范围见[测试说明](verify/pg/README.md)。
 
-镜像的工作目录为 `/usr/src/app`，默认读取 `/usr/src/app/config.json`。正式部署使用 `image.yml` 发布的镜像。
+镜像默认从 `/usr/src/app/config.json` 读取配置。`bsb-api -node` 自动创建并切换到 `/data`，首次启动时生成配置，后续复用已有配置。SQL 迁移始终从镜像内的 `/usr/src/app/databases` 加载。镜像的 `-healthcheck` 在默认配置文件不存在时读取 `/data/config.json`。普通启动和健康检查都不会生成配置。正式部署使用 `image.yml` 发布的镜像。
