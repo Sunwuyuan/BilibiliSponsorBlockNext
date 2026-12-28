@@ -26,7 +26,7 @@ func fixture(t *testing.T, u string) *service {
 	exec(app, `CREATE TABLE shadowBannedUsers(userID TEXT);CREATE TABLE userNames(userID TEXT,userName TEXT);CREATE TABLE sponsorTimes(UUID TEXT,userID TEXT,videoID TEXT,cid TEXT,startTime REAL,endTime REAL,category TEXT,actionType TEXT,votes INTEGER,hidden INTEGER,shadowHidden INTEGER);CREATE TABLE portVideo(UUID TEXT,userID TEXT,bvID TEXT,ytbID TEXT,cid TEXT,votes INTEGER,hidden INTEGER);`)
 	exec(app, `ALTER TABLE sponsorTimes ADD COLUMN views INTEGER; ALTER TABLE sponsorTimes ADD COLUMN videoDuration REAL`)
 	s := openService(u, t.TempDir(), app, false, obj{"mode": "development"})
-	t.Cleanup(func() { s.cancel(); s.db.Close(); app.Close() })
+	t.Cleanup(func() { s.cancel(); s.closeReader(); s.db.Close(); app.Close() })
 	return s
 }
 func request(h http.Handler, method, path string, b obj, headers map[string]string) *httptest.ResponseRecorder {

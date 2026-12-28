@@ -2,24 +2,72 @@ package federation
 
 import (
 	"context"
+	"database/sql"
 	"net/url"
 	"sort"
 
 	"bsb/goapi/internal/storage"
 )
 
+// Separate the three lookups so SQLite can use the matching index for each.
+// UNION preserves a single binding when more than one field matches.
+func profileBindingsSQL(origins int) string {
+	return `SELECT origin,key,user,seq FROM (
+		SELECT origin,key,user,seq FROM derived_links WHERE user=?
+		UNION SELECT origin,key,user,seq FROM derived_links WHERE key=?
+		UNION SELECT origin,key,user,seq FROM derived_links WHERE native=?
+	) WHERE origin IN (` + marks(origins) + `) ORDER BY origin,key LIMIT 128`
+}
+
+// Local names live in the journal too, but are not projected into fed_names.
+// Probe the current name keys first. SQLite keeps CROSS JOIN in this order.
+func profileNameSQL(origins, users int) string {
+	return `SELECT e.raw FROM objects o CROSS JOIN events e ON e.origin=o.origin AND e.seq=o.seq
+		WHERE o.origin IN (` + marks(origins) + `) AND o.object IN (` + marks(users) + `) AND e.kind='name'
+		ORDER BY json_extract(e.raw,'$.body.at') DESC,e.origin,e.seq DESC LIMIT 1`
+}
+
+// Keep both cursors on the user's index even when SQLite would prefer an
+// ordered walk over the entire journal to satisfy ORDER BY n DESC LIMIT 51.
+const profileEvents = `events e INDEXED BY user_history`
+
+const profilePreviousSQL = `SELECT raw FROM events INDEXED BY object_history
+	WHERE origin=? AND json_extract(raw,'$.body.data.uuid')=? AND seq<?
+	AND kind IN ('segment','withdraw','port','unport') AND kind IN (?,?) ORDER BY seq DESC LIMIT 1`
+
+func profileHistorySQL(filter string) string {
+	return `SELECT e.n,e.raw,o.seq FROM ` + profileEvents + ` LEFT JOIN objects o ON o.origin=e.origin AND o.seq=e.seq
+		WHERE e.n<? AND ` + filter + ` ORDER BY e.n DESC LIMIT 51`
+}
+
+func profileCurrentSQL(filter string) string {
+	return `SELECT e.n,e.raw FROM ` + profileEvents + ` CROSS JOIN objects o ON o.origin=e.origin AND o.seq=e.seq
+		WHERE e.n<? AND ` + filter + ` AND e.kind IN ('segment','port','name') ORDER BY e.n DESC LIMIT 51`
+}
+
+func profileOriginsSQL(filter string) string {
+	return `SELECT e.origin,max(e.kind IN ('segment','port')) AS contributed FROM ` + profileEvents + `
+		WHERE ` + filter + ` GROUP BY e.origin ORDER BY e.origin`
+}
+
 func (s *service) profile(ctx context.Context, id string, q url.Values) obj {
 	check(publicID.MatchString(id) || id == "PORT")
 	before, currentBefore := cursor(q, "before", maxInt), cursor(q, "beforeCurrent", maxInt)
 	check(before > 0 && currentBefore > 0)
-	blocked := s.blocked(s.db)
+	db := must(s.readDB())
+	tx := must(db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}))
+	defer tx.Rollback()
+	query := func(statement string, args ...any) []obj {
+		return collect(must(tx.QueryContext(ctx, statement, args...)))
+	}
+	blocked := s.blocked(tx)
 	trusted := []any{s.url}
-	for _, p := range peers(s.db) {
-		if p["mode"] == "trusted" && !blocked[text(p["url"])] {
+	for _, p := range query("SELECT url FROM peers WHERE mode='trusted' ORDER BY url") {
+		if !blocked[text(p["url"])] {
 			trusted = append(trusted, p["url"])
 		}
 	}
-	bindings := rows(s.db, "SELECT origin,key,user,seq FROM derived_links WHERE (user=? OR key=? OR native=?) AND origin IN ("+marks(len(trusted))+") ORDER BY origin,key LIMIT 128", append([]any{id, id, id}, trusted...)...)
+	bindings := query(profileBindingsSQL(len(trusted)), append([]any{id, id, id}, trusted...)...)
 	ids := []any{id}
 	var native any
 	if publicID.MatchString(id) {
@@ -37,15 +85,22 @@ func (s *service) profile(ctx context.Context, id string, q url.Values) obj {
 			args = append(args, u)
 		}
 	}
-	origins := func(extra string) []any {
-		out := []any{}
-		for _, r := range rows(s.db, "SELECT DISTINCT e.origin FROM events e WHERE "+filter+extra+" ORDER BY e.origin", args...) {
-			out = append(out, r["origin"])
+	activity, contributions := []any{}, []any{}
+	for _, r := range query(profileOriginsSQL(filter), args...) {
+		activity = append(activity, r["origin"])
+		if number(r["contributed"]) != 0 {
+			contributions = append(contributions, r["origin"])
 		}
-		return out
 	}
-	join := "objects o JOIN events e ON o.origin=e.origin AND o.seq=e.seq"
-	latest := first(s.db, "SELECT e.raw FROM "+join+" WHERE "+filter+" AND e.kind='name' AND e.origin IN ("+marks(len(trusted))+") ORDER BY json_extract(e.raw,'$.body.at') DESC,e.origin,e.seq DESC LIMIT 1", append(append([]any{}, args...), trusted...)...)
+	nameArgs := append([]any{}, trusted...)
+	for _, user := range ids {
+		nameArgs = append(nameArgs, objectID("name", text(user), nil))
+	}
+	latest := query(profileNameSQL(len(trusted), len(ids)), nameArgs...)
+	denied := map[[2]string]bool{}
+	for _, r := range query("SELECT user,action FROM denied WHERE user IN ("+marks(len(ids))+")", ids...) {
+		denied[[2]string{text(r["user"]), text(r["action"])}] = true
+	}
 	bans := map[string]bool{}
 	allowed := func(b obj) bool {
 		id := text(b["user"])
@@ -60,18 +115,18 @@ func (s *service) profile(ctx context.Context, id string, q url.Values) obj {
 		if b["kind"] == "name" {
 			action = "name"
 		}
-		return !bans[id] && !s.denied(id, action)
+		return !bans[id] && !denied[[2]string{id, action}]
 	}
 	var name any
-	if latest != nil {
-		b := decode([]byte(text(latest["raw"]))).(obj)["body"].(obj)
+	if len(latest) != 0 {
+		b := decode([]byte(text(latest[0]["raw"]))).(obj)["body"].(obj)
 		if allowed(b) {
 			name = b["data"].(obj)["name"]
 		}
 	}
 	history, current := []obj{}, []obj{}
-	rs := rows(s.db, "SELECT e.n,e.raw,o.seq FROM events e LEFT JOIN objects o ON o.origin=e.origin AND o.seq=e.seq WHERE e.n<? AND "+filter+" ORDER BY e.n DESC LIMIT 51", append([]any{before}, args...)...)
-	states := rows(s.db, "SELECT e.n,e.raw FROM "+join+" WHERE e.n<? AND "+filter+" AND e.kind IN ('segment','port','name') ORDER BY e.n DESC LIMIT 51", append([]any{currentBefore}, args...)...)
+	rs := query(profileHistorySQL(filter), append([]any{before}, args...)...)
+	states := query(profileCurrentSQL(filter), append([]any{currentBefore}, args...)...)
 	next := func(list []obj) any {
 		if len(list) > 50 {
 			return list[49]["n"]
@@ -91,9 +146,9 @@ func (s *service) profile(ctx context.Context, id string, q url.Values) obj {
 			if k == "port" {
 				withdraw = "unport"
 			}
-			p := first(s.db, `SELECT raw FROM events WHERE origin=? AND json_extract(raw,'$.body.data.uuid')=? AND seq<? AND kind IN ('segment','withdraw','port','unport') AND kind IN (?,?) ORDER BY seq DESC LIMIT 1`, b["origin"], d["uuid"], b["seq"], k, withdraw)
-			if p != nil {
-				prev := decode([]byte(text(p["raw"]))).(obj)["body"].(obj)
+			p := query(profilePreviousSQL, b["origin"], d["uuid"], b["seq"], k, withdraw)
+			if len(p) != 0 {
+				prev := decode([]byte(text(p[0]["raw"]))).(obj)["body"].(obj)
 				if prev["kind"] == k && prev["user"] == b["user"] {
 					changed := []string{}
 					for field, v := range d {
@@ -122,5 +177,5 @@ func (s *service) profile(ctx context.Context, id string, q url.Values) obj {
 			actions[k] = c["actions"]
 		}
 	}
-	return obj{"id": id, "nativeAccount": native, "bindings": bindings, "activityOrigins": origins(""), "contributionOrigins": origins(" AND e.kind IN ('segment','port')"), "username": name, "categoryActions": actions, "current": current, "nextCurrent": next(states), "history": history, "next": next(rs)}
+	return obj{"id": id, "nativeAccount": native, "bindings": bindings, "activityOrigins": activity, "contributionOrigins": contributions, "username": name, "categoryActions": actions, "current": current, "nextCurrent": next(states), "history": history, "next": next(rs)}
 }

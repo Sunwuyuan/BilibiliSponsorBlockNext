@@ -154,6 +154,7 @@ func openService(url, dir string, app *sql.DB, pg bool, config obj) *service {
  CREATE INDEX IF NOT EXISTS object_history ON events(origin,json_extract(raw,'$.body.data.uuid'),seq) WHERE kind IN ('segment','withdraw','port','unport');
  CREATE TABLE IF NOT EXISTS peers(url TEXT PRIMARY KEY,key TEXT,mode TEXT DEFAULT 'normal',blocks TEXT DEFAULT '[]',rev INTEGER DEFAULT 0,error TEXT);
  CREATE TABLE IF NOT EXISTS derived_links(origin TEXT,key TEXT,user TEXT,native TEXT,seq INTEGER,PRIMARY KEY(origin,key),UNIQUE(origin,user));
+ CREATE INDEX IF NOT EXISTS link_native ON derived_links(native,origin);
  CREATE TABLE IF NOT EXISTS objects(origin TEXT,object TEXT,user TEXT,digest TEXT,seq INTEGER,PRIMARY KEY(origin,object));
  CREATE INDEX IF NOT EXISTS object_event ON objects(origin,seq); CREATE INDEX IF NOT EXISTS object_users ON objects(user);
  CREATE TABLE IF NOT EXISTS applied_changes(id TEXT PRIMARY KEY); CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY,v TEXT);

@@ -273,6 +273,10 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			s.report(r.Context(), w, q)
 			return
 		}
+		if method == "GET" && strings.HasPrefix(path, "/users/") {
+			reply(w, http.StatusOK, s.profile(r.Context(), strings.TrimPrefix(path, "/users/"), q))
+			return
+		}
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		var result any
@@ -365,12 +369,8 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			result = s.adminState(q)
 		default:
-			if method == "GET" && strings.HasPrefix(path, "/users/") {
-				result = s.profile(r.Context(), strings.TrimPrefix(path, "/users/"), q)
-			} else {
-				http.NotFound(w, r)
-				return
-			}
+			http.NotFound(w, r)
+			return
 		}
 		reply(w, code, result)
 	})
